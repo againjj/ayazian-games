@@ -57,6 +57,7 @@ class PlayerState(
     val hand: Hand,
     val life: Int,
     val graveyard: Graveyard = Graveyard(emptyList()),
+    val landsPlayedThisTurn: Int = 0,
     val winLossState: WinLossState? = null
 ) {
     fun serialize(): String =
@@ -71,6 +72,9 @@ class PlayerState(
             appendLine(battlefield.serialize(deck).indentBy(4))
             appendLine(graveyard.serialize(deck).indentBy(4))
             appendLine("    life = $life")
+            if (landsPlayedThisTurn != 0) {
+                appendLine("    landsPlayedThisTurn = $landsPlayedThisTurn")
+            }
             if (winLossState != null) {
                 appendLine("    winLossState = ${winLossState.name}")
             }
@@ -84,6 +88,7 @@ class PlayerState(
         hand: Hand = this.hand,
         graveyard: Graveyard = this.graveyard,
         life: Int = this.life,
+        landsPlayedThisTurn: Int = this.landsPlayedThisTurn,
         winLossState: WinLossState? = this.winLossState
     ): PlayerState =
         if (
@@ -93,6 +98,7 @@ class PlayerState(
             hand === this.hand &&
             graveyard === this.graveyard &&
             life == this.life &&
+            landsPlayedThisTurn == this.landsPlayedThisTurn &&
             winLossState === this.winLossState
         ) {
             this
@@ -104,6 +110,7 @@ class PlayerState(
                 hand = hand,
                 life = life,
                 graveyard = graveyard,
+                landsPlayedThisTurn = landsPlayedThisTurn,
                 winLossState = winLossState
             )
         }

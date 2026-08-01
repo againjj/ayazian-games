@@ -28,6 +28,11 @@ sealed interface ActionCommand {
     fun serialize(): String
 }
 
+data class HandCardReference(val index: Int) {
+    fun serialize(): String =
+        "handCard($index)"
+}
+
 data class DrawCommand(val count: Int) : ActionCommand {
     override fun serialize(): String =
         "draw($count)"
@@ -59,6 +64,20 @@ data class UntapCommand(val permanentIndexes: List<Int>) : ActionCommand {
 data object PassPriorityCommand : ActionCommand {
     override fun serialize(): String =
         "passPriority()"
+}
+
+data class PlayCommand(val handCard: HandCardReference) : ActionCommand {
+    override fun serialize(): String =
+        "play(${handCard.serialize()})"
+
+    fun update(
+        handCard: HandCardReference = this.handCard
+    ): PlayCommand =
+        if (handCard === this.handCard) {
+            this
+        } else {
+            PlayCommand(handCard)
+        }
 }
 
 data class DiscardCardsCommand(val cardIndexes: List<Int>) : ActionCommand {

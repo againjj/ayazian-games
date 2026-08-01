@@ -2,8 +2,10 @@ package com.ayaziangames.mtg.dsl
 
 import com.ayaziangames.mtg.model.DrawCommand
 import com.ayaziangames.mtg.model.DiscardCardsCommand
+import com.ayaziangames.mtg.model.HandCardReference
 import com.ayaziangames.mtg.model.PassPriorityCommand
 import com.ayaziangames.mtg.model.PlayerAction
+import com.ayaziangames.mtg.model.PlayCommand
 import com.ayaziangames.mtg.model.UntapCommand
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +28,11 @@ class ActionDslTest {
             PlayerAction(playerIndex = 1, command = PassPriorityCommand),
             actionByPlayer(1) { passPriority() }
         )
+        assertEquals(
+            PlayerAction(playerIndex = 0, command = PlayCommand(HandCardReference(2))),
+            actionByPlayer(0) { play(handCard(2)) }
+        )
+        assertEquals("actionByPlayer(0) { play(handCard(2)) }", actionByPlayer(0) { play(handCard(2)) }.serialize())
         assertEquals(
             PlayerAction(playerIndex = 0, command = DiscardCardsCommand(listOf(1, 3))),
             actionByPlayer(0) { discardCards(listOf(1, 3)) }

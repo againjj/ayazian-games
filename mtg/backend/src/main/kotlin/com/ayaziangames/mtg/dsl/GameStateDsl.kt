@@ -84,11 +84,15 @@ class PlayerStateBuilder internal constructor(
     private val assignedBattlefield = SingleAssignment("battlefield", Battlefield(emptyList()))
     private val assignedGraveyard = SingleAssignment("graveyard", Graveyard(emptyList()))
     private val assignedLife = SingleAssignment<Int?>("life", null)
+    private val assignedLandsPlayedThisTurn = SingleAssignment("landsPlayedThisTurn", 0)
     private val assignedWinLossState = SingleAssignment<WinLossState?>("winLossState", null)
 
     var life: Int?
         get() = assignedLife.value
         set(value) = assignedLife.set(value)
+    var landsPlayedThisTurn: Int
+        get() = assignedLandsPlayedThisTurn.value
+        set(value) = assignedLandsPlayedThisTurn.set(value)
     var winLossState: WinLossState?
         get() = assignedWinLossState.value
         set(value) = assignedWinLossState.set(value)
@@ -120,7 +124,9 @@ class PlayerStateBuilder internal constructor(
         val builtHand = assignedHand.value
         val builtGraveyard = assignedGraveyard.value
         val builtLife = requireNotNull(life) { "Player state requires life." }
+        val builtLandsPlayedThisTurn = landsPlayedThisTurn
         require(builtLife >= 0) { "Player life must be >= 0." }
+        require(builtLandsPlayedThisTurn >= 0) { "Lands played this turn must be >= 0." }
         validateZonesUseDeckCardsExactlyOnce(builtDeck, builtLibrary, builtHand, builtBattlefield, builtGraveyard)
         return PlayerState(
             deck = builtDeck.toList(),
@@ -129,6 +135,7 @@ class PlayerStateBuilder internal constructor(
             hand = Hand(builtHand.cards.toList()),
             graveyard = Graveyard(builtGraveyard.cards.toList()),
             life = builtLife,
+            landsPlayedThisTurn = builtLandsPlayedThisTurn,
             winLossState = winLossState
         )
     }

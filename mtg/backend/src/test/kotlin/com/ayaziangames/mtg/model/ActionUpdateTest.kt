@@ -43,6 +43,25 @@ class ActionUpdateTest {
     }
 
     @Test
+    fun updateReturnsSamePlayCommandWhenHandCardIsUnchanged() {
+        val handCard = HandCardReference(0)
+        val command = PlayCommand(handCard)
+
+        assertSame(command, command.update())
+    }
+
+    @Test
+    fun updateReturnsNewPlayCommandWhenHandCardChanges() {
+        val command = PlayCommand(HandCardReference(0))
+        val updatedHandCard = HandCardReference(1)
+
+        val updated = command.update(handCard = updatedHandCard)
+
+        assertNotSame(command, updated)
+        assertSame(updatedHandCard, updated.handCard)
+    }
+
+    @Test
     fun updateReturnsSameDiscardCardsCommandWhenIndexesAreUnchanged() {
         val indexes = listOf(0, 2)
         val command = DiscardCardsCommand(indexes)

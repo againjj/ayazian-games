@@ -116,7 +116,58 @@ class GameStateDslTest {
         assertSame(player.hand, handZone)
         assertSame(player.graveyard, graveyardZone)
         assertEquals(17, player.life)
+        assertEquals(0, player.landsPlayedThisTurn)
         assertEquals(PLAYER_LOST, player.winLossState)
+    }
+
+    @Test
+    fun buildsLandsPlayedThisTurn() {
+        val builtGame = game {
+            availableCards = forestCardDatabase()
+            gameState {
+                player {
+                    deck {
+                        card("Forest")
+                    }
+                    library {
+                        deckCard(0)
+                    }
+                    life = 20
+                    landsPlayedThisTurn = 1
+                }
+                activePlayer = 0
+                phase = BEGINNING
+                step = DRAW_STEP
+            }
+        }
+
+        assertEquals(1, builtGame.gameState.player.single().landsPlayedThisTurn)
+        assertEquals(
+            """
+            gameState {
+                player {
+                    deck {
+                        card("Forest")
+                    }
+                    library {
+                        deckCard(0)
+                    }
+                    hand {
+                    }
+                    battlefield {
+                    }
+                    graveyard {
+                    }
+                    life = 20
+                    landsPlayedThisTurn = 1
+                }
+                activePlayer = 0
+                phase = BEGINNING
+                step = DRAW_STEP
+            }
+            """.trimIndent(),
+            builtGame.gameState.serialize()
+        )
     }
 
     @Test
@@ -158,6 +209,17 @@ class GameStateDslTest {
             }
             life = 20
             life = 19
+        }
+        assertDuplicatePlayerField("landsPlayedThisTurn") {
+            deck {
+                card("Forest")
+            }
+            library {
+                deckCard(0)
+            }
+            life = 20
+            landsPlayedThisTurn = 0
+            landsPlayedThisTurn = 1
         }
         assertDuplicatePlayerField("deck") {
             deck {
@@ -466,7 +528,7 @@ class GameStateDslTest {
         }
         assertEquals("Active player 1 must be in range 0..0.", activePlayer.message)
 
-        val life = assertFailsWith<IllegalArgumentException> {
+        val negativeLife = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
                 deck {
                     card("Forest")
@@ -477,7 +539,21 @@ class GameStateDslTest {
                 life = -1
             }
         }
-        assertEquals("Player life must be >= 0.", life.message)
+        assertEquals("Player life must be >= 0.", negativeLife.message)
+
+        val negativeLandsPlayedThisTurn = assertFailsWith<IllegalArgumentException> {
+            gameWithSinglePlayer {
+                deck {
+                    card("Forest")
+                }
+                library {
+                    deckCard(0)
+                }
+                life = 20
+                landsPlayedThisTurn = -1
+            }
+        }
+        assertEquals("Lands played this turn must be >= 0.", negativeLandsPlayedThisTurn.message)
     }
 
     @Test

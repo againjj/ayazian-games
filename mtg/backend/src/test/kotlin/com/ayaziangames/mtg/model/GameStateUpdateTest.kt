@@ -84,6 +84,7 @@ class GameStateUpdateTest {
             hand = updatedHand,
             graveyard = updatedGraveyard,
             life = 19,
+            landsPlayedThisTurn = 1,
             winLossState = WinLossState.PLAYER_LOST
         )
 
@@ -92,6 +93,7 @@ class GameStateUpdateTest {
         assertSame(updatedHand, updated.hand)
         assertSame(updatedGraveyard, updated.graveyard)
         assertEquals(19, updated.life)
+        assertEquals(1, updated.landsPlayedThisTurn)
         assertEquals(WinLossState.PLAYER_LOST, updated.winLossState)
     }
 

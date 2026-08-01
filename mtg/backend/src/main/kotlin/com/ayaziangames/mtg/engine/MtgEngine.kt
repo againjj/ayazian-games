@@ -7,7 +7,9 @@ import com.ayaziangames.mtg.model.GamePhase
 import com.ayaziangames.mtg.model.GameState
 import com.ayaziangames.mtg.model.GameStep
 import com.ayaziangames.mtg.model.PassPriorityCommand
+import com.ayaziangames.mtg.model.Permanent
 import com.ayaziangames.mtg.model.PlayerAction
+import com.ayaziangames.mtg.model.PlayCommand
 import com.ayaziangames.mtg.model.UntapCommand
 import com.ayaziangames.mtg.model.WinLossState
 
@@ -20,6 +22,7 @@ class MtgEngine {
             is DrawCommand -> game.drawCards(action.playerIndex, command.count)
             is UntapCommand -> game.untap(action.playerIndex, command.permanentIndexes)
             PassPriorityCommand -> game.passPriority(action.playerIndex)
+            is PlayCommand -> game.play(action.playerIndex, command.handCard.index)
             is DiscardCardsCommand -> game.discardCards(action.playerIndex, command.cardIndexes)
         }
         return afterCommand.update(log = afterCommand.log + action)
@@ -103,6 +106,43 @@ class MtgEngine {
         }
     }
 
+    private fun Game.play(playerIndex: Int, handCardIndex: Int): Game {
+        require(playerIndex == gameState.activePlayer) {
+            "Only the active player can play a card."
+        }
+        require(gameState.phase == GamePhase.MAIN_PHASE_1 || gameState.phase == GamePhase.MAIN_PHASE_2) {
+            "Play actions are only supported during a main phase."
+        }
+        require(gameState.priorityPlayer == playerIndex) {
+            "The active player must have priority to play a card."
+        }
+
+        val playingPlayer = gameState.player.getOrNull(playerIndex)
+            ?: error("Unknown player index: $playerIndex.")
+        require(handCardIndex in playingPlayer.hand.cards.indices) {
+            "Hand card index must be in range 0..${playingPlayer.hand.cards.lastIndex}."
+        }
+        require(playingPlayer.landsPlayedThisTurn == 0) {
+            "A player can play no more than one land each turn."
+        }
+
+        val playedCard = playingPlayer.hand.cards[handCardIndex]
+        require("Land" in playedCard.definition.types) {
+            "Only land cards can be played."
+        }
+
+        val updatedPlayer = playingPlayer.update(
+            hand = playingPlayer.hand.update(
+                cards = playingPlayer.hand.cards.filterIndexed { index, _ -> index != handCardIndex }
+            ),
+            battlefield = playingPlayer.battlefield.update(
+                permanents = playingPlayer.battlefield.permanents + Permanent(playedCard, tapped = false)
+            ),
+            landsPlayedThisTurn = playingPlayer.landsPlayedThisTurn + 1
+        )
+        return update(gameState = gameState.update(player = gameState.player.replaceAt(playerIndex, updatedPlayer)))
+    }
+
     private fun Game.discardCards(playerIndex: Int, cardIndexes: List<Int>): Game {
         require(playerIndex == gameState.activePlayer) {
             "Only the active player can discard during cleanup."
@@ -163,6 +203,7 @@ class MtgEngine {
 
     private fun GameState.startNextTurn(): GameState =
         update(
+            player = player.map { it.update(landsPlayedThisTurn = 0) },
             activePlayer = (activePlayer + 1) % player.size,
             phase = GamePhase.BEGINNING,
             step = GameStep.UNTAP_STEP,

@@ -3,8 +3,10 @@ package com.ayaziangames.mtg.dsl
 import com.ayaziangames.mtg.model.ActionCommand
 import com.ayaziangames.mtg.model.DiscardCardsCommand
 import com.ayaziangames.mtg.model.DrawCommand
+import com.ayaziangames.mtg.model.HandCardReference
 import com.ayaziangames.mtg.model.PassPriorityCommand
 import com.ayaziangames.mtg.model.PlayerAction
+import com.ayaziangames.mtg.model.PlayCommand
 import com.ayaziangames.mtg.model.UntapCommand
 
 @MtgDsl
@@ -22,6 +24,13 @@ class PlayerActionBuilder internal constructor() {
 
     fun passPriority() {
         setCommand(PassPriorityCommand)
+    }
+
+    fun handCard(index: Int): HandCardReference =
+        HandCardReference(index)
+
+    fun play(handCard: HandCardReference) {
+        setCommand(PlayCommand(handCard))
     }
 
     fun discardCards(cardIndexes: List<Int>) {

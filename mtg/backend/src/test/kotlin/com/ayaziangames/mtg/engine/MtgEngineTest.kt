@@ -181,6 +181,75 @@ class MtgEngineTest {
     }
 
     @Test
+    fun playsALandFromHandOntoTheBattlefieldAndKeepsPriority() {
+        val testGame = testGame().withTurnState(MAIN_PHASE_1, null)
+        val activePlayer = testGame.gameState.player[0]
+        val playedCard = activePlayer.hand.cards[0]
+
+        val actual = engine.performAction(testGame, actionByPlayer(0) { play(handCard(0)) })
+
+        assertEquals(activePlayer.hand.cards.drop(1), actual.gameState.player[0].hand.cards)
+        assertSame(playedCard, actual.gameState.player[0].battlefield.permanents.last().card)
+        assertEquals(false, actual.gameState.player[0].battlefield.permanents.last().tapped)
+        assertEquals(1, actual.gameState.player[0].landsPlayedThisTurn)
+        assertEquals(MAIN_PHASE_1, actual.gameState.phase)
+        assertNull(actual.gameState.step)
+        assertEquals(0, actual.gameState.priorityPlayer)
+        assertEquals(testGame.gameState.player[1], actual.gameState.player[1])
+        assertEquals(testGame.log + actionByPlayer(0) { play(handCard(0)) }, actual.log)
+    }
+
+    @Test
+    fun landsPlayedThisTurnResetsForAllPlayersWhenTheNextTurnStarts() {
+        val baseGame = testGame().withTurnState(ENDING, END_STEP)
+        val testGame = baseGame
+            .withPlayer(0, baseGame.gameState.player[0].update(landsPlayedThisTurn = 1))
+            .withPlayer(1, baseGame.gameState.player[1].update(landsPlayedThisTurn = 1))
+
+        var game = engine.performAction(testGame, actionByPlayer(0) { passPriority() })
+        game = engine.performAction(game, actionByPlayer(1) { passPriority() })
+
+        assertEquals(1, game.gameState.activePlayer)
+        assertEquals(0, game.gameState.player[0].landsPlayedThisTurn)
+        assertEquals(0, game.gameState.player[1].landsPlayedThisTurn)
+    }
+
+    @Test
+    fun playLandRejectsInvalidActorStateHandCardAndLandLimit() {
+        val mainPhaseGame = testGame().withTurnState(MAIN_PHASE_1, null)
+        assertActionFails(
+            "Only the active player can play a card.",
+            mainPhaseGame,
+            actionByPlayer(1) { play(handCard(0)) }
+        )
+        assertActionFails(
+            "Play actions are only supported during a main phase.",
+            testGame(),
+            actionByPlayer(0) { play(handCard(0)) }
+        )
+        assertActionFails(
+            "The active player must have priority to play a card.",
+            mainPhaseGame.update(gameState = mainPhaseGame.gameState.update(priorityPlayer = 1)),
+            actionByPlayer(0) { play(handCard(0)) }
+        )
+        assertActionFails(
+            "Hand card index must be in range 0..6.",
+            mainPhaseGame,
+            actionByPlayer(0) { play(handCard(7)) }
+        )
+        assertActionFails(
+            "A player can play no more than one land each turn.",
+            mainPhaseGame.withPlayer(0, mainPhaseGame.gameState.player[0].update(landsPlayedThisTurn = 1)),
+            actionByPlayer(0) { play(handCard(0)) }
+        )
+        assertActionFails(
+            "Only land cards can be played.",
+            mainPhaseGame,
+            actionByPlayer(0) { play(handCard(2)) }
+        )
+    }
+
+    @Test
     fun cleanupDiscardsDownToSevenCardsAndMovesDiscardedCardsToGraveyard() {
         val baseGame = testGame()
         val testGame = baseGame.withTurnState(ENDING, END_STEP).withPlayer(
