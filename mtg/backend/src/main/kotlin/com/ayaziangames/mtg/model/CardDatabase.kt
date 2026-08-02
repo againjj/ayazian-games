@@ -5,7 +5,7 @@ class CardDefinition(
     val superTypes: List<SuperType> = emptyList(),
     val types: List<CardType> = emptyList(),
     val subTypes: List<SubType> = emptyList(),
-    val manaCost: List<ManaSymbol> = emptyList(),
+    val manaCost: List<ManaSymbol>? = null,
     val power: Int? = null,
     val toughness: Int? = null
 ) {
@@ -31,7 +31,7 @@ class CardDefinition(
         superTypes: List<SuperType> = this.superTypes,
         types: List<CardType> = this.types,
         subTypes: List<SubType> = this.subTypes,
-        manaCost: List<ManaSymbol> = this.manaCost,
+        manaCost: List<ManaSymbol>? = this.manaCost,
         power: Int? = this.power,
         toughness: Int? = this.toughness
     ): CardDefinition =
@@ -136,9 +136,9 @@ private fun StringBuilder.appendSubTypeListAssignment(name: String, values: List
     }
 }
 
-private fun StringBuilder.appendManaCostAssignment(values: List<ManaSymbol>) {
-    if (values.isNotEmpty()) {
-        appendLine("    manaCost = listOf(${values.joinToString { it.name }})")
+private fun StringBuilder.appendManaCostAssignment(values: List<ManaSymbol>?) {
+    if (values != null) {
+        appendLine("    manaCost = ${values.joinToString(prefix = "listOf(", postfix = ")") { it.name }}")
     }
 }
 

@@ -43,6 +43,25 @@ class ActionUpdateTest {
     }
 
     @Test
+    fun updateReturnsSameTapCommandWhenIndexesAreUnchanged() {
+        val indexes = listOf(0, 2)
+        val command = TapCommand(indexes)
+
+        assertSame(command, command.update())
+    }
+
+    @Test
+    fun updateReturnsNewTapCommandWhenIndexesChange() {
+        val command = TapCommand(listOf(0))
+        val updatedIndexes = listOf(1)
+
+        val updated = command.update(permanentIndexes = updatedIndexes)
+
+        assertNotSame(command, updated)
+        assertSame(updatedIndexes, updated.permanentIndexes)
+    }
+
+    @Test
     fun updateReturnsSamePlayCommandWhenHandCardIsUnchanged() {
         val handCard = HandCardReference(0)
         val command = PlayCommand(handCard)
@@ -53,6 +72,25 @@ class ActionUpdateTest {
     @Test
     fun updateReturnsNewPlayCommandWhenHandCardChanges() {
         val command = PlayCommand(HandCardReference(0))
+        val updatedHandCard = HandCardReference(1)
+
+        val updated = command.update(handCard = updatedHandCard)
+
+        assertNotSame(command, updated)
+        assertSame(updatedHandCard, updated.handCard)
+    }
+
+    @Test
+    fun updateReturnsSameCastCommandWhenHandCardIsUnchanged() {
+        val handCard = HandCardReference(0)
+        val command = CastCommand(handCard)
+
+        assertSame(command, command.update())
+    }
+
+    @Test
+    fun updateReturnsNewCastCommandWhenHandCardChanges() {
+        val command = CastCommand(HandCardReference(0))
         val updatedHandCard = HandCardReference(1)
 
         val updated = command.update(handCard = updatedHandCard)

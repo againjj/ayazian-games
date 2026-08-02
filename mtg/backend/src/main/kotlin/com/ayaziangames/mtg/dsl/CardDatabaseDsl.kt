@@ -40,7 +40,7 @@ class CardDefinitionBuilder internal constructor() {
     private val assignedSuperTypes = SingleAssignment("superTypes", emptyList<SuperType>())
     private val assignedTypes = SingleAssignment("types", emptyList<CardType>())
     private val assignedSubTypes = SingleAssignment("subTypes", emptyList<SubType>())
-    private val assignedManaCost = SingleAssignment("manaCost", emptyList<ManaSymbol>())
+    private val assignedManaCost = SingleAssignment<List<ManaSymbol>?>("manaCost", null)
     private val assignedPower = SingleAssignment<Int?>("power", null)
     private val assignedToughness = SingleAssignment<Int?>("toughness", null)
 
@@ -56,7 +56,7 @@ class CardDefinitionBuilder internal constructor() {
     var subTypes: List<SubType>
         get() = assignedSubTypes.value
         set(value) = assignedSubTypes.set(value)
-    var manaCost: List<ManaSymbol>
+    var manaCost: List<ManaSymbol>?
         get() = assignedManaCost.value
         set(value) = assignedManaCost.set(value)
     var power: Int?
@@ -85,7 +85,7 @@ class CardDefinitionBuilder internal constructor() {
             superTypes = superTypes.toList(),
             types = builtTypes.toList(),
             subTypes = subTypes.toList(),
-            manaCost = manaCost.toList(),
+            manaCost = manaCost?.toList(),
             power = power,
             toughness = toughness
         )

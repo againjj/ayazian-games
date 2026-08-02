@@ -30,6 +30,32 @@ class CardDatabaseUpdateTest {
     }
 
     @Test
+    fun serializesEmptyManaCostAsExplicitDslValue() {
+        val definition = CardDefinition(
+            name = "Free Bear",
+            types = listOf(Creature),
+            subTypes = listOf(Bear),
+            manaCost = emptyList(),
+            power = 2,
+            toughness = 2
+        )
+
+        assertEquals(
+            """
+            cardDefinition {
+                name = "Free Bear"
+                types = listOf(Creature)
+                subTypes = listOf(Bear)
+                manaCost = listOf()
+                power = 2
+                toughness = 2
+            }
+            """.trimIndent(),
+            definition.serialize()
+        )
+    }
+
+    @Test
     fun cardTypesExposeTheirSubTypeInterface() {
         assertEquals(ArtifactSubType::class, Artifact.subTypeType)
         assertEquals(CreatureSubType::class, Creature.subTypeType)
@@ -38,6 +64,12 @@ class CardDatabaseUpdateTest {
         assertEquals(LandSubType::class, Land.subTypeType)
         assertEquals(PlaneswalkerSubType::class, Planeswalker.subTypeType)
         assertEquals(SorcerySubType::class, Sorcery.subTypeType)
+        assertIs<BasicLandType>(Plains)
+        assertIs<BasicLandType>(Island)
+        assertIs<BasicLandType>(Swamp)
+        assertIs<BasicLandType>(Mountain)
+        assertIs<BasicLandType>(Forest)
+        assertIs<LandSubType>(Forest)
         assertIs<InstantSubType>(Adventure)
         assertIs<SorcerySubType>(Adventure)
     }

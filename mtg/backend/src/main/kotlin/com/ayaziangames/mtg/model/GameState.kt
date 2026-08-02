@@ -57,6 +57,7 @@ class PlayerState(
     val battlefield: Battlefield,
     val hand: Hand,
     val life: Int,
+    val stack: Stack = Stack(emptyList()),
     val graveyard: Graveyard = Graveyard(emptyList()),
     val landsPlayedThisTurn: Int = 0,
     val winLossState: WinLossState? = null
@@ -67,6 +68,9 @@ class PlayerState(
             appendLine(listAssignment("deck", deck) { it.serialize() }.indentBy(4))
             appendLine(library.serialize(deck).indentBy(4))
             appendLine(hand.serialize(deck).indentBy(4))
+            if (stack.cards.isNotEmpty()) {
+                appendLine(stack.serialize(deck).indentBy(4))
+            }
             appendLine(battlefield.serialize(deck).indentBy(4))
             appendLine(graveyard.serialize(deck).indentBy(4))
             appendLine("    life = $life")
@@ -84,6 +88,7 @@ class PlayerState(
         library: Library = this.library,
         battlefield: Battlefield = this.battlefield,
         hand: Hand = this.hand,
+        stack: Stack = this.stack,
         graveyard: Graveyard = this.graveyard,
         life: Int = this.life,
         landsPlayedThisTurn: Int = this.landsPlayedThisTurn,
@@ -94,6 +99,7 @@ class PlayerState(
             library === this.library &&
             battlefield === this.battlefield &&
             hand === this.hand &&
+            stack === this.stack &&
             graveyard === this.graveyard &&
             life == this.life &&
             landsPlayedThisTurn == this.landsPlayedThisTurn &&
@@ -107,6 +113,7 @@ class PlayerState(
                 battlefield = battlefield,
                 hand = hand,
                 life = life,
+                stack = stack,
                 graveyard = graveyard,
                 landsPlayedThisTurn = landsPlayedThisTurn,
                 winLossState = winLossState
@@ -147,6 +154,22 @@ class Hand(
             this
         } else {
             Hand(cards)
+        }
+}
+
+class Stack(
+    override val cards: List<Card>
+) : Zone {
+    fun serialize(deck: List<Card>): String =
+        listAssignment("stack", cards) { "deckCard(${deck.indexOfCardByIdentity(it)})" }
+
+    fun update(
+        cards: List<Card> = this.cards
+    ): Stack =
+        if (cards === this.cards) {
+            this
+        } else {
+            Stack(cards)
         }
 }
 
@@ -198,7 +221,7 @@ class Permanent(
         get() = card.types
     val subTypes: List<SubType>
         get() = card.subTypes
-    val manaCost: List<ManaSymbol>
+    val manaCost: List<ManaSymbol>?
         get() = card.manaCost
     val power: Int?
         get() = card.power

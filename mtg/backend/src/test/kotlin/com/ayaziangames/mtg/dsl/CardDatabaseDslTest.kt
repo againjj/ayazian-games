@@ -51,7 +51,7 @@ class CardDatabaseDslTest {
         assertEquals(listOf(Basic), forest.superTypes)
         assertEquals(listOf(Land), forest.types)
         assertEquals(listOf(Forest), forest.subTypes)
-        assertEquals(emptyList(), forest.manaCost)
+        assertEquals(null, forest.manaCost)
         assertEquals(null, forest.power)
         assertEquals(null, forest.toughness)
     }

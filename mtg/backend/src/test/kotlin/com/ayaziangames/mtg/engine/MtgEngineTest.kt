@@ -9,6 +9,7 @@ import com.ayaziangames.mtg.model.Basic
 import com.ayaziangames.mtg.model.Bear
 import com.ayaziangames.mtg.model.BEGINNING
 import com.ayaziangames.mtg.model.BEGINNING_OF_COMBAT
+import com.ayaziangames.mtg.model.Cave
 import com.ayaziangames.mtg.model.CLEANUP
 import com.ayaziangames.mtg.model.COMBAT
 import com.ayaziangames.mtg.model.Creature
@@ -27,6 +28,7 @@ import com.ayaziangames.mtg.model.Goblin
 import com.ayaziangames.mtg.model.Land
 import com.ayaziangames.mtg.model.MAIN_PHASE_1
 import com.ayaziangames.mtg.model.MAIN_PHASE_2
+import com.ayaziangames.mtg.model.ManaSymbol.C
 import com.ayaziangames.mtg.model.ManaSymbol.G
 import com.ayaziangames.mtg.model.ManaSymbol.M1
 import com.ayaziangames.mtg.model.ManaSymbol.R
@@ -225,6 +227,198 @@ class MtgEngineTest {
     }
 
     @Test
+    fun castsASpellFromHandThenTapsExactlyTheLandsNeededToPayForIt() {
+        val testGame = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+        val activePlayer = testGame.gameState.player[0]
+        val castCard = activePlayer.hand.cards[0]
+
+        val afterCast = engine.performAction(testGame, actionByPlayer { player = 0; action = cast(handCard(0)) })
+
+        assertEquals(activePlayer.hand.cards.drop(1), afterCast.gameState.player[0].hand.cards)
+        assertEquals(activePlayer.battlefield.permanents, afterCast.gameState.player[0].battlefield.permanents)
+        assertSame(castCard, afterCast.gameState.player[0].stack.cards.single())
+        assertEquals(testGame.log + actionByPlayer { player = 0; action = cast(handCard(0)) }, afterCast.log)
+
+        val actual = engine.performAction(afterCast, actionByPlayer { player = 0; action = tap(0, 1) })
+
+        assertEquals(listOf(true, true, false, false), actual.gameState.player[0].battlefield.permanents.map { it.tapped })
+        assertSame(castCard, actual.gameState.player[0].battlefield.permanents.last().card)
+        assertEquals(false, actual.gameState.player[0].battlefield.permanents.last().tapped)
+        assertEquals(emptyList(), actual.gameState.player[0].stack.cards)
+        assertEquals(afterCast.log + actionByPlayer { player = 0; action = tap(0, 1) }, actual.log)
+    }
+
+    @Test
+    fun rejectsCastingAnotherSpellBeforeTheFirstSpellIsPaidFor() {
+        val game = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+        val afterCast = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+
+        assertActionFails(
+            "A spell is being cast and its mana cost must be paid next.",
+            afterCast,
+            actionByPlayer { player = 0; action = cast(handCard(0)) }
+        )
+    }
+
+    @Test
+    fun castsACardWithAnEmptyManaCostByTappingNothing() {
+        val game = testGame()
+            .withTurnState(MAIN_PHASE_1, null)
+            .withActiveBattlefieldForests()
+            .withActiveHandCardDefinition(
+                0,
+                testGame().availableCards.cardNamed("Grizzly Bears").update(manaCost = emptyList())
+            )
+        val castCard = game.gameState.player[0].hand.cards[0]
+
+        val afterCast = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        val actual = engine.performAction(afterCast, actionByPlayer { player = 0; action = tap() })
+
+        assertEquals(listOf(false, false, false, false), actual.gameState.player[0].battlefield.permanents.map { it.tapped })
+        assertEquals(emptyList(), actual.gameState.player[0].stack.cards)
+        assertSame(castCard, actual.gameState.player[0].battlefield.permanents.last().card)
+    }
+
+    @Test
+    fun castsMultipleCardsInOneMainPhase() {
+        var game = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+            .withActiveHandCardDefinition(0, testGame().availableCards.cardNamed("Grizzly Bears").update(manaCost = listOf(G)))
+            .withActiveHandCardDefinition(1, testGame().availableCards.cardNamed("Grizzly Bears").update(manaCost = listOf(G)))
+
+        game = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = tap(0) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = tap(1) })
+
+        assertEquals(2, game.gameState.player[0].battlefield.permanents.count { it.name == "Grizzly Bears" })
+        assertEquals(listOf(true, true, false, false, false), game.gameState.player[0].battlefield.permanents.map { it.tapped })
+    }
+
+    @Test
+    fun rejectsMultipleCardsInOneMainPhaseWhenTheFirstUsesTooMuchLand() {
+        var game = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+
+        game = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = tap(0, 1) })
+
+        assertActionFails(
+            "Spell mana cost cannot be paid.",
+            game,
+            actionByPlayer { player = 0; action = cast(handCard(0)) }
+        )
+    }
+
+    @Test
+    fun castsMultipleCardsInTwoDifferentMainPhases() {
+        var game = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+            .withActiveHandCardDefinition(0, testGame().availableCards.cardNamed("Grizzly Bears").update(manaCost = listOf(G)))
+            .withActiveHandCardDefinition(1, testGame().availableCards.cardNamed("Grizzly Bears").update(manaCost = listOf(G)))
+
+        game = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = tap(0) })
+        game = game.advanceFromFirstMainToSecondMain()
+        game = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = tap(1) })
+
+        assertEquals(MAIN_PHASE_2, game.gameState.phase)
+        assertEquals(2, game.gameState.player[0].battlefield.permanents.count { it.name == "Grizzly Bears" })
+    }
+
+    @Test
+    fun rejectsMultipleCardsInTwoDifferentMainPhasesWhenTheFirstUsesTooMuchLand() {
+        var game = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+
+        game = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = tap(0, 1) })
+        game = game.advanceFromFirstMainToSecondMain()
+
+        assertActionFails(
+            "Spell mana cost cannot be paid.",
+            game,
+            actionByPlayer { player = 0; action = cast(handCard(0)) }
+        )
+    }
+
+    @Test
+    fun castsSecondCardOnNextTurnAfterFirstSpellUsesTooMuchLand() {
+        val baseGame = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+        var game = engine.performAction(baseGame, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = tap(0, 1) })
+        val nextTurnGame = game.withTurnState(BEGINNING, UNTAP_STEP)
+
+        game = engine.performAction(nextTurnGame, actionByPlayer { player = 0; action = untap(listOf(0, 1)) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = passPriority() })
+        game = engine.performAction(game, actionByPlayer { player = 1; action = passPriority() })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = draw(1) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = tap(0, 1) })
+
+        assertEquals(2, game.gameState.player[0].battlefield.permanents.count { it.name == "Grizzly Bears" })
+    }
+
+    @Test
+    fun castsACardThatIsAlsoALandWhenItHasAnotherType() {
+        val baseGame = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+        val activePlayer = baseGame.gameState.player[0]
+        val landSpell = activePlayer.hand.cards[0].update(
+            definition = activePlayer.hand.cards[0].definition.update(
+                name = "Living Forest",
+                types = listOf(Land, Creature),
+                subTypes = listOf(Forest),
+                manaCost = listOf(G)
+            )
+        )
+        val game = baseGame.withPlayer(
+            0,
+            activePlayer.update(
+                deck = activePlayer.deck.map { if (it === activePlayer.hand.cards[0]) landSpell else it },
+                hand = activePlayer.hand.update(cards = listOf(landSpell) + activePlayer.hand.cards.drop(1))
+            )
+        )
+
+        val actual = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+
+        assertSame(landSpell, actual.gameState.player[0].stack.cards.single())
+    }
+
+    @Test
+    fun paysColorlessCostsWithColorlessManaFromNonBasicLands() {
+        val baseGame = testGame()
+            .withTurnState(MAIN_PHASE_1, null)
+            .withActiveBattlefieldForests()
+        val spellGame = baseGame.withActiveHandCardDefinition(
+            0,
+            baseGame.gameState.player[0].hand.cards[0].definition.update(manaCost = listOf(C))
+        )
+        val activePlayer = spellGame.gameState.player[0]
+        val cavePermanent = activePlayer.battlefield.permanents[0].let { permanent ->
+            permanent.update(
+                card = permanent.card.update(
+                    definition = permanent.definition.update(
+                        name = "Crystal Cave",
+                        subTypes = listOf(Cave)
+                    )
+                )
+            )
+        }
+        val game = spellGame.withPlayer(
+            0,
+            activePlayer.update(
+                battlefield = activePlayer.battlefield.update(
+                    permanents = activePlayer.battlefield.permanents.replaceAtForTest(0, cavePermanent)
+                )
+            )
+        )
+
+        val afterCast = engine.performAction(game, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        val actual = engine.performAction(afterCast, actionByPlayer { player = 0; action = tap(0) })
+
+        assertEquals(true, actual.gameState.player[0].battlefield.permanents[0].tapped)
+        assertEquals(emptyList(), actual.gameState.player[0].stack.cards)
+        assertSame(afterCast.gameState.player[0].stack.cards.single(), actual.gameState.player[0].battlefield.permanents.last().card)
+    }
+
+    @Test
     fun playLandRejectsInvalidActorStateHandCardAndLandLimit() {
         val mainPhaseGame = testGame().withTurnState(MAIN_PHASE_1, null)
         assertActionFails(
@@ -256,6 +450,156 @@ class MtgEngineTest {
             "Only land cards can be played.",
             mainPhaseGame,
             actionByPlayer { player = 0; action = play(handCard(2)) }
+        )
+    }
+
+    @Test
+    fun castSpellRejectsInvalidActorStateHandCardAndManaCost() {
+        val mainPhaseGame = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+        assertActionFails(
+            "Only the active player can cast a spell.",
+            mainPhaseGame,
+            actionByPlayer { player = 1; action = cast(handCard(0)) }
+        )
+        assertActionFails(
+            "Cast actions are only supported during a main phase.",
+            testGame().withActiveBattlefieldForests(),
+            actionByPlayer { player = 0; action = cast(handCard(0)) }
+        )
+        assertActionFails(
+            "The active player must have priority to cast a spell.",
+            mainPhaseGame.update(gameState = mainPhaseGame.gameState.update(playerWithPriority = 1)),
+            actionByPlayer { player = 0; action = cast(handCard(0)) }
+        )
+        assertActionFails(
+            "Hand card index must be in range 0..6.",
+            mainPhaseGame,
+            actionByPlayer { player = 0; action = cast(handCard(7)) }
+        )
+        assertActionFails(
+            "Only spell cards can be cast.",
+            mainPhaseGame,
+            actionByPlayer { player = 0; action = cast(handCard(6)) }
+        )
+
+        val noManaCostSpellGame = mainPhaseGame.withActiveHandCardDefinition(
+            0,
+            mainPhaseGame.gameState.player[0].hand.cards[0].definition.update(manaCost = null)
+        )
+        assertActionFails(
+            "A card without a mana cost cannot be cast.",
+            noManaCostSpellGame,
+            actionByPlayer { player = 0; action = cast(handCard(0)) }
+        )
+
+        val redSpellGame = mainPhaseGame.withActiveHandCardDefinition(
+            0,
+            mainPhaseGame.gameState.player[0].hand.cards[0].definition.update(manaCost = listOf(M1, R))
+        )
+        assertActionFails(
+            "Spell mana cost cannot be paid.",
+            redSpellGame,
+            actionByPlayer { player = 0; action = cast(handCard(0)) }
+        )
+
+        val colorlessSpellGame = mainPhaseGame.withActiveHandCardDefinition(
+            0,
+            mainPhaseGame.gameState.player[0].hand.cards[0].definition.update(manaCost = listOf(C))
+        )
+        assertActionFails(
+            "Spell mana cost cannot be paid.",
+            colorlessSpellGame,
+            actionByPlayer { player = 0; action = cast(handCard(0)) }
+        )
+    }
+
+    @Test
+    fun tapRejectsInvalidPaymentActions() {
+        val mainPhaseGame = testGame().withTurnState(MAIN_PHASE_1, null).withActiveBattlefieldForests()
+        assertActionFails(
+            "Tap actions are only supported while casting a spell.",
+            mainPhaseGame,
+            actionByPlayer { player = 0; action = tap(0, 1) }
+        )
+
+        val afterCast = engine.performAction(mainPhaseGame, actionByPlayer { player = 0; action = cast(handCard(0)) })
+        assertActionFails(
+            "A spell is being cast and its mana cost must be paid next.",
+            afterCast,
+            actionByPlayer { player = 0; action = passPriority() }
+        )
+        assertActionFails(
+            "Player 0 must pay for the spell being cast.",
+            afterCast,
+            actionByPlayer { player = 1; action = tap(0, 1) }
+        )
+        assertActionFails(
+            "Tap must specify exactly 2 land(s) to pay the mana cost.",
+            afterCast,
+            actionByPlayer { player = 0; action = tap(0) }
+        )
+        assertActionFails(
+            "Tap cannot specify the same permanent more than once.",
+            afterCast,
+            actionByPlayer { player = 0; action = tap(0, 0) }
+        )
+        assertActionFails(
+            "Tap permanent indexes must be in range 0..2.",
+            afterCast,
+            actionByPlayer { player = 0; action = tap(0, 4) }
+        )
+        val nonLandPermanentGame = afterCast.withPlayer(
+            0,
+            afterCast.gameState.player[0].let { player ->
+                player.update(
+                    battlefield = player.battlefield.update(
+                        permanents = player.battlefield.permanents + com.ayaziangames.mtg.model.Permanent(player.hand.cards.first(), tapped = false)
+                    )
+                )
+            }
+        )
+        assertActionFails(
+            "Tap can only use land permanents to pay a mana cost.",
+            nonLandPermanentGame,
+            actionByPlayer { player = 0; action = tap(0, 3) }
+        )
+
+        val tappedLandGame = afterCast.withPlayer(
+            0,
+            afterCast.gameState.player[0].let { player ->
+                player.update(
+                    battlefield = player.battlefield.update(
+                        permanents = player.battlefield.permanents.mapIndexed { index, permanent ->
+                            if (index == 0) permanent.update(tapped = true) else permanent
+                        }
+                    )
+                )
+            }
+        )
+        assertActionFails(
+            "Tap can only use untapped permanents to pay a mana cost.",
+            tappedLandGame,
+            actionByPlayer { player = 0; action = tap(0, 1) }
+        )
+
+        val redSpellGame = afterCast.withPlayer(
+            0,
+            afterCast.gameState.player[0].let { player ->
+                player.update(
+                    stack = player.stack.update(
+                        cards = listOf(
+                            player.stack.cards.single().update(
+                                definition = player.stack.cards.single().definition.update(manaCost = listOf(M1, R))
+                            )
+                        )
+                    )
+                )
+            }
+        )
+        assertActionFails(
+            "Tapped lands do not pay the spell mana cost.",
+            redSpellGame,
+            actionByPlayer { player = 0; action = tap(0, 1) }
         )
     }
 
@@ -845,6 +1189,51 @@ class MtgEngineTest {
         )
     }
 
+    private fun Game.withActiveBattlefieldForests(): Game {
+        val activePlayerState = gameState.player[gameState.activePlayer]
+        val landHandIndexes = listOf(0, 1, 5)
+        val forestCards = landHandIndexes.map { activePlayerState.hand.cards[it] }
+        val previousBattlefieldCards = activePlayerState.battlefield.cards
+        return withPlayer(
+            gameState.activePlayer,
+            activePlayerState.update(
+                hand = activePlayerState.hand.update(
+                    cards = previousBattlefieldCards + activePlayerState.hand.cards.filterIndexed { index, _ ->
+                        index !in landHandIndexes
+                    }
+                ),
+                battlefield = activePlayerState.battlefield.update(
+                    permanents = forestCards.map { card ->
+                        com.ayaziangames.mtg.model.Permanent(card, tapped = false)
+                    }
+                )
+            )
+        )
+    }
+
+    private fun Game.withActiveHandCardDefinition(handCardIndex: Int, definition: com.ayaziangames.mtg.model.CardDefinition): Game {
+        val activePlayerState = gameState.player[gameState.activePlayer]
+        val replacedCard = activePlayerState.hand.cards[handCardIndex].update(definition = definition)
+        return withPlayer(
+            gameState.activePlayer,
+            activePlayerState.update(
+                deck = activePlayerState.deck.map { if (it === activePlayerState.hand.cards[handCardIndex]) replacedCard else it },
+                hand = activePlayerState.hand.update(
+                    cards = activePlayerState.hand.cards.replaceAtForTest(handCardIndex, replacedCard)
+                )
+            )
+        )
+    }
+
+    private fun Game.advanceFromFirstMainToSecondMain(): Game {
+        var game = this
+        repeat(6) {
+            game = engine.performAction(game, actionByPlayer { player = 0; action = passPriority() })
+            game = engine.performAction(game, actionByPlayer { player = 1; action = passPriority() })
+        }
+        return game
+    }
+
     private fun assertActionFails(
         expectedMessage: String,
         game: Game,
@@ -867,4 +1256,7 @@ class MtgEngineTest {
             GamePhase.MAIN_PHASE_2 -> step == null
             GamePhase.ENDING -> step == END_STEP
         }
+
+    private fun <T> List<T>.replaceAtForTest(index: Int, value: T): List<T> =
+        mapIndexed { currentIndex, currentValue -> if (currentIndex == index) value else currentValue }
 }

@@ -24,6 +24,7 @@ import com.ayaziangames.mtg.model.Hand
 import com.ayaziangames.mtg.model.Library
 import com.ayaziangames.mtg.model.Permanent
 import com.ayaziangames.mtg.model.PlayerState
+import com.ayaziangames.mtg.model.Stack
 import com.ayaziangames.mtg.model.UNTAP_STEP
 import com.ayaziangames.mtg.model.UPKEEP
 import com.ayaziangames.mtg.model.WinLossState
@@ -85,6 +86,7 @@ class PlayerStateBuilder internal constructor(
     private val assignedDeck = SingleAssignment<List<Card>?>("deck", null)
     private val assignedLibrary = SingleAssignment("library", emptyList<Card>())
     private val assignedHand = SingleAssignment("hand", emptyList<Card>())
+    private val assignedStack = SingleAssignment("stack", emptyList<Card>())
     private val assignedBattlefield = SingleAssignment("battlefield", emptyList<Permanent>())
     private val assignedGraveyard = SingleAssignment("graveyard", emptyList<Card>())
     private val assignedLife = SingleAssignment<Int?>("life", null)
@@ -100,6 +102,9 @@ class PlayerStateBuilder internal constructor(
     var hand: List<Card>
         get() = assignedHand.value
         set(value) = assignedHand.set(value)
+    var stack: List<Card>
+        get() = assignedStack.value
+        set(value) = assignedStack.set(value)
     var battlefield: List<Permanent>
         get() = assignedBattlefield.value
         set(value) = assignedBattlefield.set(value)
@@ -128,6 +133,7 @@ class PlayerStateBuilder internal constructor(
     internal fun build(): PlayerState {
         val builtDeck = deck()
         val builtLibrary = Library(assignedLibrary.value)
+        val builtStack = Stack(assignedStack.value)
         val builtBattlefield = Battlefield(assignedBattlefield.value)
         val builtHand = Hand(assignedHand.value)
         val builtGraveyard = Graveyard(assignedGraveyard.value)
@@ -135,12 +141,13 @@ class PlayerStateBuilder internal constructor(
         val builtLandsPlayedThisTurn = landsPlayedThisTurn
         require(builtLife >= 0) { "Player life must be >= 0." }
         require(builtLandsPlayedThisTurn >= 0) { "Lands played this turn must be >= 0." }
-        validateZonesUseDeckCardsExactlyOnce(builtDeck, builtLibrary, builtHand, builtBattlefield, builtGraveyard)
+        validateZonesUseDeckCardsExactlyOnce(builtDeck, builtLibrary, builtHand, builtStack, builtBattlefield, builtGraveyard)
         return PlayerState(
             deck = builtDeck.toList(),
             library = Library(builtLibrary.cards.toList()),
             battlefield = Battlefield(builtBattlefield.permanents.toList()),
             hand = Hand(builtHand.cards.toList()),
+            stack = Stack(builtStack.cards.toList()),
             graveyard = Graveyard(builtGraveyard.cards.toList()),
             life = builtLife,
             landsPlayedThisTurn = builtLandsPlayedThisTurn,
@@ -155,11 +162,12 @@ class PlayerStateBuilder internal constructor(
         deck: List<Card>,
         library: Library,
         hand: Hand,
+        stack: Stack,
         battlefield: Battlefield,
         graveyard: Graveyard
     ) {
         val deckCards = deck.identitySet()
-        val zoneCards = library.cards + hand.cards + battlefield.cards + graveyard.cards
+        val zoneCards = library.cards + hand.cards + stack.cards + battlefield.cards + graveyard.cards
         val cardsFromOtherDecks = zoneCards.filter { it !in deckCards }
         require(cardsFromOtherDecks.isEmpty()) {
             "Zones can only contain cards from the same player's deck: ${cardsFromOtherDecks.names()}."

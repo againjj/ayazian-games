@@ -9,6 +9,7 @@ sealed interface CreatureSubType : SubType
 sealed interface EnchantmentSubType : SubType
 sealed interface InstantSubType : SubType
 sealed interface LandSubType : SubType
+sealed interface BasicLandType : LandSubType
 sealed interface PlaneswalkerSubType : SubType
 sealed interface SorcerySubType : SubType
 
@@ -127,17 +128,17 @@ data object Trap : InstantSubType { override val name: String = "Trap" }
 
 data object Cave : LandSubType { override val name: String = "Cave" }
 data object Desert : LandSubType { override val name: String = "Desert" }
-data object Forest : LandSubType { override val name: String = "Forest" }
+data object Forest : BasicLandType { override val name: String = "Forest" }
 data object Gate : LandSubType { override val name: String = "Gate" }
-data object Island : LandSubType { override val name: String = "Island" }
+data object Island : BasicLandType { override val name: String = "Island" }
 data object Lair : LandSubType { override val name: String = "Lair" }
 data object Locus : LandSubType { override val name: String = "Locus" }
 data object Mine : LandSubType { override val name: String = "Mine" }
-data object Mountain : LandSubType { override val name: String = "Mountain" }
-data object Plains : LandSubType { override val name: String = "Plains" }
+data object Mountain : BasicLandType { override val name: String = "Mountain" }
+data object Plains : BasicLandType { override val name: String = "Plains" }
 data object Planet : LandSubType { override val name: String = "Planet" }
 data object Sphere : LandSubType { override val name: String = "Sphere" }
-data object Swamp : LandSubType { override val name: String = "Swamp" }
+data object Swamp : BasicLandType { override val name: String = "Swamp" }
 data object Tower : LandSubType { override val name: String = "Tower" }
 data object Town : LandSubType { override val name: String = "Town" }
 

@@ -167,6 +167,52 @@ class GameStateDslTest {
     }
 
     @Test
+    fun buildsStack() {
+        val builtGame = game {
+            availableCards = forestCardDatabase()
+            state = gameState {
+                players = listOf(
+                    player {
+                        deck = listOf(card("Forest"))
+                        stack = listOf(deckCard(0))
+                        life = 20
+                    }
+                )
+                activePlayer = 0
+                phase = BEGINNING
+                step = DRAW_STEP
+            }
+        }
+
+        assertEquals(listOf(builtGame.gameState.player.single().deck.single()), builtGame.gameState.player.single().stack.cards)
+        assertEquals(
+            """
+            gameState {
+                players = listOf(
+                    player {
+                        deck = listOf(
+                            card("Forest")
+                        )
+                        library = emptyList()
+                        hand = emptyList()
+                        stack = listOf(
+                            deckCard(0)
+                        )
+                        battlefield = emptyList()
+                        graveyard = emptyList()
+                        life = 20
+                    }
+                )
+                activePlayer = 0
+                phase = BEGINNING
+                step = DRAW_STEP
+            }
+            """.trimIndent(),
+            builtGame.gameState.serialize()
+        )
+    }
+
+    @Test
     fun rejectsGameStateAndZoneFieldsAssignedMoreThanOnce() {
         assertDuplicateGameStateField("activePlayer") {
             players = listOf(minimalPlayer())
@@ -208,6 +254,13 @@ class GameStateDslTest {
             life = 20
             landsPlayedThisTurn = 0
             landsPlayedThisTurn = 1
+        }
+        assertDuplicatePlayerField("stack") {
+            deck = listOf(card("Forest"))
+            library = listOf(deckCard(0))
+            life = 20
+            stack = emptyList()
+            stack = listOf(deckCard(0))
         }
         assertDuplicatePlayerField("deck") {
             deck = listOf(card("Forest"))
@@ -459,6 +512,7 @@ class GameStateDslTest {
             }
         }
         assertEquals("Lands played this turn must be >= 0.", negativeLandsPlayedThisTurn.message)
+
     }
 
     @Test

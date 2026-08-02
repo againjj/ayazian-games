@@ -61,6 +61,20 @@ data class UntapCommand(val permanentIndexes: List<Int>) : ActionCommand {
         }
 }
 
+data class TapCommand(val permanentIndexes: List<Int>) : ActionCommand {
+    override fun serialize(): String =
+        "tap(${permanentIndexes.joinToString()})"
+
+    fun update(
+        permanentIndexes: List<Int> = this.permanentIndexes
+    ): TapCommand =
+        if (permanentIndexes === this.permanentIndexes) {
+            this
+        } else {
+            TapCommand(permanentIndexes)
+        }
+}
+
 data object PassPriorityCommand : ActionCommand {
     override fun serialize(): String =
         "passPriority()"
@@ -77,6 +91,20 @@ data class PlayCommand(val handCard: HandCardReference) : ActionCommand {
             this
         } else {
             PlayCommand(handCard)
+        }
+}
+
+data class CastCommand(val handCard: HandCardReference) : ActionCommand {
+    override fun serialize(): String =
+        "cast(${handCard.serialize()})"
+
+    fun update(
+        handCard: HandCardReference = this.handCard
+    ): CastCommand =
+        if (handCard === this.handCard) {
+            this
+        } else {
+            CastCommand(handCard)
         }
 }
 

@@ -66,7 +66,7 @@ class Card(
         get() = definition.types
     val subTypes: List<SubType>
         get() = definition.subTypes
-    val manaCost: List<ManaSymbol>
+    val manaCost: List<ManaSymbol>?
         get() = definition.manaCost
     val power: Int?
         get() = definition.power
