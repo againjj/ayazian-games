@@ -6,6 +6,7 @@ import com.ayaziangames.mtg.model.Game
 import com.ayaziangames.mtg.model.GamePhase
 import com.ayaziangames.mtg.model.GameState
 import com.ayaziangames.mtg.model.GameStep
+import com.ayaziangames.mtg.model.Land
 import com.ayaziangames.mtg.model.PassPriorityCommand
 import com.ayaziangames.mtg.model.Permanent
 import com.ayaziangames.mtg.model.PlayerAction
@@ -127,7 +128,7 @@ class MtgEngine {
         }
 
         val playedCard = playingPlayer.hand.cards[handCardIndex]
-        require("Land" in playedCard.definition.types) {
+        require(Land in playedCard.definition.types) {
             "Only land cards can be played."
         }
 

@@ -5,13 +5,13 @@ import com.ayaziangames.mtg.dsl.cardDefinition
 import com.ayaziangames.mtg.dsl.game
 import com.ayaziangames.mtg.dsl.gameState
 import com.ayaziangames.mtg.dsl.actionByPlayer
-import com.ayaziangames.mtg.model.ManaSymbol.G
-import com.ayaziangames.mtg.model.ManaSymbol.M1
-import com.ayaziangames.mtg.model.ManaSymbol.R
+import com.ayaziangames.mtg.model.Basic
+import com.ayaziangames.mtg.model.Bear
 import com.ayaziangames.mtg.model.BEGINNING
 import com.ayaziangames.mtg.model.BEGINNING_OF_COMBAT
 import com.ayaziangames.mtg.model.CLEANUP
 import com.ayaziangames.mtg.model.COMBAT
+import com.ayaziangames.mtg.model.Creature
 import com.ayaziangames.mtg.model.DECLARE_ATTACKERS
 import com.ayaziangames.mtg.model.DECLARE_BLOCKERS
 import com.ayaziangames.mtg.model.DRAW_STEP
@@ -19,16 +19,24 @@ import com.ayaziangames.mtg.model.COMBAT_DAMAGE
 import com.ayaziangames.mtg.model.END_OF_COMBAT
 import com.ayaziangames.mtg.model.END_STEP
 import com.ayaziangames.mtg.model.ENDING
+import com.ayaziangames.mtg.model.Forest
 import com.ayaziangames.mtg.model.Game
 import com.ayaziangames.mtg.model.GamePhase
 import com.ayaziangames.mtg.model.GameStep
+import com.ayaziangames.mtg.model.Goblin
+import com.ayaziangames.mtg.model.Land
 import com.ayaziangames.mtg.model.MAIN_PHASE_1
 import com.ayaziangames.mtg.model.MAIN_PHASE_2
+import com.ayaziangames.mtg.model.ManaSymbol.G
+import com.ayaziangames.mtg.model.ManaSymbol.M1
+import com.ayaziangames.mtg.model.ManaSymbol.R
+import com.ayaziangames.mtg.model.Mountain
 import com.ayaziangames.mtg.model.PLAYER_LOST
 import com.ayaziangames.mtg.model.PLAYER_WON
 import com.ayaziangames.mtg.model.PlayerState
 import com.ayaziangames.mtg.model.UNTAP_STEP
 import com.ayaziangames.mtg.model.UPKEEP
+import com.ayaziangames.mtg.model.Warrior
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -711,28 +719,28 @@ class MtgEngineTest {
             cardDefinitions = listOf(
                 cardDefinition {
                     name = "Forest"
-                    superTypes = listOf("Basic")
-                    types = listOf("Land")
-                    subTypes = listOf("Forest")
+                    superTypes = listOf(Basic)
+                    types = listOf(Land)
+                    subTypes = listOf(Forest)
                 },
                 cardDefinition {
                     name = "Grizzly Bears"
-                    types = listOf("Creature")
-                    subTypes = listOf("Bear")
+                    types = listOf(Creature)
+                    subTypes = listOf(Bear)
                     manaCost = listOf(M1, G)
                     power = 2
                     toughness = 2
                 },
                 cardDefinition {
                     name = "Mountain"
-                    superTypes = listOf("Basic")
-                    types = listOf("Land")
-                    subTypes = listOf("Mountain")
+                    superTypes = listOf(Basic)
+                    types = listOf(Land)
+                    subTypes = listOf(Mountain)
                 },
                 cardDefinition {
                     name = "Goblin Assailant"
-                    types = listOf("Creature")
-                    subTypes = listOf("Goblin", "Warrior")
+                    types = listOf(Creature)
+                    subTypes = listOf(Goblin, Warrior)
                     manaCost = listOf(M1, R)
                     power = 2
                     toughness = 2

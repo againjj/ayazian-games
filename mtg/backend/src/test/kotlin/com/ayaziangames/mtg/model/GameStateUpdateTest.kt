@@ -116,6 +116,30 @@ class GameStateUpdateTest {
         assertEquals(0, updated.playerWithPriority)
     }
 
+    @Test
+    fun permanentDelegatesCardProperties() {
+        val definition = CardDefinition(
+            name = "Grizzly Bears",
+            superTypes = listOf(Legendary),
+            types = listOf(Creature),
+            subTypes = listOf(Bear),
+            manaCost = listOf(ManaSymbol.M1, ManaSymbol.G),
+            power = 2,
+            toughness = 2
+        )
+        val card = Card(definition)
+        val permanent = Permanent(card, tapped = false)
+
+        assertSame(definition, permanent.definition)
+        assertEquals("Grizzly Bears", permanent.name)
+        assertSame(card.superTypes, permanent.superTypes)
+        assertSame(card.types, permanent.types)
+        assertSame(card.subTypes, permanent.subTypes)
+        assertSame(card.manaCost, permanent.manaCost)
+        assertEquals(2, permanent.power)
+        assertEquals(2, permanent.toughness)
+    }
+
     private fun gameStateFixtures(): GameStateFixtures {
         val definition = CardDefinition(name = "Forest")
         val card = Card(definition)

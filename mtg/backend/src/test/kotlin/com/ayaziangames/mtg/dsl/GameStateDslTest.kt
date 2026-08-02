@@ -1,18 +1,23 @@
 package com.ayaziangames.mtg.dsl
 
+import com.ayaziangames.mtg.model.Basic
+import com.ayaziangames.mtg.model.Bear
 import com.ayaziangames.mtg.model.BEGINNING
 import com.ayaziangames.mtg.model.BEGINNING_OF_COMBAT
 import com.ayaziangames.mtg.model.CLEANUP
 import com.ayaziangames.mtg.model.COMBAT
 import com.ayaziangames.mtg.model.COMBAT_DAMAGE
+import com.ayaziangames.mtg.model.Creature
 import com.ayaziangames.mtg.model.DECLARE_ATTACKERS
 import com.ayaziangames.mtg.model.DECLARE_BLOCKERS
 import com.ayaziangames.mtg.model.DRAW_STEP
 import com.ayaziangames.mtg.model.END_OF_COMBAT
 import com.ayaziangames.mtg.model.ENDING
 import com.ayaziangames.mtg.model.END_STEP
+import com.ayaziangames.mtg.model.Forest
 import com.ayaziangames.mtg.model.GamePhase
 import com.ayaziangames.mtg.model.GameStep
+import com.ayaziangames.mtg.model.Land
 import com.ayaziangames.mtg.model.MAIN_PHASE_1
 import com.ayaziangames.mtg.model.MAIN_PHASE_2
 import com.ayaziangames.mtg.model.ManaSymbol
@@ -33,14 +38,14 @@ class GameStateDslTest {
             cardDefinitions = listOf(
                 cardDefinition {
                     name = "Forest"
-                    superTypes = listOf("Basic")
-                    types = listOf("Land")
-                    subTypes = listOf("Forest")
+                    superTypes = listOf(Basic)
+                    types = listOf(Land)
+                    subTypes = listOf(Forest)
                 },
                 cardDefinition {
                     name = "Grizzly Bears"
-                    types = listOf("Creature")
-                    subTypes = listOf("Bear")
+                    types = listOf(Creature)
+                    subTypes = listOf(Bear)
                     manaCost = listOf(ManaSymbol.M1, ManaSymbol.G)
                     power = 2
                     toughness = 2

@@ -58,6 +58,21 @@ enum class ManaSymbol {
 class Card(
     val definition: CardDefinition
 ) {
+    val name: String
+        get() = definition.name
+    val superTypes: List<SuperType>
+        get() = definition.superTypes
+    val types: List<CardType>
+        get() = definition.types
+    val subTypes: List<SubType>
+        get() = definition.subTypes
+    val manaCost: List<ManaSymbol>
+        get() = definition.manaCost
+    val power: Int?
+        get() = definition.power
+    val toughness: Int?
+        get() = definition.toughness
+
     fun serialize(): String =
         "card(${definition.name.serializeString()})"
 

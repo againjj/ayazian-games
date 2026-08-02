@@ -188,6 +188,23 @@ class Permanent(
     val card: Card,
     val tapped: Boolean
 ) {
+    val definition: CardDefinition
+        get() = card.definition
+    val name: String
+        get() = card.name
+    val superTypes: List<SuperType>
+        get() = card.superTypes
+    val types: List<CardType>
+        get() = card.types
+    val subTypes: List<SubType>
+        get() = card.subTypes
+    val manaCost: List<ManaSymbol>
+        get() = card.manaCost
+    val power: Int?
+        get() = card.power
+    val toughness: Int?
+        get() = card.toughness
+
     fun serialize(deck: List<Card>): String =
         buildString {
             appendLine("permanent {")

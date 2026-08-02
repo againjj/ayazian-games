@@ -2,17 +2,53 @@ package com.ayaziangames.mtg.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 class CardDatabaseUpdateTest {
     @Test
+    fun serializesCardDefinitionTypesAsDslValues() {
+        val definition = CardDefinition(
+            name = "Forest",
+            superTypes = listOf(Basic),
+            types = listOf(Land),
+            subTypes = listOf(Forest)
+        )
+
+        assertEquals(
+            """
+            cardDefinition {
+                name = "Forest"
+                superTypes = listOf(Basic)
+                types = listOf(Land)
+                subTypes = listOf(Forest)
+            }
+            """.trimIndent(),
+            definition.serialize()
+        )
+    }
+
+    @Test
+    fun cardTypesExposeTheirSubTypeInterface() {
+        assertEquals(ArtifactSubType::class, Artifact.subTypeType)
+        assertEquals(CreatureSubType::class, Creature.subTypeType)
+        assertEquals(EnchantmentSubType::class, Enchantment.subTypeType)
+        assertEquals(InstantSubType::class, Instant.subTypeType)
+        assertEquals(LandSubType::class, Land.subTypeType)
+        assertEquals(PlaneswalkerSubType::class, Planeswalker.subTypeType)
+        assertEquals(SorcerySubType::class, Sorcery.subTypeType)
+        assertIs<InstantSubType>(Adventure)
+        assertIs<SorcerySubType>(Adventure)
+    }
+
+    @Test
     fun updateReturnsSameCardDefinitionWhenFieldsAreUnchanged() {
         val definition = CardDefinition(
             name = "Grizzly Bears",
-            superTypes = listOf("Basic"),
-            types = listOf("Creature"),
-            subTypes = listOf("Bear"),
+            superTypes = listOf(Basic),
+            types = listOf(Creature),
+            subTypes = listOf(Bear),
             manaCost = listOf(ManaSymbol.M1, ManaSymbol.G),
             power = 2,
             toughness = 2
@@ -25,10 +61,10 @@ class CardDatabaseUpdateTest {
     fun updateReturnsNewCardDefinitionWhenFieldsChange() {
         val definition = CardDefinition(name = "Forest")
 
-        val updated = definition.update(types = listOf("Land"))
+        val updated = definition.update(types = listOf(Land))
 
         assertNotSame(definition, updated)
-        assertEquals(listOf("Land"), updated.types)
+        assertEquals(listOf(Land), updated.types)
     }
 
     @Test

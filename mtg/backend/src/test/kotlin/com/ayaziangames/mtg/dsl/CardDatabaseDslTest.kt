@@ -1,5 +1,13 @@
 package com.ayaziangames.mtg.dsl
 
+import com.ayaziangames.mtg.model.Aura
+import com.ayaziangames.mtg.model.Basic
+import com.ayaziangames.mtg.model.Bear
+import com.ayaziangames.mtg.model.Creature
+import com.ayaziangames.mtg.model.Forest
+import com.ayaziangames.mtg.model.Island
+import com.ayaziangames.mtg.model.Land
+import com.ayaziangames.mtg.model.Legendary
 import com.ayaziangames.mtg.model.ManaSymbol
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,17 +21,17 @@ class CardDatabaseDslTest {
             cardDefinitions = listOf(
                 cardDefinition {
                     name = "Grizzly Bears"
-                    types = listOf("Creature")
-                    subTypes = listOf("Bear")
+                    types = listOf(Creature)
+                    subTypes = listOf(Bear)
                     manaCost = listOf(ManaSymbol.M1, ManaSymbol.G)
                     power = 2
                     toughness = 2
                 },
                 cardDefinition {
                     name = "Forest"
-                    superTypes = listOf("Basic")
-                    types = listOf("Land")
-                    subTypes = listOf("Forest")
+                    superTypes = listOf(Basic)
+                    types = listOf(Land)
+                    subTypes = listOf(Forest)
                 }
             )
         }
@@ -32,17 +40,17 @@ class CardDatabaseDslTest {
         assertEquals("cards", cards.name)
         assertEquals("Grizzly Bears", bears.name)
         assertEquals(emptyList(), bears.superTypes)
-        assertEquals(listOf("Creature"), bears.types)
-        assertEquals(listOf("Bear"), bears.subTypes)
+        assertEquals(listOf(Creature), bears.types)
+        assertEquals(listOf(Bear), bears.subTypes)
         assertEquals(listOf(ManaSymbol.M1, ManaSymbol.G), bears.manaCost)
         assertEquals(2, bears.power)
         assertEquals(2, bears.toughness)
 
         val forest = cards.cardNamed("Forest")
         assertEquals("Forest", forest.name)
-        assertEquals(listOf("Basic"), forest.superTypes)
-        assertEquals(listOf("Land"), forest.types)
-        assertEquals(listOf("Forest"), forest.subTypes)
+        assertEquals(listOf(Basic), forest.superTypes)
+        assertEquals(listOf(Land), forest.types)
+        assertEquals(listOf(Forest), forest.subTypes)
         assertEquals(emptyList(), forest.manaCost)
         assertEquals(null, forest.power)
         assertEquals(null, forest.toughness)
@@ -56,9 +64,11 @@ class CardDatabaseDslTest {
                 cardDefinitions = listOf(
                     cardDefinition {
                         name = "Forest"
+                        types = listOf(Land)
                     },
                     cardDefinition {
                         name = "Forest"
+                        types = listOf(Land)
                     }
                 )
             }
@@ -150,6 +160,40 @@ class CardDatabaseDslTest {
     }
 
     @Test
+    fun requiresCardDefinitionType() {
+        val exception = assertFailsWith<IllegalArgumentException> {
+            cardDatabase {
+                name = "cards"
+                cardDefinitions = listOf(
+                    cardDefinition {
+                        name = "Forest"
+                    }
+                )
+            }
+        }
+
+        assertEquals("Card definition requires at least one type.", exception.message)
+    }
+
+    @Test
+    fun rejectsSubTypesThatDoNotMatchCardDefinitionTypes() {
+        val exception = assertFailsWith<IllegalArgumentException> {
+            cardDatabase {
+                name = "cards"
+                cardDefinitions = listOf(
+                    cardDefinition {
+                        name = "Creature Aura"
+                        types = listOf(Creature)
+                        subTypes = listOf(Aura)
+                    }
+                )
+            }
+        }
+
+        assertEquals("Card definition subTypes are not valid for its types: Aura.", exception.message)
+    }
+
+    @Test
     fun rejectsCardDefinitionFieldsAssignedMoreThanOnce() {
         assertDuplicateCardDefinitionField("name") {
             name = "Forest"
@@ -157,18 +201,18 @@ class CardDatabaseDslTest {
         }
         assertDuplicateCardDefinitionField("superTypes") {
             name = "Forest"
-            superTypes = listOf("Basic")
-            superTypes = listOf("Legendary")
+            superTypes = listOf(Basic)
+            superTypes = listOf(Legendary)
         }
         assertDuplicateCardDefinitionField("types") {
             name = "Forest"
-            types = listOf("Land")
-            types = listOf("Creature")
+            types = listOf(Land)
+            types = listOf(Creature)
         }
         assertDuplicateCardDefinitionField("subTypes") {
             name = "Forest"
-            subTypes = listOf("Forest")
-            subTypes = listOf("Island")
+            subTypes = listOf(Forest)
+            subTypes = listOf(Island)
         }
         assertDuplicateCardDefinitionField("manaCost") {
             name = "Grizzly Bears"

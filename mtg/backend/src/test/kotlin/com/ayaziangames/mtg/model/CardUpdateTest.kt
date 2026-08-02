@@ -20,6 +20,28 @@ class CardUpdateTest {
     }
 
     @Test
+    fun delegatesCardDefinitionProperties() {
+        val definition = CardDefinition(
+            name = "Grizzly Bears",
+            superTypes = listOf(Legendary),
+            types = listOf(Creature),
+            subTypes = listOf(Bear),
+            manaCost = listOf(ManaSymbol.M1, ManaSymbol.G),
+            power = 2,
+            toughness = 2
+        )
+        val card = Card(definition)
+
+        assertEquals("Grizzly Bears", card.name)
+        assertSame(definition.superTypes, card.superTypes)
+        assertSame(definition.types, card.types)
+        assertSame(definition.subTypes, card.subTypes)
+        assertSame(definition.manaCost, card.manaCost)
+        assertEquals(2, card.power)
+        assertEquals(2, card.toughness)
+    }
+
+    @Test
     fun updateReturnsSameCardWhenDefinitionIsUnchanged() {
         val definition = CardDefinition(name = "Forest")
         val card = Card(definition)

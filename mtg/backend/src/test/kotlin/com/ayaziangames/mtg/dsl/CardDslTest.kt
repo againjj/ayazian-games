@@ -2,6 +2,8 @@ package com.ayaziangames.mtg.dsl
 
 import com.ayaziangames.mtg.model.BEGINNING
 import com.ayaziangames.mtg.model.DRAW_STEP
+import com.ayaziangames.mtg.model.Forest
+import com.ayaziangames.mtg.model.Land
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -16,6 +18,8 @@ class CardDslTest {
             cardDefinitions = listOf(
                 cardDefinition {
                     name = "Forest"
+                    types = listOf(Land)
+                    subTypes = listOf(Forest)
                 }
             )
         }

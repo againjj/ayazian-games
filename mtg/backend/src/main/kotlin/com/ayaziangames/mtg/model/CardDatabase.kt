@@ -2,9 +2,9 @@ package com.ayaziangames.mtg.model
 
 class CardDefinition(
     val name: String,
-    val superTypes: List<String> = emptyList(),
-    val types: List<String> = emptyList(),
-    val subTypes: List<String> = emptyList(),
+    val superTypes: List<SuperType> = emptyList(),
+    val types: List<CardType> = emptyList(),
+    val subTypes: List<SubType> = emptyList(),
     val manaCost: List<ManaSymbol> = emptyList(),
     val power: Int? = null,
     val toughness: Int? = null
@@ -13,9 +13,9 @@ class CardDefinition(
         buildString {
             appendLine("cardDefinition {")
             appendLine("    name = ${name.serializeString()}")
-            appendListAssignment("superTypes", superTypes)
-            appendListAssignment("types", types)
-            appendListAssignment("subTypes", subTypes)
+            appendSuperTypeListAssignment("superTypes", superTypes)
+            appendCardTypeListAssignment("types", types)
+            appendSubTypeListAssignment("subTypes", subTypes)
             appendManaCostAssignment(manaCost)
             if (power != null) {
                 appendLine("    power = $power")
@@ -28,9 +28,9 @@ class CardDefinition(
 
     fun update(
         name: String = this.name,
-        superTypes: List<String> = this.superTypes,
-        types: List<String> = this.types,
-        subTypes: List<String> = this.subTypes,
+        superTypes: List<SuperType> = this.superTypes,
+        types: List<CardType> = this.types,
+        subTypes: List<SubType> = this.subTypes,
         manaCost: List<ManaSymbol> = this.manaCost,
         power: Int? = this.power,
         toughness: Int? = this.toughness
@@ -118,9 +118,21 @@ internal fun String.indentBy(spaces: Int): String {
     }
 }
 
-private fun StringBuilder.appendListAssignment(name: String, values: List<String>) {
+private fun StringBuilder.appendSuperTypeListAssignment(name: String, values: List<SuperType>) {
     if (values.isNotEmpty()) {
-        appendLine("    $name = ${values.serializeStringList()}")
+        appendLine("    $name = ${values.serializeSuperTypeList()}")
+    }
+}
+
+private fun StringBuilder.appendCardTypeListAssignment(name: String, values: List<CardType>) {
+    if (values.isNotEmpty()) {
+        appendLine("    $name = ${values.serializeCardTypeList()}")
+    }
+}
+
+private fun StringBuilder.appendSubTypeListAssignment(name: String, values: List<SubType>) {
+    if (values.isNotEmpty()) {
+        appendLine("    $name = ${values.serializeSubTypeList()}")
     }
 }
 
@@ -130,5 +142,11 @@ private fun StringBuilder.appendManaCostAssignment(values: List<ManaSymbol>) {
     }
 }
 
-private fun List<String>.serializeStringList(): String =
-    joinToString(prefix = "listOf(", postfix = ")") { it.serializeString() }
+private fun List<SuperType>.serializeSuperTypeList(): String =
+    joinToString(prefix = "listOf(", postfix = ")") { it.name }
+
+private fun List<CardType>.serializeCardTypeList(): String =
+    joinToString(prefix = "listOf(", postfix = ")") { it.name }
+
+private fun List<SubType>.serializeSubTypeList(): String =
+    joinToString(prefix = "listOf(", postfix = ")") { it.name }

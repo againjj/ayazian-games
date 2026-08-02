@@ -2,14 +2,18 @@ package com.ayaziangames.mtg.dsl
 
 import com.ayaziangames.mtg.model.BEGINNING
 import com.ayaziangames.mtg.model.DRAW_STEP
+import com.ayaziangames.mtg.model.Forest
 import com.ayaziangames.mtg.model.GamePhase
 import com.ayaziangames.mtg.model.GameStep
+import com.ayaziangames.mtg.model.Land
 
 internal fun forestCardDatabase() = cardDatabase {
     name = "cards"
     cardDefinitions = listOf(
         cardDefinition {
             name = "Forest"
+            types = listOf(Land)
+            subTypes = listOf(Forest)
         }
     )
 }

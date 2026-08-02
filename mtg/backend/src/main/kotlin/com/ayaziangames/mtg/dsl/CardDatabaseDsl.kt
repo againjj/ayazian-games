@@ -2,7 +2,10 @@ package com.ayaziangames.mtg.dsl
 
 import com.ayaziangames.mtg.model.CardDatabase
 import com.ayaziangames.mtg.model.CardDefinition
+import com.ayaziangames.mtg.model.CardType
 import com.ayaziangames.mtg.model.ManaSymbol
+import com.ayaziangames.mtg.model.SubType
+import com.ayaziangames.mtg.model.SuperType
 
 @MtgDsl
 class CardDatabaseBuilder internal constructor() {
@@ -34,9 +37,9 @@ class CardDatabaseBuilder internal constructor() {
 @MtgDsl
 class CardDefinitionBuilder internal constructor() {
     private val assignedName = SingleAssignment<String?>("name", null)
-    private val assignedSuperTypes = SingleAssignment("superTypes", emptyList<String>())
-    private val assignedTypes = SingleAssignment("types", emptyList<String>())
-    private val assignedSubTypes = SingleAssignment("subTypes", emptyList<String>())
+    private val assignedSuperTypes = SingleAssignment("superTypes", emptyList<SuperType>())
+    private val assignedTypes = SingleAssignment("types", emptyList<CardType>())
+    private val assignedSubTypes = SingleAssignment("subTypes", emptyList<SubType>())
     private val assignedManaCost = SingleAssignment("manaCost", emptyList<ManaSymbol>())
     private val assignedPower = SingleAssignment<Int?>("power", null)
     private val assignedToughness = SingleAssignment<Int?>("toughness", null)
@@ -44,13 +47,13 @@ class CardDefinitionBuilder internal constructor() {
     var name: String?
         get() = assignedName.value
         set(value) = assignedName.set(value)
-    var superTypes: List<String>
+    var superTypes: List<SuperType>
         get() = assignedSuperTypes.value
         set(value) = assignedSuperTypes.set(value)
-    var types: List<String>
+    var types: List<CardType>
         get() = assignedTypes.value
         set(value) = assignedTypes.set(value)
-    var subTypes: List<String>
+    var subTypes: List<SubType>
         get() = assignedSubTypes.value
         set(value) = assignedSubTypes.set(value)
     var manaCost: List<ManaSymbol>
@@ -69,10 +72,18 @@ class CardDefinitionBuilder internal constructor() {
         }
         val builtName = requireNotNull(name) { "Card definition requires a name." }
         require(builtName.isNotEmpty()) { "Card definition name cannot be empty." }
+        val builtTypes = types
+        require(builtTypes.isNotEmpty()) { "Card definition requires at least one type." }
+        val invalidSubTypes = subTypes.filterNot { subType ->
+            builtTypes.any { type -> type.subTypeType.isInstance(subType) }
+        }
+        require(invalidSubTypes.isEmpty()) {
+            "Card definition subTypes are not valid for its types: ${invalidSubTypes.joinToString { it.name }}."
+        }
         return CardDefinition(
             name = builtName,
             superTypes = superTypes.toList(),
-            types = types.toList(),
+            types = builtTypes.toList(),
             subTypes = subTypes.toList(),
             manaCost = manaCost.toList(),
             power = power,
