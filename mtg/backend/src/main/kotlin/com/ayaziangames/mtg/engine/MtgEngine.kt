@@ -52,7 +52,7 @@ class MtgEngine {
         )
         val updatedPlayers = gameState.player.replaceAt(playerIndex, updatedPlayer)
 
-        return update(gameState = gameState.update(player = updatedPlayers)).advanceTurnState()
+        return update(gameState = gameState.update(players = updatedPlayers)).advanceTurnState()
     }
 
     private fun Game.untap(playerIndex: Int, permanentIndexes: List<Int>): Game {
@@ -81,7 +81,7 @@ class MtgEngine {
                 battlefield = untappingPlayer.battlefield.update(permanents = updatedPermanents)
             )
             update(
-                gameState = gameState.update(player = gameState.player.replaceAt(playerIndex, updatedPlayer))
+                gameState = gameState.update(players = gameState.player.replaceAt(playerIndex, updatedPlayer))
             )
         }
         return afterUntap.advanceTurnState()
@@ -91,8 +91,8 @@ class MtgEngine {
         require(gameState.currentTurnState() in priorityTurnStates) {
             "Pass priority actions are not supported during ${gameState.phase.name}${gameState.step?.let { ", ${it.name}" } ?: ""}."
         }
-        val expectedPlayer = requireNotNull(gameState.priorityPlayer) {
-            "Priority player is required while priority actions are valid."
+        val expectedPlayer = requireNotNull(gameState.playerWithPriority) {
+            "Player with priority is required while priority actions are valid."
         }
         require(playerIndex == expectedPlayer) {
             "Player $expectedPlayer must pass priority next."
@@ -102,7 +102,7 @@ class MtgEngine {
         return if (isLastPriorityPass) {
             advanceTurnState()
         } else {
-            update(gameState = gameState.update(priorityPlayer = gameState.nextPlayerAfter(expectedPlayer)))
+            update(gameState = gameState.update(playerWithPriority = gameState.nextPlayerAfter(expectedPlayer)))
         }
     }
 
@@ -113,7 +113,7 @@ class MtgEngine {
         require(gameState.phase == GamePhase.MAIN_PHASE_1 || gameState.phase == GamePhase.MAIN_PHASE_2) {
             "Play actions are only supported during a main phase."
         }
-        require(gameState.priorityPlayer == playerIndex) {
+        require(gameState.playerWithPriority == playerIndex) {
             "The active player must have priority to play a card."
         }
 
@@ -140,7 +140,7 @@ class MtgEngine {
             ),
             landsPlayedThisTurn = playingPlayer.landsPlayedThisTurn + 1
         )
-        return update(gameState = gameState.update(player = gameState.player.replaceAt(playerIndex, updatedPlayer)))
+        return update(gameState = gameState.update(players = gameState.player.replaceAt(playerIndex, updatedPlayer)))
     }
 
     private fun Game.discardCards(playerIndex: Int, cardIndexes: List<Int>): Game {
@@ -176,7 +176,7 @@ class MtgEngine {
             graveyard = discardingPlayer.graveyard.update(cards = discardingPlayer.graveyard.cards + discardedCards)
         )
         return update(
-            gameState = gameState.update(player = gameState.player.replaceAt(playerIndex, updatedPlayer))
+            gameState = gameState.update(players = gameState.player.replaceAt(playerIndex, updatedPlayer))
         ).advanceTurnState()
     }
 
@@ -188,7 +188,7 @@ class MtgEngine {
             gameState.update(
                 phase = nextTurnState.phase,
                 step = nextTurnState.step,
-                priorityPlayer = priorityPlayerFor(nextTurnState, gameState.activePlayer)
+                playerWithPriority = playerWithPriorityFor(nextTurnState, gameState.activePlayer)
             )
         }
         return update(gameState = nextGameState.skipUnneededCleanup())
@@ -203,11 +203,11 @@ class MtgEngine {
 
     private fun GameState.startNextTurn(): GameState =
         update(
-            player = player.map { it.update(landsPlayedThisTurn = 0) },
+            players = player.map { it.update(landsPlayedThisTurn = 0) },
             activePlayer = (activePlayer + 1) % player.size,
             phase = GamePhase.BEGINNING,
             step = GameStep.UNTAP_STEP,
-            priorityPlayer = null
+            playerWithPriority = null
         )
 
     private fun GameState.nextPlayerAfter(playerIndex: Int): Int =
@@ -239,7 +239,7 @@ class MtgEngine {
         } else {
             playersWithLoser
         }
-        return update(player = updatedPlayers)
+        return update(players = updatedPlayers)
     }
 
     private fun <T> List<T>.replaceAt(index: Int, value: T): List<T> =
@@ -256,7 +256,7 @@ class MtgEngine {
         return turnStates.getOrNull(currentIndex + 1)
     }
 
-    private fun priorityPlayerFor(turnState: TurnState, activePlayer: Int): Int? =
+    private fun playerWithPriorityFor(turnState: TurnState, activePlayer: Int): Int? =
         if (turnState in priorityTurnStates) activePlayer else null
 
     private data class TurnState(

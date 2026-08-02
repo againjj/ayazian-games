@@ -11,43 +11,42 @@ import com.ayaziangames.mtg.model.UntapCommand
 
 @MtgDsl
 class PlayerActionBuilder internal constructor() {
-    private var command: ActionCommand? = null
+    private val assignedPlayer = SingleAssignment<Int?>("player", null)
+    private val assignedAction = SingleAssignment<ActionCommand?>("action", null)
 
-    fun draw(count: Int) {
+    var player: Int?
+        get() = assignedPlayer.value
+        set(value) = assignedPlayer.set(value)
+    var action: ActionCommand?
+        get() = assignedAction.value
+        set(value) = assignedAction.set(value)
+
+    fun draw(count: Int): DrawCommand {
         require(count > 0) { "Draw count must be positive." }
-        setCommand(DrawCommand(count))
+        return DrawCommand(count)
     }
 
-    fun untap(permanentIndexes: List<Int>) {
-        setCommand(UntapCommand(permanentIndexes.toList()))
-    }
+    fun untap(permanentIndexes: List<Int>): UntapCommand =
+        UntapCommand(permanentIndexes.toList())
 
-    fun passPriority() {
-        setCommand(PassPriorityCommand)
-    }
+    fun passPriority(): PassPriorityCommand =
+        PassPriorityCommand
 
     fun handCard(index: Int): HandCardReference =
         HandCardReference(index)
 
-    fun play(handCard: HandCardReference) {
-        setCommand(PlayCommand(handCard))
-    }
+    fun play(handCard: HandCardReference): PlayCommand =
+        PlayCommand(handCard)
 
-    fun discardCards(cardIndexes: List<Int>) {
-        setCommand(DiscardCardsCommand(cardIndexes.toList()))
-    }
+    fun discardCards(cardIndexes: List<Int>): DiscardCardsCommand =
+        DiscardCardsCommand(cardIndexes.toList())
 
-    internal fun build(playerIndex: Int): PlayerAction =
+    internal fun build(): PlayerAction =
         PlayerAction(
-            playerIndex = playerIndex,
-            command = requireNotNull(command) { "Player action requires exactly one command." }
+            playerIndex = requireNotNull(player) { "Player action requires player." },
+            command = requireNotNull(action) { "Player action requires action." }
         )
-
-    private fun setCommand(command: ActionCommand) {
-        require(this.command == null) { "Player action can only contain one command." }
-        this.command = command
-    }
 }
 
-fun actionByPlayer(playerIndex: Int, init: @MtgDsl PlayerActionBuilder.() -> Unit): PlayerAction =
-    PlayerActionBuilder().apply(init).build(playerIndex)
+fun actionByPlayer(init: @MtgDsl PlayerActionBuilder.() -> Unit): PlayerAction =
+    PlayerActionBuilder().apply(init).build()

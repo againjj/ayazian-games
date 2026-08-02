@@ -9,7 +9,8 @@ class Game(
         buildString {
             appendLine("game {")
             appendLine("    availableCards = ${availableCards.name}")
-            append(gameState.serialize().indentBy(4))
+            appendLine("    state = ${gameState.serialize().lineSequence().first()}")
+            append(gameState.serialize().lineSequence().drop(1).joinToString("\n").indentBy(4))
             if (log.isNotEmpty()) {
                 appendLine()
                 appendLine("    log = listOf(")

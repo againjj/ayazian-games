@@ -33,12 +33,15 @@ import java.util.IdentityHashMap
 class GameStateBuilder internal constructor(
     private val availableCards: CardDatabase
 ) {
-    private val players = mutableListOf<PlayerState>()
+    private val assignedPlayers = SingleAssignment<List<PlayerState>?>("players", null)
     private val assignedActivePlayer = SingleAssignment<Int?>("activePlayer", null)
     private val assignedPhase = SingleAssignment<GamePhase?>("phase", null)
     private val assignedStep = SingleAssignment<GameStep?>("step", null)
-    private val assignedPriorityPlayer = SingleAssignment<Int?>("priorityPlayer", null)
+    private val assignedPlayerWithPriority = SingleAssignment<Int?>("playerWithPriority", null)
 
+    var players: List<PlayerState>
+        get() = requireNotNull(assignedPlayers.value) { "Game state requires players." }
+        set(value) = assignedPlayers.set(value)
     var activePlayer: Int?
         get() = assignedActivePlayer.value
         set(value) = assignedActivePlayer.set(value)
@@ -48,28 +51,29 @@ class GameStateBuilder internal constructor(
     var step: GameStep?
         get() = assignedStep.value
         set(value) = assignedStep.set(value)
-    var priorityPlayer: Int?
-        get() = assignedPriorityPlayer.value
-        set(value) = assignedPriorityPlayer.set(value)
+    var playerWithPriority: Int?
+        get() = assignedPlayerWithPriority.value
+        set(value) = assignedPlayerWithPriority.set(value)
 
-    fun player(init: @MtgDsl PlayerStateBuilder.() -> Unit) {
-        players += PlayerStateBuilder(availableCards).apply(init).build()
-    }
+    fun player(init: @MtgDsl PlayerStateBuilder.() -> Unit): PlayerState =
+        PlayerStateBuilder(availableCards).apply(init).build()
 
     internal fun build(): GameState {
         val builtPhase = requireNotNull(phase) { "Game state requires phase." }
         validatePhaseStep(builtPhase, step)
+        val builtPlayers = players
         val builtActivePlayer = requireNotNull(activePlayer) { "Game state requires activePlayer." }
-        require(builtActivePlayer in players.indices) {
-            "Active player $builtActivePlayer must be in range 0..${players.lastIndex}."
+        require(builtActivePlayer in builtPlayers.indices) {
+            "Active player $builtActivePlayer must be in range 0..${builtPlayers.lastIndex}."
         }
-        validatePriorityPlayer(builtPhase, step, priorityPlayer, players.indices)
+        val builtPlayerWithPriority = playerWithPriority ?: defaultPlayerWithPriority(builtPhase, step)
+        validatePlayerWithPriority(builtPhase, step, builtPlayerWithPriority, builtPlayers.indices)
         return GameState(
-            player = players.toList(),
+            players = builtPlayers.toList(),
             activePlayer = builtActivePlayer,
             phase = builtPhase,
             step = step,
-            priorityPlayer = priorityPlayer
+            playerWithPriority = builtPlayerWithPriority
         )
     }
 }
@@ -79,14 +83,29 @@ class PlayerStateBuilder internal constructor(
     private val availableCards: CardDatabase
 ) {
     private val assignedDeck = SingleAssignment<List<Card>?>("deck", null)
-    private val assignedLibrary = SingleAssignment("library", Library(emptyList()))
-    private val assignedHand = SingleAssignment("hand", Hand(emptyList()))
-    private val assignedBattlefield = SingleAssignment("battlefield", Battlefield(emptyList()))
-    private val assignedGraveyard = SingleAssignment("graveyard", Graveyard(emptyList()))
+    private val assignedLibrary = SingleAssignment("library", emptyList<Card>())
+    private val assignedHand = SingleAssignment("hand", emptyList<Card>())
+    private val assignedBattlefield = SingleAssignment("battlefield", emptyList<Permanent>())
+    private val assignedGraveyard = SingleAssignment("graveyard", emptyList<Card>())
     private val assignedLife = SingleAssignment<Int?>("life", null)
     private val assignedLandsPlayedThisTurn = SingleAssignment("landsPlayedThisTurn", 0)
     private val assignedWinLossState = SingleAssignment<WinLossState?>("winLossState", null)
 
+    var deck: List<Card>
+        get() = deck()
+        set(value) = assignedDeck.set(value)
+    var library: List<Card>
+        get() = assignedLibrary.value
+        set(value) = assignedLibrary.set(value)
+    var hand: List<Card>
+        get() = assignedHand.value
+        set(value) = assignedHand.set(value)
+    var battlefield: List<Permanent>
+        get() = assignedBattlefield.value
+        set(value) = assignedBattlefield.set(value)
+    var graveyard: List<Card>
+        get() = assignedGraveyard.value
+        set(value) = assignedGraveyard.set(value)
     var life: Int?
         get() = assignedLife.value
         set(value) = assignedLife.set(value)
@@ -97,32 +116,21 @@ class PlayerStateBuilder internal constructor(
         get() = assignedWinLossState.value
         set(value) = assignedWinLossState.set(value)
 
-    fun deck(init: @MtgDsl DeckBuilder.() -> Unit) {
-        assignedDeck.set(DeckBuilder(availableCards).apply(init).build())
-    }
+    fun card(name: String): Card =
+        Card(availableCards.cardNamed(name))
 
-    fun library(init: @MtgDsl CardZoneBuilder.() -> Unit) {
-        assignedLibrary.set(Library(CardZoneBuilder(deck()).apply(init).build()))
-    }
+    fun deckCard(index: Int): Card =
+        deck().cardAt(index)
 
-    fun hand(init: @MtgDsl CardZoneBuilder.() -> Unit) {
-        assignedHand.set(Hand(CardZoneBuilder(deck()).apply(init).build()))
-    }
-
-    fun battlefield(init: @MtgDsl BattlefieldBuilder.() -> Unit) {
-        assignedBattlefield.set(Battlefield(BattlefieldBuilder(deck()).apply(init).build()))
-    }
-
-    fun graveyard(init: @MtgDsl CardZoneBuilder.() -> Unit) {
-        assignedGraveyard.set(Graveyard(CardZoneBuilder(deck()).apply(init).build()))
-    }
+    fun permanent(init: @MtgDsl PermanentBuilder.() -> Unit): Permanent =
+        PermanentBuilder(deck()).apply(init).build()
 
     internal fun build(): PlayerState {
         val builtDeck = deck()
-        val builtLibrary = assignedLibrary.value
-        val builtBattlefield = assignedBattlefield.value
-        val builtHand = assignedHand.value
-        val builtGraveyard = assignedGraveyard.value
+        val builtLibrary = Library(assignedLibrary.value)
+        val builtBattlefield = Battlefield(assignedBattlefield.value)
+        val builtHand = Hand(assignedHand.value)
+        val builtGraveyard = Graveyard(assignedGraveyard.value)
         val builtLife = requireNotNull(life) { "Player state requires life." }
         val builtLandsPlayedThisTurn = landsPlayedThisTurn
         require(builtLife >= 0) { "Player life must be >= 0." }
@@ -176,36 +184,6 @@ class PlayerStateBuilder internal constructor(
 }
 
 @MtgDsl
-class CardZoneBuilder internal constructor(
-    private val deck: List<Card>
-) {
-    private val cards = mutableListOf<Card>()
-
-    fun deckCard(index: Int) {
-        cards += deck.cardAt(index)
-    }
-
-    internal fun card(card: Card) {
-        cards += card
-    }
-
-    internal fun build(): List<Card> = cards.toList()
-}
-
-@MtgDsl
-class BattlefieldBuilder internal constructor(
-    private val deck: List<Card>
-) {
-    private val permanents = mutableListOf<Permanent>()
-
-    fun permanent(init: @MtgDsl PermanentBuilder.() -> Unit) {
-        permanents += PermanentBuilder(deck).apply(init).build()
-    }
-
-    internal fun build(): List<Permanent> = permanents.toList()
-}
-
-@MtgDsl
 class PermanentBuilder internal constructor(
     private val deck: List<Card>
 ) {
@@ -219,9 +197,8 @@ class PermanentBuilder internal constructor(
         get() = assignedTapped.value
         set(value) = assignedTapped.set(value)
 
-    fun deckCard(index: Int) {
-        card = deck.cardAt(index)
-    }
+    fun deckCard(index: Int): Card =
+        deck.cardAt(index)
 
     internal fun build(): Permanent =
         Permanent(
@@ -246,25 +223,28 @@ private fun validatePhaseStep(phase: GamePhase, step: GameStep?) {
     }
 }
 
-private fun validatePriorityPlayer(
+private fun validatePlayerWithPriority(
     phase: GamePhase,
     step: GameStep?,
-    priorityPlayer: Int?,
+    playerWithPriority: Int?,
     playerIndexes: IntRange
 ) {
     if (TurnState(phase, step) in priorityTurnStates) {
-        require(priorityPlayer != null) {
-            "Priority player is required for ${phase.name}${step?.let { ", ${it.name}" } ?: ""}."
+        require(playerWithPriority != null) {
+            "Player with priority is required for ${phase.name}${step?.let { ", ${it.name}" } ?: ""}."
         }
-        require(priorityPlayer in playerIndexes) {
-            "Priority player $priorityPlayer must be in range ${playerIndexes.first}..${playerIndexes.last}."
+        require(playerWithPriority in playerIndexes) {
+            "Player with priority $playerWithPriority must be in range ${playerIndexes.first}..${playerIndexes.last}."
         }
     } else {
-        require(priorityPlayer == null) {
-            "Priority player is only valid when priority actions are valid."
+        require(playerWithPriority == null) {
+            "Player with priority is only valid when priority actions are valid."
         }
     }
 }
+
+private fun defaultPlayerWithPriority(phase: GamePhase, step: GameStep?): Int? =
+    if (TurnState(phase, step) in priorityTurnStates) 0 else null
 
 private data class TurnState(
     val phase: GamePhase,

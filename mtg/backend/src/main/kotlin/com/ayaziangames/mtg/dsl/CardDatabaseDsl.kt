@@ -7,24 +7,26 @@ import com.ayaziangames.mtg.model.ManaSymbol
 @MtgDsl
 class CardDatabaseBuilder internal constructor() {
     private val assignedName = SingleAssignment<String?>("name", null)
-    private val cards = mutableListOf<CardDefinition>()
+    private val assignedCardDefinitions = SingleAssignment<List<CardDefinition>?>("cardDefinitions", null)
 
     var name: String?
         get() = assignedName.value
         set(value) = assignedName.set(value)
-
-    fun cardDefinition(init: @MtgDsl CardDefinitionBuilder.() -> Unit) {
-        cards += CardDefinitionBuilder().apply(init).build()
-    }
+    var cardDefinitions: List<CardDefinition>
+        get() = requireNotNull(assignedCardDefinitions.value) { "Card database requires cardDefinitions." }
+        set(value) = assignedCardDefinitions.set(value)
 
     internal fun build(): CardDatabase {
-        val duplicates = cards.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
+        val builtCardDefinitions = cardDefinitions
+        val duplicates = builtCardDefinitions.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
         require(duplicates.isEmpty()) {
             "Duplicate card definitions: ${duplicates.joinToString()}."
         }
+        val builtName = requireNotNull(name) { "Card database requires a name." }
+        require(builtName.isNotEmpty()) { "Card database name cannot be empty." }
         return CardDatabase(
-            name = requireNotNull(name) { "Card definitions require a name." },
-            cardsByName = cards.associateBy { it.name }
+            name = builtName,
+            cardsByName = builtCardDefinitions.associateBy { it.name }
         )
     }
 }
@@ -65,8 +67,10 @@ class CardDefinitionBuilder internal constructor() {
         require((power == null) == (toughness == null)) {
             "Card definition must specify both power and toughness, or neither."
         }
+        val builtName = requireNotNull(name) { "Card definition requires a name." }
+        require(builtName.isNotEmpty()) { "Card definition name cannot be empty." }
         return CardDefinition(
-            name = requireNotNull(name) { "Card definition requires a name." },
+            name = builtName,
             superTypes = superTypes.toList(),
             types = types.toList(),
             subTypes = subTypes.toList(),
@@ -77,5 +81,8 @@ class CardDefinitionBuilder internal constructor() {
     }
 }
 
-fun cardDefinitions(init: @MtgDsl CardDatabaseBuilder.() -> Unit): CardDatabase =
+fun cardDatabase(init: @MtgDsl CardDatabaseBuilder.() -> Unit): CardDatabase =
     CardDatabaseBuilder().apply(init).build()
+
+fun cardDefinition(init: @MtgDsl CardDefinitionBuilder.() -> Unit): CardDefinition =
+    CardDefinitionBuilder().apply(init).build()

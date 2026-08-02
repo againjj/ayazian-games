@@ -43,7 +43,7 @@ class GameUpdateTest {
                 cardsByName = mapOf(definition.name to definition)
             ),
             gameState = GameState(
-                player = listOf(playerState),
+                players = listOf(playerState),
                 activePlayer = 0,
                 phase = GamePhase.BEGINNING,
                 step = GameStep.DRAW_STEP

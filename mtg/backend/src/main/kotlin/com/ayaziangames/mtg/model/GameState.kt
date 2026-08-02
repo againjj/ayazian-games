@@ -1,51 +1,52 @@
 package com.ayaziangames.mtg.model
 
 class GameState(
-    val player: List<PlayerState>,
+    val players: List<PlayerState>,
     val activePlayer: Int,
     val phase: GamePhase,
     val step: GameStep? = null,
-    val priorityPlayer: Int? = null
+    val playerWithPriority: Int? = null
 ) {
+    val player: List<PlayerState>
+        get() = players
+
     fun serialize(): String =
         buildString {
             appendLine("gameState {")
-            for (playerState in player) {
-                appendLine(playerState.serialize().indentBy(4))
-            }
+            appendLine(listAssignment("players", players) { it.serialize() }.indentBy(4))
             appendLine("    activePlayer = $activePlayer")
             appendLine("    phase = ${phase.name}")
             if (step != null) {
                 appendLine("    step = ${step.name}")
             }
-            if (priorityPlayer != null) {
-                appendLine("    priorityPlayer = $priorityPlayer")
+            if (playerWithPriority != null) {
+                appendLine("    playerWithPriority = $playerWithPriority")
             }
             append("}")
         }
 
     fun update(
-        player: List<PlayerState> = this.player,
+        players: List<PlayerState> = this.players,
         activePlayer: Int = this.activePlayer,
         phase: GamePhase = this.phase,
         step: GameStep? = this.step,
-        priorityPlayer: Int? = this.priorityPlayer
+        playerWithPriority: Int? = this.playerWithPriority
     ): GameState =
         if (
-            player === this.player &&
+            players === this.players &&
             activePlayer == this.activePlayer &&
             phase === this.phase &&
             step === this.step &&
-            priorityPlayer == this.priorityPlayer
+            playerWithPriority == this.playerWithPriority
         ) {
             this
         } else {
             GameState(
-                player = player,
+                players = players,
                 activePlayer = activePlayer,
                 phase = phase,
                 step = step,
-                priorityPlayer = priorityPlayer
+                playerWithPriority = playerWithPriority
             )
         }
 }
@@ -63,10 +64,7 @@ class PlayerState(
     fun serialize(): String =
         buildString {
             appendLine("player {")
-            appendLine("    deck {")
-            append(deck.joinToString("\n") { it.serialize().indentBy(8) })
-            appendLine()
-            appendLine("    }")
+            appendLine(listAssignment("deck", deck) { it.serialize() }.indentBy(4))
             appendLine(library.serialize(deck).indentBy(4))
             appendLine(hand.serialize(deck).indentBy(4))
             appendLine(battlefield.serialize(deck).indentBy(4))
@@ -124,14 +122,7 @@ class Library(
     override val cards: List<Card>
 ) : Zone {
     fun serialize(deck: List<Card>): String =
-        buildString {
-            appendLine("library {")
-            append(cards.joinToString("\n") { "    deckCard(${deck.indexOfCardByIdentity(it)})" })
-            if (cards.isNotEmpty()) {
-                appendLine()
-            }
-            append("}")
-        }
+        listAssignment("library", cards) { "deckCard(${deck.indexOfCardByIdentity(it)})" }
 
     fun update(
         cards: List<Card> = this.cards
@@ -147,14 +138,7 @@ class Hand(
     override val cards: List<Card>
 ) : Zone {
     fun serialize(deck: List<Card>): String =
-        buildString {
-            appendLine("hand {")
-            append(cards.joinToString("\n") { "    deckCard(${deck.indexOfCardByIdentity(it)})" })
-            if (cards.isNotEmpty()) {
-                appendLine()
-            }
-            append("}")
-        }
+        listAssignment("hand", cards) { "deckCard(${deck.indexOfCardByIdentity(it)})" }
 
     fun update(
         cards: List<Card> = this.cards
@@ -170,14 +154,7 @@ class Graveyard(
     override val cards: List<Card>
 ) : Zone {
     fun serialize(deck: List<Card>): String =
-        buildString {
-            appendLine("graveyard {")
-            append(cards.joinToString("\n") { "    deckCard(${deck.indexOfCardByIdentity(it)})" })
-            if (cards.isNotEmpty()) {
-                appendLine()
-            }
-            append("}")
-        }
+        listAssignment("graveyard", cards) { "deckCard(${deck.indexOfCardByIdentity(it)})" }
 
     fun update(
         cards: List<Card> = this.cards
@@ -195,14 +172,7 @@ class Battlefield(
     override val cards: List<Card> = permanents.map { it.card }
 
     fun serialize(deck: List<Card>): String =
-        buildString {
-            appendLine("battlefield {")
-            append(permanents.joinToString("\n") { it.serialize(deck).indentBy(4) })
-            if (permanents.isNotEmpty()) {
-                appendLine()
-            }
-            append("}")
-        }
+        listAssignment("battlefield", permanents) { it.serialize(deck) }
 
     fun update(
         permanents: List<Permanent> = this.permanents
@@ -221,7 +191,7 @@ class Permanent(
     fun serialize(deck: List<Card>): String =
         buildString {
             appendLine("permanent {")
-            appendLine("    deckCard(${deck.indexOfCardByIdentity(card)})")
+            appendLine("    card = deckCard(${deck.indexOfCardByIdentity(card)})")
             appendLine("    tapped = $tapped")
             append("}")
         }
@@ -294,3 +264,19 @@ private fun List<Card>.indexOfCardByIdentity(card: Card): Int {
     require(index >= 0) { "Zone card ${card.definition.name} is not in the player's deck." }
     return index
 }
+
+private fun <T> listAssignment(
+    name: String,
+    items: List<T>,
+    serializeItem: (T) -> String
+): String =
+    if (items.isEmpty()) {
+        "$name = emptyList()"
+    } else {
+        buildString {
+            appendLine("$name = listOf(")
+            append(items.joinToString(",\n") { serializeItem(it).indentBy(4) })
+            appendLine()
+            append(")")
+        }
+    }

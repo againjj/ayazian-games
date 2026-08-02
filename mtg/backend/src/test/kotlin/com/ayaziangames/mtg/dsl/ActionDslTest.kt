@@ -14,45 +14,52 @@ import kotlin.test.assertFailsWith
 class ActionDslTest {
     @Test
     fun buildsPlayerActions() {
-        val action = actionByPlayer(1) {
-            draw(2)
-        }
+        val builtAction = actionByPlayer { player = 1; action = draw(2) }
 
-        assertEquals(PlayerAction(playerIndex = 1, command = DrawCommand(2)), action)
+        assertEquals(PlayerAction(playerIndex = 1, command = DrawCommand(2)), builtAction)
 
         assertEquals(
             PlayerAction(playerIndex = 0, command = UntapCommand(listOf(0, 2))),
-            actionByPlayer(0) { untap(listOf(0, 2)) }
+            actionByPlayer { player = 0; action = untap(listOf(0, 2)) }
         )
         assertEquals(
             PlayerAction(playerIndex = 1, command = PassPriorityCommand),
-            actionByPlayer(1) { passPriority() }
+            actionByPlayer { player = 1; action = passPriority() }
         )
         assertEquals(
             PlayerAction(playerIndex = 0, command = PlayCommand(HandCardReference(2))),
-            actionByPlayer(0) { play(handCard(2)) }
+            actionByPlayer { player = 0; action = play(handCard(2)) }
         )
-        assertEquals("actionByPlayer(0) { play(handCard(2)) }", actionByPlayer(0) { play(handCard(2)) }.serialize())
+        assertEquals("actionByPlayer { player = 0; action = play(handCard(2)) }", actionByPlayer { player = 0; action = play(handCard(2)) }.serialize())
         assertEquals(
             PlayerAction(playerIndex = 0, command = DiscardCardsCommand(listOf(1, 3))),
-            actionByPlayer(0) { discardCards(listOf(1, 3)) }
+            actionByPlayer { player = 0; action = discardCards(listOf(1, 3)) }
         )
     }
 
     @Test
     fun rejectsPlayerActionsWithoutExactlyOneCommand() {
-        val missingCommand = assertFailsWith<IllegalArgumentException> {
-            actionByPlayer(0) {
+        val missingPlayer = assertFailsWith<IllegalArgumentException> {
+            actionByPlayer {
+                action = draw(1)
             }
         }
-        assertEquals("Player action requires exactly one command.", missingCommand.message)
+        assertEquals("Player action requires player.", missingPlayer.message)
 
-        val extraCommand = assertFailsWith<IllegalArgumentException> {
-            actionByPlayer(0) {
-                draw(1)
-                passPriority()
+        val missingAction = assertFailsWith<IllegalArgumentException> {
+            actionByPlayer {
+                player = 0
             }
         }
-        assertEquals("Player action can only contain one command.", extraCommand.message)
+        assertEquals("Player action requires action.", missingAction.message)
+
+        val extraAction = assertFailsWith<IllegalArgumentException> {
+            actionByPlayer {
+                player = 0
+                action = draw(1)
+                action = passPriority()
+            }
+        }
+        assertEquals("Property action can only be assigned once.", extraAction.message)
     }
 }

@@ -64,10 +64,12 @@ class CardDatabase(
 ) {
     fun serialize(): String =
         buildString {
-            appendLine("val $name = cardDefinitions {")
+            appendLine("val $name = cardDatabase {")
             appendLine("    name = ${name.serializeString()}")
-            append(cardsByName.values.joinToString("\n") { it.serialize().indentBy(4) })
+            appendLine("    cardDefinitions = listOf(")
+            append(cardsByName.values.joinToString(",\n") { it.serialize().indentBy(8) })
             appendLine()
+            appendLine("    )")
             append("}")
         }
 

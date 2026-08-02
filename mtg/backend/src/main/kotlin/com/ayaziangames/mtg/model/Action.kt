@@ -5,7 +5,7 @@ data class PlayerAction(
     val command: ActionCommand
 ) {
     fun serialize(): String =
-        "actionByPlayer($playerIndex) { ${command.serialize()} }"
+        "actionByPlayer { player = $playerIndex; action = ${command.serialize()} }"
 
     fun update(
         playerIndex: Int = this.playerIndex,

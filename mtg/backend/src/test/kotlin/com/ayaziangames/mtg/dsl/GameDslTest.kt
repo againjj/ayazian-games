@@ -11,24 +11,24 @@ class GameDslTest {
     @Test
     fun buildsGamesWithAvailableCardsStateAndLog() {
         val cards = forestCardDatabase()
-        val action = actionByPlayer(0) { draw(1) }
+        val loggedAction = actionByPlayer { player = 0; this.action = draw(1) }
 
         val builtGame = game {
             availableCards = cards
-            gameState {
-                minimalPlayer()
+            state = gameState {
+                players = listOf(minimalPlayer())
                 activePlayer = 0
                 phase = BEGINNING
                 step = DRAW_STEP
             }
-            log = listOf(action)
+            log = listOf(loggedAction)
         }
 
         assertSame(cards, builtGame.availableCards)
         assertEquals(0, builtGame.gameState.activePlayer)
         assertEquals(BEGINNING, builtGame.gameState.phase)
         assertEquals(DRAW_STEP, builtGame.gameState.step)
-        assertEquals(listOf(action), builtGame.log)
+        assertEquals(listOf(loggedAction), builtGame.log)
     }
 
     @Test
@@ -44,10 +44,10 @@ class GameDslTest {
         assertEquals("Property availableCards can only be assigned once.", duplicateAvailableCards.message)
 
         val log = assertFailsWith<IllegalArgumentException> {
-            val action = actionByPlayer(0) { draw(1) }
+            val loggedAction = actionByPlayer { player = 0; this.action = draw(1) }
             game {
                 availableCards = cards
-                this.log = listOf(action)
+                this.log = listOf(loggedAction)
                 this.log = emptyList()
             }
         }
@@ -56,20 +56,20 @@ class GameDslTest {
         val gameState = assertFailsWith<IllegalArgumentException> {
             game {
                 availableCards = cards
-                gameState {
-                    minimalPlayer()
+                state = gameState {
+                    players = listOf(minimalPlayer())
                     activePlayer = 0
                     phase = BEGINNING
                     step = DRAW_STEP
                 }
-                gameState {
-                    minimalPlayer()
+                state = gameState {
+                    players = listOf(minimalPlayer())
                     activePlayer = 0
                     phase = BEGINNING
                     step = DRAW_STEP
                 }
             }
         }
-        assertEquals("Property gameState can only be assigned once.", gameState.message)
+        assertEquals("Property state can only be assigned once.", gameState.message)
     }
 }

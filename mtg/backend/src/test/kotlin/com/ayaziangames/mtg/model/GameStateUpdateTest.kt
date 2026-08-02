@@ -103,17 +103,17 @@ class GameStateUpdateTest {
         val updatedPlayer = fixtures.playerState.update(life = 19)
 
         val updated = fixtures.gameState.update(
-            player = listOf(updatedPlayer),
+            players = listOf(updatedPlayer),
             phase = GamePhase.MAIN_PHASE_1,
             step = null,
-            priorityPlayer = 0
+            playerWithPriority = 0
         )
 
         assertNotSame(fixtures.gameState, updated)
         assertEquals(listOf(updatedPlayer), updated.player)
         assertEquals(GamePhase.MAIN_PHASE_1, updated.phase)
         assertEquals(null, updated.step)
-        assertEquals(0, updated.priorityPlayer)
+        assertEquals(0, updated.playerWithPriority)
     }
 
     private fun gameStateFixtures(): GameStateFixtures {
@@ -133,7 +133,7 @@ class GameStateUpdateTest {
             graveyard = graveyard
         )
         val gameState = GameState(
-            player = listOf(playerState),
+            players = listOf(playerState),
             activePlayer = 0,
             phase = GamePhase.BEGINNING,
             step = GameStep.DRAW_STEP

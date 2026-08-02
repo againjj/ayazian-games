@@ -28,55 +28,49 @@ import kotlin.test.assertSame
 class GameStateDslTest {
     @Test
     fun buildsGameStateFromNestedPlayerZones() {
-        val cards = cardDefinitions {
+        val cards = cardDatabase {
             name = "cards"
-            cardDefinition {
-                name = "Forest"
-                superTypes = listOf("Basic")
-                types = listOf("Land")
-                subTypes = listOf("Forest")
-            }
-            cardDefinition {
-                name = "Grizzly Bears"
-                types = listOf("Creature")
-                subTypes = listOf("Bear")
-                manaCost = listOf(ManaSymbol.M1, ManaSymbol.G)
-                power = 2
-                toughness = 2
-            }
+            cardDefinitions = listOf(
+                cardDefinition {
+                    name = "Forest"
+                    superTypes = listOf("Basic")
+                    types = listOf("Land")
+                    subTypes = listOf("Forest")
+                },
+                cardDefinition {
+                    name = "Grizzly Bears"
+                    types = listOf("Creature")
+                    subTypes = listOf("Bear")
+                    manaCost = listOf(ManaSymbol.M1, ManaSymbol.G)
+                    power = 2
+                    toughness = 2
+                }
+            )
         }
 
         val builtGame = game {
             availableCards = cards
-            gameState {
-                player {
-                    deck {
-                        card("Forest")
-                        card("Forest")
-                        card("Grizzly Bears")
-                        card("Forest")
+            state = gameState {
+                players = listOf(
+                    player {
+                        deck = listOf(card("Forest"), card("Forest"), card("Grizzly Bears"), card("Forest"))
+                        library = emptyList()
+                        hand = listOf(deckCard(0))
+                        graveyard = listOf(deckCard(3))
+                        battlefield = listOf(
+                            permanent {
+                                card = deckCard(1)
+                                tapped = true
+                            },
+                            permanent {
+                                card = deckCard(2)
+                                tapped = true
+                            }
+                        )
+                        life = 17
+                        winLossState = PLAYER_LOST
                     }
-                    library {
-                    }
-                    hand {
-                        deckCard(0)
-                    }
-                    graveyard {
-                        deckCard(3)
-                    }
-                    battlefield {
-                        permanent {
-                            deckCard(1)
-                            tapped = true
-                        }
-                        permanent {
-                            deckCard(2)
-                            tapped = true
-                        }
-                    }
-                    life = 17
-                    winLossState = PLAYER_LOST
-                }
+                )
                 activePlayer = 0
                 phase = BEGINNING
                 step = DRAW_STEP
@@ -124,17 +118,15 @@ class GameStateDslTest {
     fun buildsLandsPlayedThisTurn() {
         val builtGame = game {
             availableCards = forestCardDatabase()
-            gameState {
-                player {
-                    deck {
-                        card("Forest")
+            state = gameState {
+                players = listOf(
+                    player {
+                        deck = listOf(card("Forest"))
+                        library = listOf(deckCard(0))
+                        life = 20
+                        landsPlayedThisTurn = 1
                     }
-                    library {
-                        deckCard(0)
-                    }
-                    life = 20
-                    landsPlayedThisTurn = 1
-                }
+                )
                 activePlayer = 0
                 phase = BEGINNING
                 step = DRAW_STEP
@@ -145,22 +137,21 @@ class GameStateDslTest {
         assertEquals(
             """
             gameState {
-                player {
-                    deck {
-                        card("Forest")
+                players = listOf(
+                    player {
+                        deck = listOf(
+                            card("Forest")
+                        )
+                        library = listOf(
+                            deckCard(0)
+                        )
+                        hand = emptyList()
+                        battlefield = emptyList()
+                        graveyard = emptyList()
+                        life = 20
+                        landsPlayedThisTurn = 1
                     }
-                    library {
-                        deckCard(0)
-                    }
-                    hand {
-                    }
-                    battlefield {
-                    }
-                    graveyard {
-                    }
-                    life = 20
-                    landsPlayedThisTurn = 1
-                }
+                )
                 activePlayer = 0
                 phase = BEGINNING
                 step = DRAW_STEP
@@ -173,121 +164,83 @@ class GameStateDslTest {
     @Test
     fun rejectsGameStateAndZoneFieldsAssignedMoreThanOnce() {
         assertDuplicateGameStateField("activePlayer") {
-            minimalPlayer()
+            players = listOf(minimalPlayer())
             activePlayer = 0
             activePlayer = 1
             phase = BEGINNING
         }
         assertDuplicateGameStateField("phase") {
-            minimalPlayer()
+            players = listOf(minimalPlayer())
             activePlayer = 0
             phase = BEGINNING
             phase = COMBAT
         }
         assertDuplicateGameStateField("step") {
-            minimalPlayer()
+            players = listOf(minimalPlayer())
             activePlayer = 0
             phase = BEGINNING
             step = UNTAP_STEP
             step = DRAW_STEP
         }
-        assertDuplicateGameStateField("priorityPlayer") {
-            minimalPlayer()
+        assertDuplicateGameStateField("playerWithPriority") {
+            players = listOf(minimalPlayer())
             activePlayer = 0
             phase = BEGINNING
             step = DRAW_STEP
-            priorityPlayer = 0
-            priorityPlayer = null
+            playerWithPriority = 0
+            playerWithPriority = null
         }
 
         assertDuplicatePlayerField("life") {
-            deck {
-                card("Forest")
-            }
-            library {
-                deckCard(0)
-            }
+            deck = listOf(card("Forest"))
+            library = listOf(deckCard(0))
             life = 20
             life = 19
         }
         assertDuplicatePlayerField("landsPlayedThisTurn") {
-            deck {
-                card("Forest")
-            }
-            library {
-                deckCard(0)
-            }
+            deck = listOf(card("Forest"))
+            library = listOf(deckCard(0))
             life = 20
             landsPlayedThisTurn = 0
             landsPlayedThisTurn = 1
         }
         assertDuplicatePlayerField("deck") {
-            deck {
-                card("Forest")
-            }
-            deck {
-                card("Forest")
-            }
-            library {
-                deckCard(0)
-            }
+            deck = listOf(card("Forest"))
+            deck = listOf(card("Forest"))
+            library = listOf(deckCard(0))
             life = 20
         }
         assertDuplicatePlayerField("library") {
-            deck {
-                card("Forest")
-            }
-            library {
-                deckCard(0)
-            }
-            library {
-                deckCard(0)
-            }
+            deck = listOf(card("Forest"))
+            library = listOf(deckCard(0))
+            library = listOf(deckCard(0))
             life = 20
         }
         assertDuplicatePlayerField("hand") {
-            deck {
-                card("Forest")
-            }
-            hand {
-                deckCard(0)
-            }
-            hand {
-                deckCard(0)
-            }
+            deck = listOf(card("Forest"))
+            hand = listOf(deckCard(0))
+            hand = listOf(deckCard(0))
             life = 20
         }
         assertDuplicatePlayerField("battlefield") {
-            deck {
-                card("Forest")
-            }
-            battlefield {
+            deck = listOf(card("Forest"))
+            battlefield = listOf(
                 permanent {
-                    deckCard(0)
+                    card = deckCard(0)
                 }
-            }
-            battlefield {
-            }
+            )
+            battlefield = emptyList()
             life = 20
         }
         assertDuplicatePlayerField("graveyard") {
-            deck {
-                card("Forest")
-            }
-            graveyard {
-                deckCard(0)
-            }
-            graveyard {
-            }
+            deck = listOf(card("Forest"))
+            graveyard = listOf(deckCard(0))
+            graveyard = emptyList()
             life = 20
         }
         assertDuplicatePlayerField("winLossState") {
-            deck {
-                card("Forest")
-            }
-            library {
-                deckCard(0)
-            }
+            deck = listOf(card("Forest"))
+            library = listOf(deckCard(0))
             life = 20
             winLossState = PLAYER_LOST
             winLossState = null
@@ -297,34 +250,27 @@ class GameStateDslTest {
     @Test
     fun rejectsPermanentFieldsAssignedMoreThanOnce() {
         assertDuplicatePlayerField("card") {
-            deck {
-                card("Forest")
-                card("Forest")
-            }
-            library {
-                deckCard(1)
-            }
-            battlefield {
+            deck = listOf(card("Forest"), card("Forest"))
+            library = listOf(deckCard(1))
+            battlefield = listOf(
                 permanent {
-                    deckCard(0)
-                    deckCard(1)
+                    card = deckCard(0)
+                    card = deckCard(1)
                 }
-            }
+            )
             life = 20
         }
 
         val directCardThenDeckCard = assertFailsWith<IllegalArgumentException> {
             val externalCard = com.ayaziangames.mtg.model.Card(forestCardDatabase().cardNamed("Forest"))
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                battlefield {
+                deck = listOf(card("Forest"))
+                battlefield = listOf(
                     permanent {
                         card = externalCard
-                        deckCard(0)
+                        card = deckCard(0)
                     }
-                }
+                )
                 life = 20
             }
         }
@@ -333,31 +279,27 @@ class GameStateDslTest {
         val deckCardThenDirectCard = assertFailsWith<IllegalArgumentException> {
             val externalCard = com.ayaziangames.mtg.model.Card(forestCardDatabase().cardNamed("Forest"))
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                battlefield {
+                deck = listOf(card("Forest"))
+                battlefield = listOf(
                     permanent {
-                        deckCard(0)
+                        card = deckCard(0)
                         card = externalCard
                     }
-                }
+                )
                 life = 20
             }
         }
         assertEquals("Property card can only be assigned once.", deckCardThenDirectCard.message)
 
         assertDuplicatePlayerField("tapped") {
-            deck {
-                card("Forest")
-            }
-            battlefield {
+            deck = listOf(card("Forest"))
+            battlefield = listOf(
                 permanent {
-                    deckCard(0)
+                    card = deckCard(0)
                     tapped = false
                     tapped = true
                 }
-            }
+            )
             life = 20
         }
     }
@@ -366,15 +308,9 @@ class GameStateDslTest {
     fun enforcesZoneCardConstraints() {
         val duplicateZoneCard = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                library {
-                    deckCard(0)
-                }
-                hand {
-                    deckCard(0)
-                }
+                deck = listOf(card("Forest"))
+                library = listOf(deckCard(0))
+                hand = listOf(deckCard(0))
                 life = 20
             }
         }
@@ -382,17 +318,15 @@ class GameStateDslTest {
 
         val duplicatePermanentCard = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                battlefield {
+                deck = listOf(card("Forest"))
+                battlefield = listOf(
                     permanent {
-                        deckCard(0)
-                    }
+                        card = deckCard(0)
+                    },
                     permanent {
-                        deckCard(0)
+                        card = deckCard(0)
                     }
-                }
+                )
                 life = 20
             }
         }
@@ -400,15 +334,9 @@ class GameStateDslTest {
 
         val duplicateGraveyardCard = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                hand {
-                    deckCard(0)
-                }
-                graveyard {
-                    deckCard(0)
-                }
+                deck = listOf(card("Forest"))
+                hand = listOf(deckCard(0))
+                graveyard = listOf(deckCard(0))
                 life = 20
             }
         }
@@ -416,9 +344,7 @@ class GameStateDslTest {
 
         val missingZoneCard = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
+                deck = listOf(card("Forest"))
                 life = 20
             }
         }
@@ -429,8 +355,8 @@ class GameStateDslTest {
     fun rejectsZoneCardsFromAnotherDeck() {
         val otherDeckCard = game {
             availableCards = forestCardDatabase()
-            gameState {
-                minimalPlayer()
+            state = gameState {
+                players = listOf(minimalPlayer())
                 activePlayer = 0
                 phase = BEGINNING
                 step = DRAW_STEP
@@ -439,12 +365,8 @@ class GameStateDslTest {
 
         val libraryCard = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                library {
-                    card(otherDeckCard)
-                }
+                deck = listOf(card("Forest"))
+                library = listOf(otherDeckCard)
                 life = 20
             }
         }
@@ -452,12 +374,8 @@ class GameStateDslTest {
 
         val handCard = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                hand {
-                    card(otherDeckCard)
-                }
+                deck = listOf(card("Forest"))
+                hand = listOf(otherDeckCard)
                 life = 20
             }
         }
@@ -465,14 +383,12 @@ class GameStateDslTest {
 
         val battlefieldCard = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                battlefield {
+                deck = listOf(card("Forest"))
+                battlefield = listOf(
                     permanent {
                         card = otherDeckCard
                     }
-                }
+                )
                 life = 20
             }
         }
@@ -480,12 +396,8 @@ class GameStateDslTest {
 
         val graveyardCard = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                graveyard {
-                    card(otherDeckCard)
-                }
+                deck = listOf(card("Forest"))
+                graveyard = listOf(otherDeckCard)
                 life = 20
             }
         }
@@ -504,8 +416,8 @@ class GameStateDslTest {
         val missingPhase = assertFailsWith<IllegalArgumentException> {
             game {
                 availableCards = forestCardDatabase()
-                gameState {
-                    minimalPlayer()
+                state = gameState {
+                    players = listOf(minimalPlayer())
                     activePlayer = 0
                 }
             }
@@ -517,12 +429,8 @@ class GameStateDslTest {
     fun validatesActivePlayerAndLifeRanges() {
         val activePlayer = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer(activePlayer = 1) {
-                deck {
-                    card("Forest")
-                }
-                library {
-                    deckCard(0)
-                }
+                deck = listOf(card("Forest"))
+                library = listOf(deckCard(0))
                 life = 20
             }
         }
@@ -530,12 +438,8 @@ class GameStateDslTest {
 
         val negativeLife = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                library {
-                    deckCard(0)
-                }
+                deck = listOf(card("Forest"))
+                library = listOf(deckCard(0))
                 life = -1
             }
         }
@@ -543,12 +447,8 @@ class GameStateDslTest {
 
         val negativeLandsPlayedThisTurn = assertFailsWith<IllegalArgumentException> {
             gameWithSinglePlayer {
-                deck {
-                    card("Forest")
-                }
-                library {
-                    deckCard(0)
-                }
+                deck = listOf(card("Forest"))
+                library = listOf(deckCard(0))
                 life = 20
                 landsPlayedThisTurn = -1
             }
@@ -558,46 +458,44 @@ class GameStateDslTest {
 
     @Test
     fun validatesPriorityPlayer() {
-        val missingPriorityPlayer = assertFailsWith<IllegalArgumentException> {
-            game {
-                availableCards = forestCardDatabase()
-                gameState {
-                    minimalPlayer()
-                    activePlayer = 0
-                    phase = BEGINNING
-                    step = UPKEEP
-                }
+        val defaultPriorityPlayer = game {
+            availableCards = forestCardDatabase()
+            state = gameState {
+                players = listOf(minimalPlayer())
+                activePlayer = 0
+                phase = BEGINNING
+                step = UPKEEP
             }
         }
-        assertEquals("Priority player is required for BEGINNING, UPKEEP.", missingPriorityPlayer.message)
+        assertEquals(0, defaultPriorityPlayer.gameState.playerWithPriority)
 
         val outOfRangePriorityPlayer = assertFailsWith<IllegalArgumentException> {
             game {
                 availableCards = forestCardDatabase()
-                gameState {
-                    minimalPlayer()
+                state = gameState {
+                    players = listOf(minimalPlayer())
                     activePlayer = 0
                     phase = BEGINNING
                     step = UPKEEP
-                    priorityPlayer = 1
+                    playerWithPriority = 1
                 }
             }
         }
-        assertEquals("Priority player 1 must be in range 0..0.", outOfRangePriorityPlayer.message)
+        assertEquals("Player with priority 1 must be in range 0..0.", outOfRangePriorityPlayer.message)
 
-        val priorityPlayerOutsidePriorityState = assertFailsWith<IllegalArgumentException> {
+        val playerWithPriorityOutsidePriorityState = assertFailsWith<IllegalArgumentException> {
             game {
                 availableCards = forestCardDatabase()
-                gameState {
-                    minimalPlayer()
+                state = gameState {
+                    players = listOf(minimalPlayer())
                     activePlayer = 0
                     phase = BEGINNING
                     step = DRAW_STEP
-                    priorityPlayer = 0
+                    playerWithPriority = 0
                 }
             }
         }
-        assertEquals("Priority player is only valid when priority actions are valid.", priorityPlayerOutsidePriorityState.message)
+        assertEquals("Player with priority is only valid when priority actions are valid.", playerWithPriorityOutsidePriorityState.message)
 
         buildMinimalGame(BEGINNING, UPKEEP)
     }
@@ -636,7 +534,7 @@ class GameStateDslTest {
         val exception = assertFailsWith<IllegalArgumentException> {
             game {
                 availableCards = forestCardDatabase()
-                gameState(init)
+                state = gameState(init)
             }
         }
         assertEquals("Property $field can only be assigned once.", exception.message)

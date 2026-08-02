@@ -11,29 +11,26 @@ import kotlin.test.assertSame
 class CardDslTest {
     @Test
     fun buildsDeckCardsAsUniqueInstancesOfDatabaseDefinitions() {
-        val cards = cardDefinitions {
+        val cards = cardDatabase {
             name = "cards"
-            cardDefinition {
-                name = "Forest"
-            }
+            cardDefinitions = listOf(
+                cardDefinition {
+                    name = "Forest"
+                }
+            )
         }
 
         val builtGame = game {
             availableCards = cards
-            gameState {
-                player {
-                    deck {
-                        card("Forest")
-                        card("Forest")
+            state = gameState {
+                players = listOf(
+                    player {
+                        deck = listOf(card("Forest"), card("Forest"))
+                        library = listOf(deckCard(0))
+                        hand = listOf(deckCard(1))
+                        life = 20
                     }
-                    library {
-                        deckCard(0)
-                    }
-                    hand {
-                        deckCard(1)
-                    }
-                    life = 20
-                }
+                )
                 activePlayer = 0
                 phase = BEGINNING
                 step = DRAW_STEP
@@ -52,16 +49,14 @@ class CardDslTest {
         val exception = assertFailsWith<IllegalStateException> {
             game {
                 availableCards = forestCardDatabase()
-                gameState {
-                    player {
-                        deck {
-                            card("Mountain")
+                state = gameState {
+                    players = listOf(
+                        player {
+                            deck = listOf(card("Mountain"))
+                            library = listOf(deckCard(0))
+                            life = 20
                         }
-                        library {
-                            deckCard(0)
-                        }
-                        life = 20
-                    }
+                    )
                     activePlayer = 0
                     phase = BEGINNING
                 }

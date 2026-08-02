@@ -1,7 +1,9 @@
 package com.ayaziangames.mtg.engine
 
-import com.ayaziangames.mtg.dsl.cardDefinitions
+import com.ayaziangames.mtg.dsl.cardDatabase
+import com.ayaziangames.mtg.dsl.cardDefinition
 import com.ayaziangames.mtg.dsl.game
+import com.ayaziangames.mtg.dsl.gameState
 import com.ayaziangames.mtg.dsl.actionByPlayer
 import com.ayaziangames.mtg.model.ManaSymbol.G
 import com.ayaziangames.mtg.model.ManaSymbol.M1
@@ -38,7 +40,7 @@ class MtgEngineTest {
     fun drawsACardForTheActivePlayerAndAdvancesToFirstMainPhase() {
         val testGame = testGame()
 
-        val actual = engine.performAction(testGame, actionByPlayer(0) { draw(1) })
+        val actual = engine.performAction(testGame, actionByPlayer { player = 0; action = draw(1) })
 
         assertEquals(testGame.availableCards, actual.availableCards)
         assertEquals(testGame.gameState.player[0].deck, actual.gameState.player[0].deck)
@@ -56,8 +58,8 @@ class MtgEngineTest {
         assertEquals(testGame.gameState.activePlayer, actual.gameState.activePlayer)
         assertEquals(MAIN_PHASE_1, actual.gameState.phase)
         assertNull(actual.gameState.step)
-        assertEquals(0, actual.gameState.priorityPlayer)
-        assertEquals(testGame.log + actionByPlayer(0) { draw(1) }, actual.log)
+        assertEquals(0, actual.gameState.playerWithPriority)
+        assertEquals(testGame.log + actionByPlayer { player = 0; action = draw(1) }, actual.log)
     }
 
     @Test
@@ -76,12 +78,12 @@ class MtgEngineTest {
             }
         )
 
-        val actual = engine.performAction(testGame, actionByPlayer(0) { untap(listOf(0, 2)) })
+        val actual = engine.performAction(testGame, actionByPlayer { player = 0; action = untap(listOf(0, 2)) })
 
         assertEquals(listOf(false, false, false), actual.gameState.player[0].battlefield.permanents.map { it.tapped })
         assertEquals(BEGINNING, actual.gameState.phase)
         assertEquals(UPKEEP, actual.gameState.step)
-        assertEquals(0, actual.gameState.priorityPlayer)
+        assertEquals(0, actual.gameState.playerWithPriority)
     }
 
     @Test
@@ -89,14 +91,14 @@ class MtgEngineTest {
         val game = testGame().withTurnState(BEGINNING, UNTAP_STEP)
         val activePlayerBeforeUntap = game.gameState.player[0]
 
-        val actual = engine.performAction(game, actionByPlayer(0) { untap(emptyList()) })
+        val actual = engine.performAction(game, actionByPlayer { player = 0; action = untap(emptyList()) })
 
         assertSame(activePlayerBeforeUntap, actual.gameState.player[0])
         assertSame(activePlayerBeforeUntap.battlefield, actual.gameState.player[0].battlefield)
         assertSame(activePlayerBeforeUntap.battlefield.permanents, actual.gameState.player[0].battlefield.permanents)
         assertEquals(BEGINNING, actual.gameState.phase)
         assertEquals(UPKEEP, actual.gameState.step)
-        assertEquals(0, actual.gameState.priorityPlayer)
+        assertEquals(0, actual.gameState.playerWithPriority)
     }
 
     @Test
@@ -112,20 +114,20 @@ class MtgEngineTest {
             }
         )
 
-        game = engine.performAction(game, actionByPlayer(0) { passPriority() })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = passPriority() })
         assertEquals(BEGINNING, game.gameState.phase)
         assertEquals(UPKEEP, game.gameState.step)
-        assertEquals(1, game.gameState.priorityPlayer)
+        assertEquals(1, game.gameState.playerWithPriority)
 
-        game = engine.performAction(game, actionByPlayer(1) { passPriority() })
+        game = engine.performAction(game, actionByPlayer { player = 1; action = passPriority() })
         assertEquals(BEGINNING, game.gameState.phase)
         assertEquals(DRAW_STEP, game.gameState.step)
-        assertNull(game.gameState.priorityPlayer)
+        assertNull(game.gameState.playerWithPriority)
 
-        game = engine.performAction(game, actionByPlayer(0) { draw(1) })
+        game = engine.performAction(game, actionByPlayer { player = 0; action = draw(1) })
         assertEquals(MAIN_PHASE_1, game.gameState.phase)
         assertNull(game.gameState.step)
-        assertEquals(0, game.gameState.priorityPlayer)
+        assertEquals(0, game.gameState.playerWithPriority)
 
         val expectedPriorityStates = listOf(
             COMBAT to BEGINNING_OF_COMBAT,
@@ -138,15 +140,15 @@ class MtgEngineTest {
             BEGINNING to UNTAP_STEP
         )
         for ((expectedPhase, expectedStep) in expectedPriorityStates) {
-            game = engine.performAction(game, actionByPlayer(0) { passPriority() })
-            assertEquals(1, game.gameState.priorityPlayer)
-            game = engine.performAction(game, actionByPlayer(1) { passPriority() })
+            game = engine.performAction(game, actionByPlayer { player = 0; action = passPriority() })
+            assertEquals(1, game.gameState.playerWithPriority)
+            game = engine.performAction(game, actionByPlayer { player = 1; action = passPriority() })
             assertEquals(expectedPhase, game.gameState.phase)
             assertEquals(expectedStep, game.gameState.step)
             if (expectedPhase == BEGINNING && expectedStep == UNTAP_STEP) {
-                assertNull(game.gameState.priorityPlayer)
+                assertNull(game.gameState.playerWithPriority)
             } else {
-                assertEquals(0, game.gameState.priorityPlayer)
+                assertEquals(0, game.gameState.playerWithPriority)
             }
         }
         assertEquals(1, game.gameState.activePlayer)
@@ -157,7 +159,7 @@ class MtgEngineTest {
         val game = testGame().withTurnState(BEGINNING, UPKEEP)
 
         val exception = assertFailsWith<IllegalArgumentException> {
-            engine.performAction(game, actionByPlayer(1) { passPriority() })
+            engine.performAction(game, actionByPlayer { player = 1; action = passPriority() })
         }
 
         assertEquals("Player 0 must pass priority next.", exception.message)
@@ -169,15 +171,15 @@ class MtgEngineTest {
             gameState = testGame().gameState.update(
                 phase = BEGINNING,
                 step = UPKEEP,
-                priorityPlayer = null
+                playerWithPriority = null
             )
         )
 
         val exception = assertFailsWith<IllegalArgumentException> {
-            engine.performAction(game, actionByPlayer(0) { passPriority() })
+            engine.performAction(game, actionByPlayer { player = 0; action = passPriority() })
         }
 
-        assertEquals("Priority player is required while priority actions are valid.", exception.message)
+        assertEquals("Player with priority is required while priority actions are valid.", exception.message)
     }
 
     @Test
@@ -186,7 +188,7 @@ class MtgEngineTest {
         val activePlayer = testGame.gameState.player[0]
         val playedCard = activePlayer.hand.cards[0]
 
-        val actual = engine.performAction(testGame, actionByPlayer(0) { play(handCard(0)) })
+        val actual = engine.performAction(testGame, actionByPlayer { player = 0; action = play(handCard(0)) })
 
         assertEquals(activePlayer.hand.cards.drop(1), actual.gameState.player[0].hand.cards)
         assertSame(playedCard, actual.gameState.player[0].battlefield.permanents.last().card)
@@ -194,9 +196,9 @@ class MtgEngineTest {
         assertEquals(1, actual.gameState.player[0].landsPlayedThisTurn)
         assertEquals(MAIN_PHASE_1, actual.gameState.phase)
         assertNull(actual.gameState.step)
-        assertEquals(0, actual.gameState.priorityPlayer)
+        assertEquals(0, actual.gameState.playerWithPriority)
         assertEquals(testGame.gameState.player[1], actual.gameState.player[1])
-        assertEquals(testGame.log + actionByPlayer(0) { play(handCard(0)) }, actual.log)
+        assertEquals(testGame.log + actionByPlayer { player = 0; action = play(handCard(0)) }, actual.log)
     }
 
     @Test
@@ -206,8 +208,8 @@ class MtgEngineTest {
             .withPlayer(0, baseGame.gameState.player[0].update(landsPlayedThisTurn = 1))
             .withPlayer(1, baseGame.gameState.player[1].update(landsPlayedThisTurn = 1))
 
-        var game = engine.performAction(testGame, actionByPlayer(0) { passPriority() })
-        game = engine.performAction(game, actionByPlayer(1) { passPriority() })
+        var game = engine.performAction(testGame, actionByPlayer { player = 0; action = passPriority() })
+        game = engine.performAction(game, actionByPlayer { player = 1; action = passPriority() })
 
         assertEquals(1, game.gameState.activePlayer)
         assertEquals(0, game.gameState.player[0].landsPlayedThisTurn)
@@ -220,32 +222,32 @@ class MtgEngineTest {
         assertActionFails(
             "Only the active player can play a card.",
             mainPhaseGame,
-            actionByPlayer(1) { play(handCard(0)) }
+            actionByPlayer { player = 1; action = play(handCard(0)) }
         )
         assertActionFails(
             "Play actions are only supported during a main phase.",
             testGame(),
-            actionByPlayer(0) { play(handCard(0)) }
+            actionByPlayer { player = 0; action = play(handCard(0)) }
         )
         assertActionFails(
             "The active player must have priority to play a card.",
-            mainPhaseGame.update(gameState = mainPhaseGame.gameState.update(priorityPlayer = 1)),
-            actionByPlayer(0) { play(handCard(0)) }
+            mainPhaseGame.update(gameState = mainPhaseGame.gameState.update(playerWithPriority = 1)),
+            actionByPlayer { player = 0; action = play(handCard(0)) }
         )
         assertActionFails(
             "Hand card index must be in range 0..6.",
             mainPhaseGame,
-            actionByPlayer(0) { play(handCard(7)) }
+            actionByPlayer { player = 0; action = play(handCard(7)) }
         )
         assertActionFails(
             "A player can play no more than one land each turn.",
             mainPhaseGame.withPlayer(0, mainPhaseGame.gameState.player[0].update(landsPlayedThisTurn = 1)),
-            actionByPlayer(0) { play(handCard(0)) }
+            actionByPlayer { player = 0; action = play(handCard(0)) }
         )
         assertActionFails(
             "Only land cards can be played.",
             mainPhaseGame,
-            actionByPlayer(0) { play(handCard(2)) }
+            actionByPlayer { player = 0; action = play(handCard(2)) }
         )
     }
 
@@ -261,25 +263,25 @@ class MtgEngineTest {
                 )
             }
         )
-        var game = engine.performAction(testGame, actionByPlayer(0) { passPriority() })
+        var game = engine.performAction(testGame, actionByPlayer { player = 0; action = passPriority() })
 
-        game = engine.performAction(game, actionByPlayer(1) { passPriority() })
+        game = engine.performAction(game, actionByPlayer { player = 1; action = passPriority() })
 
         assertEquals(ENDING, game.gameState.phase)
         assertEquals(CLEANUP, game.gameState.step)
-        assertNull(game.gameState.priorityPlayer)
+        assertNull(game.gameState.playerWithPriority)
 
         val firstDiscard = game.gameState.player[0].hand.cards[1]
         val secondDiscard = game.gameState.player[0].hand.cards[7]
 
-        val actual = engine.performAction(game, actionByPlayer(0) { discardCards(listOf(1, 7)) })
+        val actual = engine.performAction(game, actionByPlayer { player = 0; action = discardCards(listOf(1, 7)) })
 
         assertEquals(7, actual.gameState.player[0].hand.cards.size)
         assertEquals(listOf(firstDiscard, secondDiscard), actual.gameState.player[0].graveyard.cards)
         assertEquals(1, actual.gameState.activePlayer)
         assertEquals(BEGINNING, actual.gameState.phase)
         assertEquals(UNTAP_STEP, actual.gameState.step)
-        assertNull(actual.gameState.priorityPlayer)
+        assertNull(actual.gameState.playerWithPriority)
     }
 
     @Test
@@ -293,13 +295,13 @@ class MtgEngineTest {
         }
         val game = baseGame.withPlayer(0, emptyLibraryPlayer)
 
-        val actual = engine.performAction(game, actionByPlayer(0) { draw(1) })
+        val actual = engine.performAction(game, actionByPlayer { player = 0; action = draw(1) })
 
         assertEquals(PLAYER_LOST, actual.gameState.player[0].winLossState)
         assertEquals(PLAYER_WON, actual.gameState.player[1].winLossState)
 
         val gameOverException = assertFailsWith<IllegalArgumentException> {
-            engine.performAction(actual, actionByPlayer(0) { passPriority() })
+            engine.performAction(actual, actionByPlayer { player = 0; action = passPriority() })
         }
         assertEquals("The game is over; no actions are valid.", gameOverException.message)
     }
@@ -309,17 +311,17 @@ class MtgEngineTest {
         assertActionFails(
             "Only the active player can draw during the draw step.",
             testGame(),
-            actionByPlayer(1) { draw(1) }
+            actionByPlayer { player = 1; action = draw(1) }
         )
         assertActionFails(
             "Draw actions are only supported during the draw step.",
             testGame().withTurnState(MAIN_PHASE_1, null),
-            actionByPlayer(0) { draw(1) }
+            actionByPlayer { player = 0; action = draw(1) }
         )
         assertActionFails(
             "Draw step draw actions must draw exactly 1 card.",
             testGame(),
-            actionByPlayer(0) { draw(2) }
+            actionByPlayer { player = 0; action = draw(2) }
         )
     }
 
@@ -340,17 +342,17 @@ class MtgEngineTest {
         assertActionFails(
             "Only the active player can untap during the untap step.",
             untapGame,
-            actionByPlayer(1) { untap(listOf(0)) }
+            actionByPlayer { player = 1; action = untap(listOf(0)) }
         )
         assertActionFails(
             "Untap actions are only supported during the untap step.",
             testGame(),
-            actionByPlayer(0) { untap(emptyList()) }
+            actionByPlayer { player = 0; action = untap(emptyList()) }
         )
         assertActionFails(
             "Untap must specify all tapped permanents in battlefield order: [0].",
             untapGame,
-            actionByPlayer(0) { untap(emptyList()) }
+            actionByPlayer { player = 0; action = untap(emptyList()) }
         )
     }
 
@@ -359,7 +361,7 @@ class MtgEngineTest {
         assertActionFails(
             "Pass priority actions are not supported during BEGINNING, DRAW_STEP.",
             testGame(),
-            actionByPlayer(0) { passPriority() }
+            actionByPlayer { player = 0; action = passPriority() }
         )
     }
 
@@ -370,32 +372,32 @@ class MtgEngineTest {
         assertActionFails(
             "Only the active player can discard during cleanup.",
             cleanupGame,
-            actionByPlayer(1) { discardCards(listOf(0, 1)) }
+            actionByPlayer { player = 1; action = discardCards(listOf(0, 1)) }
         )
         assertActionFails(
             "Discard actions are only supported during cleanup.",
             testGame().withTwoExtraCardsInActiveHand(),
-            actionByPlayer(0) { discardCards(listOf(0, 1)) }
+            actionByPlayer { player = 0; action = discardCards(listOf(0, 1)) }
         )
         assertActionFails(
             "Discard is only valid when the active player has more than 7 cards in hand.",
             testGame().withTurnState(ENDING, CLEANUP),
-            actionByPlayer(0) { discardCards(emptyList()) }
+            actionByPlayer { player = 0; action = discardCards(emptyList()) }
         )
         assertActionFails(
             "Cleanup discard must specify exactly 2 card(s).",
             cleanupGame,
-            actionByPlayer(0) { discardCards(listOf(0)) }
+            actionByPlayer { player = 0; action = discardCards(listOf(0)) }
         )
         assertActionFails(
             "Cleanup discard cannot specify the same card more than once.",
             cleanupGame,
-            actionByPlayer(0) { discardCards(listOf(0, 0)) }
+            actionByPlayer { player = 0; action = discardCards(listOf(0, 0)) }
         )
         assertActionFails(
             "Cleanup discard indexes must be in range 0..8.",
             cleanupGame,
-            actionByPlayer(0) { discardCards(listOf(0, 9)) }
+            actionByPlayer { player = 0; action = discardCards(listOf(0, 9)) }
         )
     }
 
@@ -407,291 +409,291 @@ class MtgEngineTest {
             """
             game {
                 availableCards = cardDatabase
-                gameState {
-                    player {
-                        deck {
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Grizzly Bears")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
-                            card("Forest")
+                state = gameState {
+                    players = listOf(
+                        player {
+                            deck = listOf(
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Grizzly Bears"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest"),
+                                card("Forest")
+                            )
+                            library = listOf(
+                                deckCard(10),
+                                deckCard(23),
+                                deckCard(36),
+                                deckCard(49),
+                                deckCard(2),
+                                deckCard(15),
+                                deckCard(28),
+                                deckCard(41),
+                                deckCard(54),
+                                deckCard(7),
+                                deckCard(20),
+                                deckCard(33),
+                                deckCard(46),
+                                deckCard(59),
+                                deckCard(12),
+                                deckCard(25),
+                                deckCard(38),
+                                deckCard(51),
+                                deckCard(4),
+                                deckCard(17),
+                                deckCard(30),
+                                deckCard(43),
+                                deckCard(56),
+                                deckCard(9),
+                                deckCard(22),
+                                deckCard(35),
+                                deckCard(48),
+                                deckCard(1),
+                                deckCard(14),
+                                deckCard(27),
+                                deckCard(40),
+                                deckCard(53),
+                                deckCard(6),
+                                deckCard(19),
+                                deckCard(32),
+                                deckCard(45),
+                                deckCard(58),
+                                deckCard(11),
+                                deckCard(24),
+                                deckCard(37),
+                                deckCard(50),
+                                deckCard(3),
+                                deckCard(16),
+                                deckCard(29),
+                                deckCard(42),
+                                deckCard(55),
+                                deckCard(8),
+                                deckCard(21),
+                                deckCard(34),
+                                deckCard(47)
+                            )
+                            hand = listOf(
+                                deckCard(39),
+                                deckCard(52),
+                                deckCard(5),
+                                deckCard(18),
+                                deckCard(31),
+                                deckCard(44),
+                                deckCard(57)
+                            )
+                            battlefield = listOf(
+                                permanent {
+                                    card = deckCard(0)
+                                    tapped = false
+                                },
+                                permanent {
+                                    card = deckCard(13)
+                                    tapped = false
+                                },
+                                permanent {
+                                    card = deckCard(26)
+                                    tapped = false
+                                }
+                            )
+                            graveyard = emptyList()
+                            life = 20
+                        },
+                        player {
+                            deck = listOf(
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Mountain"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant"),
+                                card("Goblin Assailant")
+                            )
+                            library = listOf(
+                                deckCard(10),
+                                deckCard(23),
+                                deckCard(36),
+                                deckCard(49),
+                                deckCard(2),
+                                deckCard(15),
+                                deckCard(28),
+                                deckCard(41),
+                                deckCard(54),
+                                deckCard(7),
+                                deckCard(20),
+                                deckCard(33),
+                                deckCard(46),
+                                deckCard(59),
+                                deckCard(12),
+                                deckCard(25),
+                                deckCard(38),
+                                deckCard(51),
+                                deckCard(4),
+                                deckCard(17),
+                                deckCard(30),
+                                deckCard(43),
+                                deckCard(56),
+                                deckCard(9),
+                                deckCard(22),
+                                deckCard(35),
+                                deckCard(48),
+                                deckCard(1),
+                                deckCard(14),
+                                deckCard(27),
+                                deckCard(40),
+                                deckCard(53),
+                                deckCard(6),
+                                deckCard(19),
+                                deckCard(32),
+                                deckCard(45),
+                                deckCard(58),
+                                deckCard(11),
+                                deckCard(24),
+                                deckCard(37),
+                                deckCard(50),
+                                deckCard(3),
+                                deckCard(16),
+                                deckCard(29),
+                                deckCard(42),
+                                deckCard(55),
+                                deckCard(8),
+                                deckCard(21),
+                                deckCard(34),
+                                deckCard(47)
+                            )
+                            hand = listOf(
+                                deckCard(39),
+                                deckCard(52),
+                                deckCard(5),
+                                deckCard(18),
+                                deckCard(31),
+                                deckCard(44),
+                                deckCard(57)
+                            )
+                            battlefield = listOf(
+                                permanent {
+                                    card = deckCard(0)
+                                    tapped = false
+                                },
+                                permanent {
+                                    card = deckCard(13)
+                                    tapped = false
+                                },
+                                permanent {
+                                    card = deckCard(26)
+                                    tapped = false
+                                }
+                            )
+                            graveyard = emptyList()
+                            life = 20
                         }
-                        library {
-                            deckCard(10)
-                            deckCard(23)
-                            deckCard(36)
-                            deckCard(49)
-                            deckCard(2)
-                            deckCard(15)
-                            deckCard(28)
-                            deckCard(41)
-                            deckCard(54)
-                            deckCard(7)
-                            deckCard(20)
-                            deckCard(33)
-                            deckCard(46)
-                            deckCard(59)
-                            deckCard(12)
-                            deckCard(25)
-                            deckCard(38)
-                            deckCard(51)
-                            deckCard(4)
-                            deckCard(17)
-                            deckCard(30)
-                            deckCard(43)
-                            deckCard(56)
-                            deckCard(9)
-                            deckCard(22)
-                            deckCard(35)
-                            deckCard(48)
-                            deckCard(1)
-                            deckCard(14)
-                            deckCard(27)
-                            deckCard(40)
-                            deckCard(53)
-                            deckCard(6)
-                            deckCard(19)
-                            deckCard(32)
-                            deckCard(45)
-                            deckCard(58)
-                            deckCard(11)
-                            deckCard(24)
-                            deckCard(37)
-                            deckCard(50)
-                            deckCard(3)
-                            deckCard(16)
-                            deckCard(29)
-                            deckCard(42)
-                            deckCard(55)
-                            deckCard(8)
-                            deckCard(21)
-                            deckCard(34)
-                            deckCard(47)
-                        }
-                        hand {
-                            deckCard(39)
-                            deckCard(52)
-                            deckCard(5)
-                            deckCard(18)
-                            deckCard(31)
-                            deckCard(44)
-                            deckCard(57)
-                        }
-                        battlefield {
-                            permanent {
-                                deckCard(0)
-                                tapped = false
-                            }
-                            permanent {
-                                deckCard(13)
-                                tapped = false
-                            }
-                            permanent {
-                                deckCard(26)
-                                tapped = false
-                            }
-                        }
-                        graveyard {
-                        }
-                        life = 20
-                    }
-                    player {
-                        deck {
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Mountain")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                            card("Goblin Assailant")
-                        }
-                        library {
-                            deckCard(10)
-                            deckCard(23)
-                            deckCard(36)
-                            deckCard(49)
-                            deckCard(2)
-                            deckCard(15)
-                            deckCard(28)
-                            deckCard(41)
-                            deckCard(54)
-                            deckCard(7)
-                            deckCard(20)
-                            deckCard(33)
-                            deckCard(46)
-                            deckCard(59)
-                            deckCard(12)
-                            deckCard(25)
-                            deckCard(38)
-                            deckCard(51)
-                            deckCard(4)
-                            deckCard(17)
-                            deckCard(30)
-                            deckCard(43)
-                            deckCard(56)
-                            deckCard(9)
-                            deckCard(22)
-                            deckCard(35)
-                            deckCard(48)
-                            deckCard(1)
-                            deckCard(14)
-                            deckCard(27)
-                            deckCard(40)
-                            deckCard(53)
-                            deckCard(6)
-                            deckCard(19)
-                            deckCard(32)
-                            deckCard(45)
-                            deckCard(58)
-                            deckCard(11)
-                            deckCard(24)
-                            deckCard(37)
-                            deckCard(50)
-                            deckCard(3)
-                            deckCard(16)
-                            deckCard(29)
-                            deckCard(42)
-                            deckCard(55)
-                            deckCard(8)
-                            deckCard(21)
-                            deckCard(34)
-                            deckCard(47)
-                        }
-                        hand {
-                            deckCard(39)
-                            deckCard(52)
-                            deckCard(5)
-                            deckCard(18)
-                            deckCard(31)
-                            deckCard(44)
-                            deckCard(57)
-                        }
-                        battlefield {
-                            permanent {
-                                deckCard(0)
-                                tapped = false
-                            }
-                            permanent {
-                                deckCard(13)
-                                tapped = false
-                            }
-                            permanent {
-                                deckCard(26)
-                                tapped = false
-                            }
-                        }
-                        graveyard {
-                        }
-                        life = 20
-                    }
+                    )
                     activePlayer = 0
                     phase = BEGINNING
                     step = DRAW_STEP
@@ -704,99 +706,103 @@ class MtgEngineTest {
     }
 
     private fun testGame(): Game {
-        val cardDatabase = cardDefinitions {
+        val cardDatabase = cardDatabase {
             name = "cardDatabase"
-            cardDefinition {
-                name = "Forest"
-                superTypes = listOf("Basic")
-                types = listOf("Land")
-                subTypes = listOf("Forest")
-            }
-            cardDefinition {
-                name = "Grizzly Bears"
-                types = listOf("Creature")
-                subTypes = listOf("Bear")
-                manaCost = listOf(M1, G)
-                power = 2
-                toughness = 2
-            }
-            cardDefinition {
-                name = "Mountain"
-                superTypes = listOf("Basic")
-                types = listOf("Land")
-                subTypes = listOf("Mountain")
-            }
-            cardDefinition {
-                name = "Goblin Assailant"
-                types = listOf("Creature")
-                subTypes = listOf("Goblin", "Warrior")
-                manaCost = listOf(M1, R)
-                power = 2
-                toughness = 2
-            }
+            cardDefinitions = listOf(
+                cardDefinition {
+                    name = "Forest"
+                    superTypes = listOf("Basic")
+                    types = listOf("Land")
+                    subTypes = listOf("Forest")
+                },
+                cardDefinition {
+                    name = "Grizzly Bears"
+                    types = listOf("Creature")
+                    subTypes = listOf("Bear")
+                    manaCost = listOf(M1, G)
+                    power = 2
+                    toughness = 2
+                },
+                cardDefinition {
+                    name = "Mountain"
+                    superTypes = listOf("Basic")
+                    types = listOf("Land")
+                    subTypes = listOf("Mountain")
+                },
+                cardDefinition {
+                    name = "Goblin Assailant"
+                    types = listOf("Creature")
+                    subTypes = listOf("Goblin", "Warrior")
+                    manaCost = listOf(M1, R)
+                    power = 2
+                    toughness = 2
+                }
+            )
         }
 
         return game {
             availableCards = cardDatabase
-            gameState {
-                player {
-                    deck {
-                        for (i in 0 until 36) {
-                            card("Grizzly Bears")
-                        }
-                        for (i in 0 until 24) {
-                            card("Forest")
-                        }
-                    }
-                    library {
-                        for (i in 10 until 60) {
-                            deckCard(i * 13 % 60)
-                        }
-                    }
-                    hand {
-                        for (i in 3 until 10) {
-                            deckCard(i * 13 % 60)
-                        }
-                    }
-                    battlefield {
-                        for (i in 0 until 3) {
-                            permanent {
-                                deckCard(i * 13 % 60)
-                                tapped = false
+            state = gameState {
+                players = listOf(
+                    player {
+                        deck = buildList {
+                            for (i in 0 until 36) {
+                                add(card("Grizzly Bears"))
+                            }
+                            for (i in 0 until 24) {
+                                add(card("Forest"))
                             }
                         }
-                    }
-                    life = 20
-                }
-                player {
-                    deck {
-                        for (i in 0 until 24) {
-                            card("Mountain")
-                        }
-                        for (i in 0 until 36) {
-                            card("Goblin Assailant")
-                        }
-                    }
-                    library {
-                        for (i in 10 until 60) {
-                            deckCard(i * 13 % 60)
-                        }
-                    }
-                    hand {
-                        for (i in 3 until 10) {
-                            deckCard(i * 13 % 60)
-                        }
-                    }
-                    battlefield {
-                        for (i in 0 until 3) {
-                            permanent {
-                                deckCard(i * 13 % 60)
-                                tapped = false
+                        library = buildList {
+                            for (i in 10 until 60) {
+                                add(deckCard(i * 13 % 60))
                             }
                         }
+                        hand = buildList {
+                            for (i in 3 until 10) {
+                                add(deckCard(i * 13 % 60))
+                            }
+                        }
+                        battlefield = buildList {
+                            for (i in 0 until 3) {
+                                add(permanent {
+                                    card = deckCard(i * 13 % 60)
+                                    tapped = false
+                                })
+                            }
+                        }
+                        life = 20
+                    },
+                    player {
+                        deck = buildList {
+                            for (i in 0 until 24) {
+                                add(card("Mountain"))
+                            }
+                            for (i in 0 until 36) {
+                                add(card("Goblin Assailant"))
+                            }
+                        }
+                        library = buildList {
+                            for (i in 10 until 60) {
+                                add(deckCard(i * 13 % 60))
+                            }
+                        }
+                        hand = buildList {
+                            for (i in 3 until 10) {
+                                add(deckCard(i * 13 % 60))
+                            }
+                        }
+                        battlefield = buildList {
+                            for (i in 0 until 3) {
+                                add(permanent {
+                                    card = deckCard(i * 13 % 60)
+                                    tapped = false
+                                })
+                            }
+                        }
+                        life = 20
                     }
-                    life = 20
-                }
+                )
                 activePlayer = 0
                 phase = BEGINNING
                 step = DRAW_STEP
@@ -809,12 +815,12 @@ class MtgEngineTest {
         phase: GamePhase,
         step: GameStep?
     ): Game =
-        update(gameState = gameState.update(phase = phase, step = step, priorityPlayer = priorityPlayerFor(phase, step)))
+        update(gameState = gameState.update(phase = phase, step = step, playerWithPriority = playerWithPriorityFor(phase, step)))
 
     private fun Game.withPlayer(playerIndex: Int, playerState: PlayerState): Game =
         update(
             gameState = gameState.update(
-                player = gameState.player.mapIndexed { index, currentPlayer ->
+                players = gameState.player.mapIndexed { index, currentPlayer ->
                     if (index == playerIndex) playerState else currentPlayer
                 }
             )
@@ -842,7 +848,7 @@ class MtgEngineTest {
         assertEquals(expectedMessage, exception.message)
     }
 
-    private fun Game.priorityPlayerFor(phase: GamePhase, step: GameStep?): Int? =
+    private fun Game.playerWithPriorityFor(phase: GamePhase, step: GameStep?): Int? =
         if (isPriorityState(phase, step)) gameState.activePlayer else null
 
     private fun isPriorityState(phase: GamePhase, step: GameStep?): Boolean =

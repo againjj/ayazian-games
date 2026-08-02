@@ -8,22 +8,24 @@ import kotlin.test.assertFailsWith
 class CardDatabaseDslTest {
     @Test
     fun buildsCardDefinitionsWithAllConfiguredFields() {
-        val cards = cardDefinitions {
+        val cards = cardDatabase {
             name = "cards"
-            cardDefinition {
-                name = "Grizzly Bears"
-                types = listOf("Creature")
-                subTypes = listOf("Bear")
-                manaCost = listOf(ManaSymbol.M1, ManaSymbol.G)
-                power = 2
-                toughness = 2
-            }
-            cardDefinition {
-                name = "Forest"
-                superTypes = listOf("Basic")
-                types = listOf("Land")
-                subTypes = listOf("Forest")
-            }
+            cardDefinitions = listOf(
+                cardDefinition {
+                    name = "Grizzly Bears"
+                    types = listOf("Creature")
+                    subTypes = listOf("Bear")
+                    manaCost = listOf(ManaSymbol.M1, ManaSymbol.G)
+                    power = 2
+                    toughness = 2
+                },
+                cardDefinition {
+                    name = "Forest"
+                    superTypes = listOf("Basic")
+                    types = listOf("Land")
+                    subTypes = listOf("Forest")
+                }
+            )
         }
 
         val bears = cards.cardNamed("Grizzly Bears")
@@ -49,14 +51,16 @@ class CardDatabaseDslTest {
     @Test
     fun rejectsDuplicateCardDefinitions() {
         val exception = assertFailsWith<IllegalArgumentException> {
-            cardDefinitions {
+            cardDatabase {
                 name = "cards"
-                cardDefinition {
-                    name = "Forest"
-                }
-                cardDefinition {
-                    name = "Forest"
-                }
+                cardDefinitions = listOf(
+                    cardDefinition {
+                        name = "Forest"
+                    },
+                    cardDefinition {
+                        name = "Forest"
+                    }
+                )
             }
         }
 
@@ -64,36 +68,81 @@ class CardDatabaseDslTest {
     }
 
     @Test
-    fun rejectsCardDatabaseNamesAssignedMoreThanOnce() {
-        val exception = assertFailsWith<IllegalArgumentException> {
-            cardDefinitions {
+    fun rejectsCardDatabaseFieldsAssignedMoreThanOnce() {
+        val duplicateName = assertFailsWith<IllegalArgumentException> {
+            cardDatabase {
                 name = "cards"
                 name = "otherCards"
             }
         }
+        assertEquals("Property name can only be assigned once.", duplicateName.message)
 
-        assertEquals("Property name can only be assigned once.", exception.message)
+        val cardDefinitions = assertFailsWith<IllegalArgumentException> {
+            cardDatabase {
+                name = "cards"
+                this.cardDefinitions = emptyList()
+                this.cardDefinitions = emptyList()
+            }
+        }
+        assertEquals("Property cardDefinitions can only be assigned once.", cardDefinitions.message)
     }
 
     @Test
     fun requiresCardDatabaseName() {
         val exception = assertFailsWith<IllegalArgumentException> {
-            cardDefinitions {
+            cardDatabase {
+                cardDefinitions = emptyList()
             }
         }
 
-        assertEquals("Card definitions require a name.", exception.message)
+        assertEquals("Card database requires a name.", exception.message)
+    }
+
+    @Test
+    fun rejectsEmptyNames() {
+        val emptyCardDatabaseName = assertFailsWith<IllegalArgumentException> {
+            cardDatabase {
+                name = ""
+                cardDefinitions = emptyList()
+            }
+        }
+        assertEquals("Card database name cannot be empty.", emptyCardDatabaseName.message)
+
+        val emptyCardDefinitionName = assertFailsWith<IllegalArgumentException> {
+            cardDatabase {
+                name = "cards"
+                cardDefinitions = listOf(
+                    cardDefinition {
+                        name = ""
+                    }
+                )
+            }
+        }
+        assertEquals("Card definition name cannot be empty.", emptyCardDefinitionName.message)
+    }
+
+    @Test
+    fun requiresCardDefinitions() {
+        val exception = assertFailsWith<IllegalArgumentException> {
+            cardDatabase {
+                name = "cards"
+            }
+        }
+
+        assertEquals("Card database requires cardDefinitions.", exception.message)
     }
 
     @Test
     fun requiresPowerAndToughnessToBeSpecifiedTogether() {
         val exception = assertFailsWith<IllegalArgumentException> {
-            cardDefinitions {
+            cardDatabase {
                 name = "cards"
-                cardDefinition {
-                    name = "Grizzly Bears"
-                    power = 2
-                }
+                cardDefinitions = listOf(
+                    cardDefinition {
+                        name = "Grizzly Bears"
+                        power = 2
+                    }
+                )
             }
         }
 
@@ -143,9 +192,9 @@ class CardDatabaseDslTest {
         init: @MtgDsl CardDefinitionBuilder.() -> Unit
     ) {
         val exception = assertFailsWith<IllegalArgumentException> {
-            cardDefinitions {
+            cardDatabase {
                 name = "cards"
-                cardDefinition(init)
+                cardDefinitions = listOf(cardDefinition(init))
             }
         }
         assertEquals("Property $field can only be assigned once.", exception.message)
