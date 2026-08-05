@@ -55,7 +55,7 @@ class LunarBaseCardScriptTest {
         val terranOutpost = deck.stationFront
         assertEquals("Terran Outpost", terranOutpost.name)
         val chooseOne = assertIs<LunarBaseChooseOneAction>(terranOutpost.mainAction.single())
-        assertEquals(2, chooseOne.actions.size)
+        assertEquals(3, chooseOne.actions.size)
     }
 
     @Test

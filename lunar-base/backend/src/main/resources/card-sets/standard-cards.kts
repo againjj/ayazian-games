@@ -507,7 +507,8 @@ deck {
         mainAction {
             chooseOne {
                 draft { 1 }
-                doAll { build { 2 }; draw { 1 } }
+                build { 1 }
+                doAll { resell { 2 }; draw { 1 } }
             }
         }
     }

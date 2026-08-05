@@ -214,7 +214,7 @@ class LunarBaseGameHandlerTest {
         val station = handler.publicState(game).at("/players/0/board/0/card")
 
         assertEquals(
-            "Choose one:\nDraft 1 card\nBuild 2 modules; Draw 1 card",
+            "Choose one:\nDraft 1 card\nBuild 1 module\nResell 2 cards; Draw 1 card",
             station.get("mainActionText").asText()
         )
         assertEquals(
@@ -264,6 +264,17 @@ class LunarBaseGameHandlerTest {
         var game = handler.createGame("LUNAR01", createRequest(), "creator")
         game = handler.applyCommand(game, command("claimSeat", 1).put("seatIndex", 0).put("playerUserId", "user-1").put("displayName", "Ada"), "user-1")
         game = handler.applyCommand(game, command("claimSeat", 2).put("seatIndex", 1).put("playerUserId", "user-2").put("displayName", "Ben"), "user-1")
+        val publicState = game.readPersistedPublicState()
+        game = game.copy(
+            publicState = persistedPublicState(
+                publicState.copy(
+                    supply = listOf(
+                        LunarBaseCard(id = "resell-1", type = "module", name = "Asteroid Grinder"),
+                        LunarBaseCard(id = "resell-2", type = "module", name = "Rover")
+                    )
+                )
+            )
+        )
 
         val stationId = game.readPublicState().players[0].board[0].card.id
         val choosing = handler.applyCommand(game, command("chooseMainAction", 3).put("cardId", stationId), "user-1")
@@ -272,31 +283,36 @@ class LunarBaseGameHandlerTest {
         assertEquals("chooseOne", chooseState.interaction?.kind)
         assertEquals(0, chooseState.interaction?.actorIndex)
         assertEquals("Terran Outpost", chooseState.sourceCardName)
-        assertEquals(listOf("Draft 1 card", "Build 2 modules; Draw 1 card"), chooseState.interaction?.buttons?.map { it.label })
+        assertEquals(listOf("Draft 1 card", "Build 1 module", "Resell 2 cards; Draw 1 card"), chooseState.interaction?.buttons?.map { it.label })
         assertEquals(false, choosing.publicState.at("/actionState/interaction").has("buttons"))
         assertEquals(false, choosing.publicState.at("/actionState/interaction").has("interactionPrompt"))
         assertEquals(true, choosing.publicState.at("/actionState/interaction/actionText").isMissingNode)
-        assertEquals("Choose one:\nDraft 1 card\nBuild 2 modules; Draw 1 card", choosing.readClientPublicState().actionState.interaction?.actionText)
+        assertEquals("Choose one:\nDraft 1 card\nBuild 1 module\nResell 2 cards; Draw 1 card", choosing.readClientPublicState().actionState.interaction?.actionText)
 
-        val drawing = handler.applyCommand(
+        val reselling = handler.applyCommand(
             choosing,
-            command("chooseActionOption", choosing.readPublicState().version).put("optionIndex", 1),
+            command("chooseActionOption", choosing.readPublicState().version).put("optionIndex", 2),
             "user-1"
         )
 
-        assertEquals("build", drawing.readPublicState().actionState.interaction?.kind)
+        assertEquals("resell", reselling.readPublicState().actionState.interaction?.kind)
 
-        val skippedBuild = handler.applyCommand(
-            drawing,
-            command("finishInteraction", drawing.readPublicState().version),
+        val firstResell = handler.applyCommand(
+            reselling,
+            command("resellSupply", reselling.readPublicState().version).put("slotIndex", 0),
+            "user-1"
+        )
+        val secondResell = handler.applyCommand(
+            firstResell,
+            command("resellSupply", firstResell.readPublicState().version).put("slotIndex", 1),
             "user-1"
         )
 
-        assertEquals("draw", skippedBuild.readPublicState().actionState.interaction?.kind)
+        assertEquals("draw", secondResell.readPublicState().actionState.interaction?.kind)
 
         val drawn = handler.applyCommand(
-            skippedBuild,
-            command("drawStock", skippedBuild.readPublicState().version),
+            secondResell,
+            command("drawStock", secondResell.readPublicState().version),
             "user-1"
         )
 
@@ -351,7 +367,7 @@ class LunarBaseGameHandlerTest {
         )
 
         assertEquals("chooseOne", unchanged.readPublicState().actionState.interaction?.kind)
-        assertEquals(2, unchanged.readPublicState().actionState.interaction?.buttons?.size)
+        assertEquals(3, unchanged.readPublicState().actionState.interaction?.buttons?.size)
     }
 
     @Test
