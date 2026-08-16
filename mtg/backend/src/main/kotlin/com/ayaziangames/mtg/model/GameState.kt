@@ -37,6 +37,7 @@ class GameState(
 }
 
 class PlayerState(
+    override val id: GameObjectId = GameObjectIds.next(),
     val deck: List<Card>,
     val library: Library,
     val battlefield: Battlefield,
@@ -46,8 +47,9 @@ class PlayerState(
     val graveyard: Graveyard = Graveyard(emptyList()),
     val landsPlayedThisTurn: Int = 0,
     val winLossState: WinLossState? = null
-) {
+) : GameObject {
     fun update(
+        id: GameObjectId = this.id,
         deck: List<Card> = this.deck,
         library: Library = this.library,
         battlefield: Battlefield = this.battlefield,
@@ -59,6 +61,7 @@ class PlayerState(
         winLossState: WinLossState? = this.winLossState
     ): PlayerState =
         if (
+            id == this.id &&
             deck === this.deck &&
             library === this.library &&
             battlefield === this.battlefield &&
@@ -72,6 +75,7 @@ class PlayerState(
             this
         } else {
             PlayerState(
+                id = id,
                 deck = deck,
                 library = library,
                 battlefield = battlefield,
@@ -83,6 +87,11 @@ class PlayerState(
                 winLossState = winLossState
             )
         }
+
+    override fun equals(other: Any?): Boolean =
+        other is PlayerState && id == other.id
+
+    override fun hashCode(): Int = id.hashCode()
 }
 
 sealed interface Zone {
@@ -116,16 +125,32 @@ class Hand(
 }
 
 class Stack(
-    override val cards: List<Card>
-) : Zone {
+    val spells: List<Spell>
+) {
+    val cards: List<Card>
+        get() = spells.map { it.card }
+
     fun update(
-        cards: List<Card> = this.cards
+        spells: List<Spell> = this.spells
     ): Stack =
-        if (cards === this.cards) {
+        if (spells === this.spells) {
             this
         } else {
-            Stack(cards)
+            Stack(spells)
         }
+}
+
+class Spell(
+    val card: Card,
+    override val id: GameObjectId = GameObjectIds.next()
+) : GameObject {
+    fun update(card: Card = this.card, id: GameObjectId = this.id): Spell =
+        if (card === this.card && id == this.id) this else Spell(card, id)
+
+    override fun equals(other: Any?): Boolean =
+        other is Spell && id == other.id
+
+    override fun hashCode(): Int = id.hashCode()
 }
 
 class Graveyard(
@@ -158,8 +183,9 @@ class Battlefield(
 
 class Permanent(
     val card: Card,
-    val tapped: Boolean
-) {
+    val tapped: Boolean,
+    override val id: GameObjectId = GameObjectIds.next()
+) : GameObject {
     val definition: CardDefinition
         get() = card.definition
     val name: String
@@ -179,20 +205,33 @@ class Permanent(
 
     fun update(
         card: Card = this.card,
-        tapped: Boolean = this.tapped
+        tapped: Boolean = this.tapped,
+        id: GameObjectId = this.id
     ): Permanent =
         if (
             card === this.card &&
-            tapped == this.tapped
+            tapped == this.tapped &&
+            id == this.id
         ) {
             this
         } else {
             Permanent(
                 card = card,
-                tapped = tapped
+                tapped = tapped,
+                id = id
             )
         }
+
+    override fun equals(other: Any?): Boolean =
+        other is Permanent && id == other.id
+
+    override fun hashCode(): Int = id.hashCode()
 }
+
+internal fun GameState.allGameObjects(): List<GameObject> =
+    players.flatMap { player ->
+        listOf(player) + player.deck + player.stack.spells + player.battlefield.permanents
+    }
 
 enum class GamePhase {
     BEGINNING,

@@ -159,7 +159,10 @@ class GameStateDslTest {
             }
         }
 
-        assertEquals(listOf(builtGame.gameState.player.single().deck.single()), builtGame.gameState.player.single().stack.cards)
+        assertEquals(
+            listOf(builtGame.gameState.player.single().deck.single()),
+            builtGame.gameState.player.single().stack.cards
+        )
     }
 
     @Test
@@ -504,7 +507,10 @@ class GameStateDslTest {
                 }
             }
         }
-        assertEquals("Player with priority is only valid when priority actions are valid.", playerWithPriorityOutsidePriorityState.message)
+        assertEquals(
+            "Player with priority is only valid when priority actions are valid.",
+            playerWithPriorityOutsidePriorityState.message
+        )
 
         buildMinimalGame(BEGINNING, UPKEEP)
     }

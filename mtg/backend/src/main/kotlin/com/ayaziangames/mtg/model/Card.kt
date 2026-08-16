@@ -56,8 +56,9 @@ enum class ManaSymbol {
 }
 
 class Card(
-    val definition: CardDefinition
-) {
+    val definition: CardDefinition,
+    override val id: GameObjectId = GameObjectIds.next()
+) : GameObject {
     val name: String
         get() = definition.name
     val superTypes: List<SuperType>
@@ -74,11 +75,17 @@ class Card(
         get() = definition.toughness
 
     fun update(
-        definition: CardDefinition = this.definition
+        definition: CardDefinition = this.definition,
+        id: GameObjectId = this.id
     ): Card =
-        if (definition === this.definition) {
+        if (definition === this.definition && id == this.id) {
             this
         } else {
-            Card(definition)
+            Card(definition, id)
         }
+
+    override fun equals(other: Any?): Boolean =
+        other is Card && id == other.id
+
+    override fun hashCode(): Int = id.hashCode()
 }

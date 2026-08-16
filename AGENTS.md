@@ -33,6 +33,7 @@ This file contains repository-wide instructions for AI-assisted work in this pro
 - When choosing between a narrow tweak and a change that makes the code simpler, more understandable, and less bug prone, choose the simpler and more maintainable change.
 - Keep the codebase easy to extend for future rule and service-boundary changes.
 - When in doubt, optimize for clarity and testability over cleverness.
+- Treat roughly 120 characters as a code readability guideline, not a hard limit. Break long calls, conditions, and collection declarations across semantic boundaries when doing so improves clarity; do not over-wrap otherwise readable code merely to meet the target.
 
 ## Planning And Todo Rules
 
@@ -76,6 +77,7 @@ This file contains repository-wide instructions for AI-assisted work in this pro
 - Frontend async failures must preserve the difference between authentication/session expiry and server/network failure. A `401` from an API request should invalidate the client auth state and redirect the user to login with the current page as `next`; a network/server-unavailable failure should show a server-down notice; expected domain failures such as `404`, `403`, validation errors, and version conflicts should show their specific user-facing message. Do not silently turn failed loads into empty lists or no-op stream errors.
 - When fixing a bug, start by writing or updating a test that reproduces the failure before fixing the implementation.
 - When logic is extracted or refactored, keep tests focused on behavior rather than implementation details.
+- Production code must have condition coverage: add tests for every possible result of each condition, including validation guards and no-op identity-preservation paths.
 - Run `./gradlew test` before finishing code changes whenever practical.
 - Do not claim behavior is unchanged unless the relevant tests pass or you clearly say verification was not completed.
 

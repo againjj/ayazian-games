@@ -12,6 +12,7 @@ import com.ayaziangames.mtg.model.DRAW_STEP
 import com.ayaziangames.mtg.model.END_OF_COMBAT
 import com.ayaziangames.mtg.model.END_STEP
 import com.ayaziangames.mtg.model.GamePhase
+import com.ayaziangames.mtg.model.GameObjectId
 import com.ayaziangames.mtg.model.GamePhase.BEGINNING
 import com.ayaziangames.mtg.model.GamePhase.COMBAT
 import com.ayaziangames.mtg.model.GamePhase.ENDING
@@ -25,6 +26,7 @@ import com.ayaziangames.mtg.model.Library
 import com.ayaziangames.mtg.model.Permanent
 import com.ayaziangames.mtg.model.PlayerState
 import com.ayaziangames.mtg.model.Stack
+import com.ayaziangames.mtg.model.Spell
 import com.ayaziangames.mtg.model.UNTAP_STEP
 import com.ayaziangames.mtg.model.UPKEEP
 import com.ayaziangames.mtg.model.WinLossState
@@ -62,7 +64,7 @@ class GameStateBuilder internal constructor(
     internal fun build(): GameState {
         val builtPhase = requireNotNull(phase) { "Game state requires phase." }
         validatePhaseStep(builtPhase, step)
-        val builtPlayers = players
+        val builtPlayers = players.withDeterministicGameObjectIds()
         val builtActivePlayer = requireNotNull(activePlayer) { "Game state requires activePlayer." }
         require(builtActivePlayer in builtPlayers.indices) {
             "Active player $builtActivePlayer must be in range 0..${builtPlayers.lastIndex}."
@@ -75,6 +77,32 @@ class GameStateBuilder internal constructor(
             phase = builtPhase,
             step = step,
             playerWithPriority = builtPlayerWithPriority
+        )
+    }
+}
+
+private fun List<PlayerState>.withDeterministicGameObjectIds(): List<PlayerState> {
+    var nextId = 1L
+    fun newId(): GameObjectId = GameObjectId(nextId++)
+
+    return map { player ->
+        val playerId = newId()
+        val cards = IdentityHashMap<Card, Card>()
+        val deck = player.deck.map { card -> Card(card.definition, newId()).also { cards[card] = it } }
+        fun mapped(card: Card): Card = requireNotNull(cards[card]) { "Deck card is missing from the player's deck." }
+        PlayerState(
+            id = playerId,
+            deck = deck,
+            library = Library(player.library.cards.map(::mapped)),
+            hand = Hand(player.hand.cards.map(::mapped)),
+            stack = Stack(player.stack.spells.map { spell -> Spell(mapped(spell.card), newId()) }),
+            battlefield = Battlefield(player.battlefield.permanents.map { permanent ->
+                Permanent(mapped(permanent.card), permanent.tapped, newId())
+            }),
+            graveyard = Graveyard(player.graveyard.cards.map(::mapped)),
+            life = player.life,
+            landsPlayedThisTurn = player.landsPlayedThisTurn,
+            winLossState = player.winLossState
         )
     }
 }
@@ -133,7 +161,7 @@ class PlayerStateBuilder internal constructor(
     internal fun build(): PlayerState {
         val builtDeck = deck()
         val builtLibrary = Library(assignedLibrary.value)
-        val builtStack = Stack(assignedStack.value)
+        val builtStackCards = assignedStack.value
         val builtBattlefield = Battlefield(assignedBattlefield.value)
         val builtHand = Hand(assignedHand.value)
         val builtGraveyard = Graveyard(assignedGraveyard.value)
@@ -141,13 +169,20 @@ class PlayerStateBuilder internal constructor(
         val builtLandsPlayedThisTurn = landsPlayedThisTurn
         require(builtLife >= 0) { "Player life must be >= 0." }
         require(builtLandsPlayedThisTurn >= 0) { "Lands played this turn must be >= 0." }
-        validateZonesUseDeckCardsExactlyOnce(builtDeck, builtLibrary, builtHand, builtStack, builtBattlefield, builtGraveyard)
+        validateZonesUseDeckCardsExactlyOnce(
+            builtDeck,
+            builtLibrary,
+            builtHand,
+            Stack(builtStackCards.map(::Spell)),
+            builtBattlefield,
+            builtGraveyard
+        )
         return PlayerState(
             deck = builtDeck.toList(),
             library = Library(builtLibrary.cards.toList()),
             battlefield = Battlefield(builtBattlefield.permanents.toList()),
             hand = Hand(builtHand.cards.toList()),
-            stack = Stack(builtStack.cards.toList()),
+            stack = Stack(builtStackCards.map(::Spell)),
             graveyard = Graveyard(builtGraveyard.cards.toList()),
             life = builtLife,
             landsPlayedThisTurn = builtLandsPlayedThisTurn,

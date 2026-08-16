@@ -11,7 +11,7 @@ class GameDslTest {
     @Test
     fun buildsGamesWithAvailableCardsStateAndLog() {
         val cards = forestCardDatabase()
-        val loggedAction = actionByPlayer { player = 0; this.action = draw(1) }
+        val loggedAction = actionByPlayer { player = 0; this.action = passPriority() }
 
         val builtGame = game {
             availableCards = cards
@@ -44,7 +44,7 @@ class GameDslTest {
         assertEquals("Property availableCards can only be assigned once.", duplicateAvailableCards.message)
 
         val log = assertFailsWith<IllegalArgumentException> {
-            val loggedAction = actionByPlayer { player = 0; this.action = draw(1) }
+            val loggedAction = actionByPlayer { player = 0; this.action = passPriority() }
             game {
                 availableCards = cards
                 this.log = listOf(loggedAction)

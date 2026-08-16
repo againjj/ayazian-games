@@ -1,35 +1,25 @@
 package com.ayaziangames.mtg.dsl
 
-import com.ayaziangames.mtg.model.ActionCommand
 import com.ayaziangames.mtg.model.CastCommand
 import com.ayaziangames.mtg.model.DiscardCardsCommand
-import com.ayaziangames.mtg.model.DrawCommand
 import com.ayaziangames.mtg.model.HandCardReference
 import com.ayaziangames.mtg.model.PassPriorityCommand
 import com.ayaziangames.mtg.model.PlayerAction
+import com.ayaziangames.mtg.model.PlayerCommand
 import com.ayaziangames.mtg.model.PlayCommand
 import com.ayaziangames.mtg.model.TapCommand
-import com.ayaziangames.mtg.model.UntapCommand
 
 @MtgDsl
 class PlayerActionBuilder internal constructor() {
     private val assignedPlayer = SingleAssignment<Int?>("player", null)
-    private val assignedAction = SingleAssignment<ActionCommand?>("action", null)
+    private val assignedAction = SingleAssignment<PlayerCommand?>("action", null)
 
     var player: Int?
         get() = assignedPlayer.value
         set(value) = assignedPlayer.set(value)
-    var action: ActionCommand?
+    var action: PlayerCommand?
         get() = assignedAction.value
         set(value) = assignedAction.set(value)
-
-    fun draw(count: Int): DrawCommand {
-        require(count > 0) { "Draw count must be positive." }
-        return DrawCommand(count)
-    }
-
-    fun untap(permanentIndexes: List<Int>): UntapCommand =
-        UntapCommand(permanentIndexes.toList())
 
     fun tap(vararg permanentIndexes: Int): TapCommand =
         TapCommand(permanentIndexes.toList())

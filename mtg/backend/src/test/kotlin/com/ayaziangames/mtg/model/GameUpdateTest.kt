@@ -16,7 +16,7 @@ class GameUpdateTest {
     @Test
     fun updateReturnsNewGameWhenFieldsChange() {
         val game = gameModel()
-        val action = PlayerAction(0, DrawCommand(1))
+        val action = PlayerAction(0, PassPriorityCommand)
         val log = listOf(action)
 
         val updated = game.update(log = log)

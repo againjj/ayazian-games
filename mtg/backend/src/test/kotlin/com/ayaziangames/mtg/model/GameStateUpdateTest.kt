@@ -44,7 +44,7 @@ class GameStateUpdateTest {
     fun updateReturnsNewStackWhenCardsChange() {
         val fixtures = gameStateFixtures()
 
-        val updated = fixtures.stack.update(cards = listOf(fixtures.card))
+        val updated = fixtures.stack.update(spells = listOf(Spell(fixtures.card)))
 
         assertNotSame(fixtures.stack, updated)
         assertEquals(listOf(fixtures.card), updated.cards)
@@ -88,7 +88,7 @@ class GameStateUpdateTest {
         val fixtures = gameStateFixtures()
         val updatedLibrary = fixtures.library.update(cards = emptyList())
         val updatedHand = fixtures.hand.update(cards = listOf(fixtures.card))
-        val updatedStack = fixtures.stack.update(cards = listOf(fixtures.card))
+        val updatedStack = fixtures.stack.update(spells = listOf(Spell(fixtures.card)))
         val updatedGraveyard = fixtures.graveyard.update(cards = listOf(fixtures.card))
 
         val updated = fixtures.playerState.update(

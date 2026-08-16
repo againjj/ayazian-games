@@ -3,13 +3,13 @@ package com.ayaziangames.mtg.dsl
 import com.ayaziangames.mtg.model.CardDatabase
 import com.ayaziangames.mtg.model.Game
 import com.ayaziangames.mtg.model.GameState
-import com.ayaziangames.mtg.model.PlayerAction
+import com.ayaziangames.mtg.model.LoggedGameEntry
 
 @MtgDsl
 class GameBuilder internal constructor() {
     private val assignedAvailableCards = SingleAssignment<CardDatabase?>("availableCards", null)
     private val assignedState = SingleAssignment<GameState?>("state", null)
-    private val assignedLog = SingleAssignment("log", emptyList<PlayerAction>())
+    private val assignedLog = SingleAssignment("log", emptyList<LoggedGameEntry>())
 
     var availableCards: CardDatabase?
         get() = assignedAvailableCards.value
@@ -17,7 +17,7 @@ class GameBuilder internal constructor() {
     var state: GameState?
         get() = assignedState.value
         set(value) = assignedState.set(value)
-    var log: List<PlayerAction>
+    var log: List<LoggedGameEntry>
         get() = assignedLog.value
         set(value) = assignedLog.set(value)
 
