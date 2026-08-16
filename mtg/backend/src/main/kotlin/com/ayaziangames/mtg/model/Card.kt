@@ -73,9 +73,6 @@ class Card(
     val toughness: Int?
         get() = definition.toughness
 
-    fun serialize(): String =
-        "card(${definition.name.serializeString()})"
-
     fun update(
         definition: CardDefinition = this.definition
     ): Card =

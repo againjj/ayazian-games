@@ -4,9 +4,6 @@ data class PlayerAction(
     val playerIndex: Int,
     val command: ActionCommand
 ) {
-    fun serialize(): String =
-        "actionByPlayer { player = $playerIndex; action = ${command.serialize()} }"
-
     fun update(
         playerIndex: Int = this.playerIndex,
         command: ActionCommand = this.command
@@ -24,19 +21,11 @@ data class PlayerAction(
         }
 }
 
-sealed interface ActionCommand {
-    fun serialize(): String
-}
+sealed interface ActionCommand
 
-data class HandCardReference(val index: Int) {
-    fun serialize(): String =
-        "handCard($index)"
-}
+data class HandCardReference(val index: Int)
 
 data class DrawCommand(val count: Int) : ActionCommand {
-    override fun serialize(): String =
-        "draw($count)"
-
     fun update(
         count: Int = this.count
     ): DrawCommand =
@@ -48,9 +37,6 @@ data class DrawCommand(val count: Int) : ActionCommand {
 }
 
 data class UntapCommand(val permanentIndexes: List<Int>) : ActionCommand {
-    override fun serialize(): String =
-        "untap(${permanentIndexes.joinToString(prefix = "listOf(", postfix = ")")})"
-
     fun update(
         permanentIndexes: List<Int> = this.permanentIndexes
     ): UntapCommand =
@@ -62,9 +48,6 @@ data class UntapCommand(val permanentIndexes: List<Int>) : ActionCommand {
 }
 
 data class TapCommand(val permanentIndexes: List<Int>) : ActionCommand {
-    override fun serialize(): String =
-        "tap(${permanentIndexes.joinToString()})"
-
     fun update(
         permanentIndexes: List<Int> = this.permanentIndexes
     ): TapCommand =
@@ -72,18 +55,12 @@ data class TapCommand(val permanentIndexes: List<Int>) : ActionCommand {
             this
         } else {
             TapCommand(permanentIndexes)
-        }
+    }
 }
 
-data object PassPriorityCommand : ActionCommand {
-    override fun serialize(): String =
-        "passPriority()"
-}
+data object PassPriorityCommand : ActionCommand
 
 data class PlayCommand(val handCard: HandCardReference) : ActionCommand {
-    override fun serialize(): String =
-        "play(${handCard.serialize()})"
-
     fun update(
         handCard: HandCardReference = this.handCard
     ): PlayCommand =
@@ -95,9 +72,6 @@ data class PlayCommand(val handCard: HandCardReference) : ActionCommand {
 }
 
 data class CastCommand(val handCard: HandCardReference) : ActionCommand {
-    override fun serialize(): String =
-        "cast(${handCard.serialize()})"
-
     fun update(
         handCard: HandCardReference = this.handCard
     ): CastCommand =
@@ -109,9 +83,6 @@ data class CastCommand(val handCard: HandCardReference) : ActionCommand {
 }
 
 data class DiscardCardsCommand(val cardIndexes: List<Int>) : ActionCommand {
-    override fun serialize(): String =
-        "discardCards(${cardIndexes.joinToString(prefix = "listOf(", postfix = ")")})"
-
     fun update(
         cardIndexes: List<Int> = this.cardIndexes
     ): DiscardCardsCommand =

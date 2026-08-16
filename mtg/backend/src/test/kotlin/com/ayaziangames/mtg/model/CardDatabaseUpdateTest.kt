@@ -8,54 +8,6 @@ import kotlin.test.assertSame
 
 class CardDatabaseUpdateTest {
     @Test
-    fun serializesCardDefinitionTypesAsDslValues() {
-        val definition = CardDefinition(
-            name = "Forest",
-            superTypes = listOf(Basic),
-            types = listOf(Land),
-            subTypes = listOf(Forest)
-        )
-
-        assertEquals(
-            """
-            cardDefinition {
-                name = "Forest"
-                superTypes = listOf(Basic)
-                types = listOf(Land)
-                subTypes = listOf(Forest)
-            }
-            """.trimIndent(),
-            definition.serialize()
-        )
-    }
-
-    @Test
-    fun serializesEmptyManaCostAsExplicitDslValue() {
-        val definition = CardDefinition(
-            name = "Free Bear",
-            types = listOf(Creature),
-            subTypes = listOf(Bear),
-            manaCost = emptyList(),
-            power = 2,
-            toughness = 2
-        )
-
-        assertEquals(
-            """
-            cardDefinition {
-                name = "Free Bear"
-                types = listOf(Creature)
-                subTypes = listOf(Bear)
-                manaCost = listOf()
-                power = 2
-                toughness = 2
-            }
-            """.trimIndent(),
-            definition.serialize()
-        )
-    }
-
-    @Test
     fun cardTypesExposeTheirSubTypeInterface() {
         assertEquals(ArtifactSubType::class, Artifact.subTypeType)
         assertEquals(CreatureSubType::class, Creature.subTypeType)

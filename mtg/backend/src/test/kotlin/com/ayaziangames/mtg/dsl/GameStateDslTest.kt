@@ -139,31 +139,6 @@ class GameStateDslTest {
         }
 
         assertEquals(1, builtGame.gameState.player.single().landsPlayedThisTurn)
-        assertEquals(
-            """
-            gameState {
-                players = listOf(
-                    player {
-                        deck = listOf(
-                            card("Forest")
-                        )
-                        library = listOf(
-                            deckCard(0)
-                        )
-                        hand = emptyList()
-                        battlefield = emptyList()
-                        graveyard = emptyList()
-                        life = 20
-                        landsPlayedThisTurn = 1
-                    }
-                )
-                activePlayer = 0
-                phase = BEGINNING
-                step = DRAW_STEP
-            }
-            """.trimIndent(),
-            builtGame.gameState.serialize()
-        )
     }
 
     @Test
@@ -185,31 +160,6 @@ class GameStateDslTest {
         }
 
         assertEquals(listOf(builtGame.gameState.player.single().deck.single()), builtGame.gameState.player.single().stack.cards)
-        assertEquals(
-            """
-            gameState {
-                players = listOf(
-                    player {
-                        deck = listOf(
-                            card("Forest")
-                        )
-                        library = emptyList()
-                        hand = emptyList()
-                        stack = listOf(
-                            deckCard(0)
-                        )
-                        battlefield = emptyList()
-                        graveyard = emptyList()
-                        life = 20
-                    }
-                )
-                activePlayer = 0
-                phase = BEGINNING
-                step = DRAW_STEP
-            }
-            """.trimIndent(),
-            builtGame.gameState.serialize()
-        )
     }
 
     @Test

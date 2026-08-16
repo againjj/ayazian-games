@@ -28,7 +28,6 @@ class ActionDslTest {
             PlayerAction(playerIndex = 0, command = TapCommand(listOf(0, 2))),
             actionByPlayer { player = 0; action = tap(0, 2) }
         )
-        assertEquals("actionByPlayer { player = 0; action = tap(0, 2) }", actionByPlayer { player = 0; action = tap(0, 2) }.serialize())
         assertEquals(
             PlayerAction(playerIndex = 1, command = PassPriorityCommand),
             actionByPlayer { player = 1; action = passPriority() }
@@ -37,12 +36,10 @@ class ActionDslTest {
             PlayerAction(playerIndex = 0, command = PlayCommand(HandCardReference(2))),
             actionByPlayer { player = 0; action = play(handCard(2)) }
         )
-        assertEquals("actionByPlayer { player = 0; action = play(handCard(2)) }", actionByPlayer { player = 0; action = play(handCard(2)) }.serialize())
         assertEquals(
             PlayerAction(playerIndex = 0, command = CastCommand(HandCardReference(2))),
             actionByPlayer { player = 0; action = cast(handCard(2)) }
         )
-        assertEquals("actionByPlayer { player = 0; action = cast(handCard(2)) }", actionByPlayer { player = 0; action = cast(handCard(2)) }.serialize())
         assertEquals(
             PlayerAction(playerIndex = 0, command = DiscardCardsCommand(listOf(1, 3))),
             actionByPlayer { player = 0; action = discardCards(listOf(1, 3)) }
