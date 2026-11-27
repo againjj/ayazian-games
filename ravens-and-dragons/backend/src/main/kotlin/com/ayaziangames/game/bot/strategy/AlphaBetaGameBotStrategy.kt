@@ -89,7 +89,7 @@ class AlphaBetaGameBotStrategy(
 
         BotStrategySupport.findImmediateWinningMove(snapshot, legalMoves)?.let { return it }
 
-        if (OriginalStyleMutableSearchState.supports(snapshot) &&
+        if (SherwoodMutableSearchState.supports(snapshot) &&
             snapshot.phase == Phase.move &&
             snapshot.pendingMove == null
         ) {
@@ -138,7 +138,7 @@ class AlphaBetaGameBotStrategy(
     }
 
     private fun chooseMoveWithMutableState(snapshot: GameSnapshot, legalMoves: List<LegalMove>): LegalMove {
-        val state = OriginalStyleMutableSearchState.fromSnapshot(snapshot)
+        val state = SherwoodMutableSearchState.fromSnapshot(snapshot)
         val caches = MutableSearchCaches()
         caches.legalMovesByPosition[state.positionCacheKey()] = legalMoves
 
@@ -308,7 +308,7 @@ class AlphaBetaGameBotStrategy(
     }
 
     private fun minimax(
-        state: OriginalStyleMutableSearchState,
+        state: SherwoodMutableSearchState,
         depthRemaining: Int,
         maximizingSide: Side,
         alpha: Int,
@@ -474,7 +474,7 @@ class AlphaBetaGameBotStrategy(
     }
 
     private fun orderMoves(
-        state: OriginalStyleMutableSearchState,
+        state: SherwoodMutableSearchState,
         caches: MutableSearchCaches,
         preferredMove: LegalMove?
     ): List<OrderedMove> {
@@ -564,7 +564,7 @@ class AlphaBetaGameBotStrategy(
     }
 
     private fun evaluateForSide(
-        state: OriginalStyleMutableSearchState,
+        state: SherwoodMutableSearchState,
         maximizingSide: Side,
         caches: MutableSearchCaches
     ): Int {
@@ -578,8 +578,8 @@ class AlphaBetaGameBotStrategy(
 
     private fun legalMoves(snapshot: GameSnapshot, searchState: SearchState): List<LegalMove> =
         searchState.legalMovesBySnapshot.getOrPut(snapshot) {
-            if (OriginalStyleBotSearch.supports(snapshot)) {
-                OriginalStyleBotSearch.getLegalMoves(snapshot)
+            if (SherwoodBotSearch.supports(snapshot)) {
+                SherwoodBotSearch.getLegalMoves(snapshot)
             } else {
                 GameRules.getLegalMoves(snapshot)
             }
@@ -587,27 +587,27 @@ class AlphaBetaGameBotStrategy(
 
     private fun countLegalMoves(snapshot: GameSnapshot, searchState: SearchState): Int =
         searchState.legalMoveCountsBySnapshot.getOrPut(snapshot) {
-            if (OriginalStyleBotSearch.supports(snapshot)) {
-                OriginalStyleBotSearch.countLegalMoves(snapshot)
+            if (SherwoodBotSearch.supports(snapshot)) {
+                SherwoodBotSearch.countLegalMoves(snapshot)
             } else {
                 GameRules.countLegalMoves(snapshot)
             }
         }
 
     private fun applyMove(snapshot: GameSnapshot, move: LegalMove): GameSnapshot =
-        if (OriginalStyleBotSearch.supports(snapshot)) {
-            OriginalStyleBotSearch.applyMove(snapshot, move)
+        if (SherwoodBotSearch.supports(snapshot)) {
+            SherwoodBotSearch.applyMove(snapshot, move)
         } else {
             BotStrategySupport.applyMove(snapshot, move)
         }
 
     private fun legalMoves(
-        state: OriginalStyleMutableSearchState,
+        state: SherwoodMutableSearchState,
         caches: MutableSearchCaches
     ): List<LegalMove> = caches.legalMovesByPosition.getOrPut(state.positionCacheKey()) { state.legalMoves() }
 
     private fun countLegalMoves(
-        state: OriginalStyleMutableSearchState,
+        state: SherwoodMutableSearchState,
         side: Side,
         caches: MutableSearchCaches
     ): Int {

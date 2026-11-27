@@ -55,13 +55,13 @@ class GameBotsTest {
             activeSide = Side.dragons,
             pendingMove = null,
             turns = emptyList(),
-            ruleConfigurationId = "original-game",
+            ruleConfigurationId = "sherwood-rules",
             positionKeys = listOf("initial")
         )
 
         val move = strategy.chooseMove(snapshot, GameRules.getLegalMoves(snapshot))
 
-        assertEquals(LegalMove("d4", "a4"), move)
+        assertEquals(LegalMove("d4", "c4"), move)
     }
 
     @Test
@@ -78,7 +78,7 @@ class GameBotsTest {
             activeSide = Side.dragons,
             pendingMove = null,
             turns = emptyList(),
-            ruleConfigurationId = "original-game",
+            ruleConfigurationId = "sherwood-rules",
             positionKeys = listOf("initial")
         )
         val legalMoves = GameRules.getLegalMoves(snapshot)
@@ -127,7 +127,7 @@ class GameBotsTest {
             activeSide = Side.dragons,
             pendingMove = null,
             turns = emptyList(),
-            ruleConfigurationId = "original-game",
+            ruleConfigurationId = "sherwood-rules",
             positionKeys = listOf("initial")
         )
         val legalMoves = GameRules.getLegalMoves(snapshot)
@@ -141,7 +141,7 @@ class GameBotsTest {
     @Test
     fun `minimax bot returns a stable legal move on a larger supported board`() {
         val strategy = MinimaxGameBotStrategy()
-        val snapshot = GameRules.startGame("square-one-x-9")
+        val snapshot = GameRules.startGame("sherwood-x-9")
         val legalMoves = GameRules.getLegalMoves(snapshot)
 
         val firstChoice = strategy.chooseMove(snapshot, legalMoves)
@@ -157,7 +157,7 @@ class GameBotsTest {
         val strategy = MinimaxGameBotStrategy(
             searchObserver = MinimaxSearchObserver { visitedNodes.incrementAndGet() }
         )
-        val snapshot = GameRules.startGame("square-one-x-9")
+        val snapshot = GameRules.startGame("sherwood-x-9")
         val legalMoves = GameRules.getLegalMoves(snapshot)
 
         val move = strategy.chooseMove(snapshot, legalMoves)
@@ -169,7 +169,7 @@ class GameBotsTest {
     @Test
     fun `alpha beta bot stays deterministic under stable legal move ordering`() {
         val strategy = AlphaBetaGameBotStrategy(searchDepth = 4)
-        val snapshot = GameRules.startGame("square-one")
+        val snapshot = GameRules.startGame("sherwood-rules")
         val legalMoves = GameRules.getLegalMoves(snapshot)
 
         val firstChoice = strategy.chooseMove(snapshot, legalMoves)
@@ -256,7 +256,7 @@ class GameBotsTest {
             activeSide = Side.dragons,
             pendingMove = null,
             turns = emptyList(),
-            ruleConfigurationId = "original-game",
+            ruleConfigurationId = "sherwood-rules",
             positionKeys = listOf("initial")
         )
         val originalSnapshot = snapshot.copy(
@@ -286,11 +286,8 @@ class GameBotsTest {
     @Test
     fun `optimized legal move counting matches generated move lists`() {
         val snapshots = listOf(
-            GameRules.startGame("original-game"),
             GameRules.startGame("sherwood-rules"),
-            GameRules.startGame("square-one"),
-            GameRules.startGame("square-one-x-9"),
-            GameRules.startGame("trivial"),
+            GameRules.startGame("sherwood-x-9"),
             GameRules.startGame(
                 ruleConfigurationId = GameRules.freePlayRuleConfigurationId,
                 initialBoard = linkedMapOf(
@@ -309,11 +306,8 @@ class GameBotsTest {
     @Test
     fun `generated legal moves remain executable for representative positions`() {
         val snapshots = listOf(
-            GameRules.startGame("original-game"),
             GameRules.startGame("sherwood-rules"),
-            GameRules.startGame("square-one"),
-            GameRules.startGame("square-one-x-9"),
-            GameRules.startGame("trivial"),
+            GameRules.startGame("sherwood-x-9"),
             GameRules.startGame(
                 ruleConfigurationId = GameRules.freePlayRuleConfigurationId,
                 initialBoard = linkedMapOf(
@@ -359,7 +353,7 @@ class GameBotsTest {
     }
 
     @Test
-    fun `bot registry exposes every supported baseline bot on release two rulesets and none on free play`() {
+    fun `bot registry exposes every baseline bot on retained preset rulesets and none on free play`() {
         val registry = BotRegistry(object : RandomIndexSource {
             override fun nextInt(bound: Int): Int = 0
         })
@@ -371,7 +365,7 @@ class GameBotsTest {
                 BotRegistry.minimaxBotId,
                 BotRegistry.deepMinimaxBotId
             ),
-            registry.availableBotsFor("original-game").map(BotSummary::id)
+            registry.availableBotsFor("sherwood-rules").map(BotSummary::id)
         )
         assertTrue(registry.availableBotsFor(GameRules.freePlayRuleConfigurationId).isEmpty())
     }
@@ -384,17 +378,11 @@ class GameBotsTest {
             .let { GameRules.movePiece(it, "d3", "c3") }
 
     private fun representativeComparisonSnapshots(): List<GameSnapshot> = listOf(
-        GameRules.startGame("original-game"),
-        positionFromLegalMoveIndices(GameRules.startGame("original-game"), 0, 3),
-        positionFromLegalMoveIndices(GameRules.startGame("original-game"), 5, 2, 4),
         GameRules.startGame("sherwood-rules"),
         positionFromLegalMoveIndices(GameRules.startGame("sherwood-rules"), 1, 4),
         sherwoodMaxineRegressionPosition(),
-        GameRules.startGame("square-one"),
-        positionFromLegalMoveIndices(GameRules.startGame("square-one"), 2, 7),
-        positionFromLegalMoveIndices(GameRules.startGame("square-one"), 6, 1, 5),
-        GameRules.startGame("square-one-x-9"),
-        positionFromLegalMoveIndices(GameRules.startGame("square-one-x-9"), 3, 8),
+        GameRules.startGame("sherwood-x-9"),
+        positionFromLegalMoveIndices(GameRules.startGame("sherwood-x-9"), 3, 8),
         GameRules.startGame(
             ruleConfigurationId = GameRules.freePlayRuleConfigurationId,
             initialBoard = linkedMapOf(

@@ -145,7 +145,7 @@ class MachineTrainedBotPhaseOneTest {
                 BotRegistry.minimaxBotId,
                 BotRegistry.deepMinimaxBotId
             ),
-            registry.availableBotsFor("square-one").map(BotSummary::id)
+            registry.availableBotsFor("sherwood-x-9").map(BotSummary::id)
         )
     }
 
@@ -213,14 +213,19 @@ class MachineTrainedBotPhaseOneTest {
     @Test
     fun `machine trained strategy refuses the wrong ruleset`() {
         val strategy = registryWithMichelle().requireDefinitionForTest(BotRegistry.machineTrainedBotId).strategy
-        val snapshot = GameRules.startGame("square-one")
+        val snapshot = GameRules.startGame(
+            initialBoard = linkedMapOf(
+                "a1" to Piece.dragon,
+                "g7" to Piece.raven
+            )
+        )
         val legalMoves = GameRules.getLegalMoves(snapshot)
 
         val exception = assertThrows(IllegalArgumentException::class.java) {
             strategy.chooseMove(snapshot, legalMoves)
         }
 
-        assertEquals("Machine-trained bot does not support square-one.", exception.message)
+        assertEquals("Machine-trained bot does not support free-play.", exception.message)
     }
 
     private fun jsonResource(filename: String, content: String): ByteArrayResource =

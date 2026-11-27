@@ -62,22 +62,13 @@ const isCornerSquare = (square: string, boardSize: number): boolean => {
     ].includes(square);
 };
 
-const originalStyleRuleConfigurationIds = new Set([
-    "original-game",
+const sherwoodRuleConfigurationIds = new Set([
     "sherwood-rules",
-    "square-one",
-    "sherwood-x-9",
-    "square-one-x-9"
-]);
-const sherwoodStyleRuleConfigurationIds = new Set([
-    "sherwood-rules",
-    "square-one",
-    "sherwood-x-9",
-    "square-one-x-9"
+    "sherwood-x-9"
 ]);
 
-const isOriginalStyleRuleConfiguration = (ruleConfigurationId: string): boolean =>
-    originalStyleRuleConfigurationIds.has(ruleConfigurationId);
+const isSherwoodRuleConfiguration = (ruleConfigurationId: string): boolean =>
+    sherwoodRuleConfigurationIds.has(ruleConfigurationId);
 
 const isSingleOrthogonalStep = (origin: string, destination: string, boardSize: number): boolean => {
     const columns = getColumnLetters(boardSize);
@@ -145,10 +136,10 @@ const getOppositePairs = (square: string, boardSize: number): Array<[string, str
         ]);
 };
 
-const sideOwnsPieceForOriginalGameCapture = (side: Side, piece: Piece): boolean =>
+const sideOwnsPieceForSherwoodCapture = (side: Side, piece: Piece): boolean =>
     side === "dragons" ? piece === "dragon" || piece === "gold" : piece === "raven";
 
-const isHostileSquareForOriginalGame = (
+const isHostileSquareForSherwood = (
     board: Record<string, Piece>,
     square: string,
     capturingSide: Side,
@@ -156,24 +147,24 @@ const isHostileSquareForOriginalGame = (
 ): boolean => {
     const piece = board[square];
     if (piece) {
-        return sideOwnsPieceForOriginalGameCapture(capturingSide, piece);
+        return sideOwnsPieceForSherwoodCapture(capturingSide, piece);
     }
 
     return isCenterSquare(square, snapshot.specialSquare) || isCornerSquare(square, snapshot.boardSize);
 };
 
-const isRegularPieceCapturedInOriginalGame = (
+const isRegularPieceCapturedInSherwood = (
     board: Record<string, Piece>,
     square: string,
     capturingSide: Side,
     snapshot: ServerGameSnapshot
 ): boolean =>
     getOppositePairs(square, snapshot.boardSize).some(([first, second]) =>
-        isHostileSquareForOriginalGame(board, first, capturingSide, snapshot) &&
-        isHostileSquareForOriginalGame(board, second, capturingSide, snapshot)
+        isHostileSquareForSherwood(board, first, capturingSide, snapshot) &&
+        isHostileSquareForSherwood(board, second, capturingSide, snapshot)
     );
 
-const isGoldCapturedInOriginalGame = (
+const isGoldCapturedInSherwood = (
     board: Record<string, Piece>,
     square: string,
     snapshot: ServerGameSnapshot
@@ -189,10 +180,10 @@ const isGoldCapturedInOriginalGame = (
             .every((neighbor) => board[neighbor] === "raven");
     }
 
-    return isRegularPieceCapturedInOriginalGame(board, square, "ravens", snapshot);
+    return isRegularPieceCapturedInSherwood(board, square, "ravens", snapshot);
 };
 
-const getAutoCapturedSquaresInOriginalGame = (
+const getAutoCapturedSquaresInSherwood = (
     board: Record<string, Piece>,
     capturingSide: Side,
     snapshot: ServerGameSnapshot
@@ -201,12 +192,12 @@ const getAutoCapturedSquaresInOriginalGame = (
         .filter(([, piece]) => !sideOwnsPiece(capturingSide, piece))
         .filter(([square, piece]) =>
             piece === "gold"
-                ? isGoldCapturedInOriginalGame(board, square, snapshot)
-                : isRegularPieceCapturedInOriginalGame(board, square, capturingSide, snapshot)
+                ? isGoldCapturedInSherwood(board, square, snapshot)
+                : isRegularPieceCapturedInSherwood(board, square, capturingSide, snapshot)
         )
         .map(([square]) => square);
 
-const wouldCauseFriendlyCaptureInOriginalGame = (
+const wouldCauseFriendlyCaptureInSherwood = (
     snapshot: ServerGameSnapshot,
     origin: string,
     destination: string,
@@ -219,13 +210,13 @@ const wouldCauseFriendlyCaptureInOriginalGame = (
 
     if (
         piece === "gold"
-            ? isGoldCapturedInOriginalGame(movedBoard, destination, snapshot)
-            : isRegularPieceCapturedInOriginalGame(movedBoard, destination, opposingSide, snapshot)
+            ? isGoldCapturedInSherwood(movedBoard, destination, snapshot)
+            : isRegularPieceCapturedInSherwood(movedBoard, destination, opposingSide, snapshot)
     ) {
         return true;
     }
 
-    for (const capturedSquare of getAutoCapturedSquaresInOriginalGame(movedBoard, snapshot.activeSide, snapshot)) {
+    for (const capturedSquare of getAutoCapturedSquaresInSherwood(movedBoard, snapshot.activeSide, snapshot)) {
         delete movedBoard[capturedSquare];
     }
 
@@ -234,18 +225,18 @@ const wouldCauseFriendlyCaptureInOriginalGame = (
         .filter(([square]) => square !== destination)
         .some(([square, remainingPiece]) =>
             remainingPiece === "gold"
-                ? isGoldCapturedInOriginalGame(movedBoard, square, snapshot)
-                : isRegularPieceCapturedInOriginalGame(movedBoard, square, opposingSide, snapshot)
+                ? isGoldCapturedInSherwood(movedBoard, square, snapshot)
+                : isRegularPieceCapturedInSherwood(movedBoard, square, opposingSide, snapshot)
         );
 };
 
-const isIllegalOriginalGameDestination = (
+const isIllegalSherwoodDestination = (
     snapshot: ServerGameSnapshot,
     origin: string,
     piece: Piece,
     destination: string
 ): boolean => {
-    if (sherwoodStyleRuleConfigurationIds.has(snapshot.ruleConfigurationId) && piece === "gold" && !isSingleOrthogonalStep(origin, destination, snapshot.boardSize)) {
+    if (isSherwoodRuleConfiguration(snapshot.ruleConfigurationId) && piece === "gold" && !isSingleOrthogonalStep(origin, destination, snapshot.boardSize)) {
         return true;
     }
 
@@ -259,7 +250,7 @@ const isIllegalOriginalGameDestination = (
 
     return getOppositePairs(destination, snapshot.boardSize).some(
         ([first, second]) => isEnemyPiece(snapshot.board[first], piece) && isEnemyPiece(snapshot.board[second], piece)
-    ) || wouldCauseFriendlyCaptureInOriginalGame(snapshot, origin, destination, piece);
+    ) || wouldCauseFriendlyCaptureInSherwood(snapshot, origin, destination, piece);
 };
 
 export const getTargetableSquares = (snapshot: ServerGameSnapshot, selectedSquare: string | null): string[] => {
@@ -277,7 +268,7 @@ export const getTargetableSquares = (snapshot: ServerGameSnapshot, selectedSquar
             return false;
         }
 
-        if (!isOriginalStyleRuleConfiguration(snapshot.ruleConfigurationId)) {
+        if (!isSherwoodRuleConfiguration(snapshot.ruleConfigurationId)) {
             return true;
         }
 
@@ -286,7 +277,7 @@ export const getTargetableSquares = (snapshot: ServerGameSnapshot, selectedSquar
             return false;
         }
 
-        return !isIllegalOriginalGameDestination(snapshot, selectedSquare, selectedPiece, square);
+        return !isIllegalSherwoodDestination(snapshot, selectedSquare, selectedPiece, square);
     });
 };
 

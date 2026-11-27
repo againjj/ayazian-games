@@ -33,15 +33,11 @@ describe("create game draft", () => {
             activeSide: "ravens",
             ruleConfigurationId: "free-play"
         });
-        expect(selectCreateGameAvailableRuleConfigurations(store.getState())).toHaveLength(7);
+        expect(selectCreateGameAvailableRuleConfigurations(store.getState())).toHaveLength(3);
         expect(selectCreateGameAvailableRuleConfigurations(store.getState()).map((ruleConfiguration) => ruleConfiguration.id)).toEqual([
             "free-play",
-            "trivial",
-            "original-game",
             "sherwood-rules",
-            "square-one",
-            "sherwood-x-9",
-            "square-one-x-9"
+            "sherwood-x-9"
         ]);
     });
 
@@ -63,6 +59,15 @@ describe("create game draft", () => {
             activeSide: "ravens",
             ruleConfigurationId: "free-play"
         });
+    });
+
+    test("ignores unsupported free-play board sizes", () => {
+        const store = createAppStore();
+
+        store.dispatch(createGameDraftActions.createModeEntered());
+        store.dispatch(createGameDraftActions.boardSizeSelected(8));
+
+        expect(selectCreateGameSelectedBoardSize(store.getState())).toBe(7);
     });
 
     test("free play cycles raven to dragon to gold to empty", () => {
@@ -88,24 +93,21 @@ describe("create game draft", () => {
 
         store.dispatch(createGameDraftActions.createModeEntered());
         store.dispatch(createGameDraftActions.setupSquareCycled("a1"));
-        store.dispatch(createGameDraftActions.ruleConfigurationSelected("trivial"));
+        store.dispatch(createGameDraftActions.ruleConfigurationSelected("sherwood-rules"));
 
-        expect(selectCreateGameSelectedRuleConfigurationId(store.getState())).toBe("trivial");
+        expect(selectCreateGameSelectedRuleConfigurationId(store.getState())).toBe("sherwood-rules");
         expect(selectCreateGameCanEditBoard(store.getState())).toBe(false);
         expect(selectCreateGameSnapshot(store.getState())).toMatchObject({
             board: {
-                a1: "dragon",
-                g7: "dragon",
-                a2: "gold",
-                g6: "gold",
-                a7: "raven",
-                g1: "raven"
+                d4: "gold",
+                d5: "dragon",
+                d7: "raven"
             },
             boardSize: 7,
             specialSquare: "d4",
             phase: "none",
-            activeSide: "dragons",
-            ruleConfigurationId: "trivial"
+            activeSide: "ravens",
+            ruleConfigurationId: "sherwood-rules"
         });
     });
 

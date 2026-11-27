@@ -1,14 +1,28 @@
 import type { ServerGameSnapshot } from "./game-types.js";
 
-const maxColumnLetters = Array.from({ length: 26 }, (_, index) => String.fromCharCode(97 + index));
+export const supportedBoardSizes = [5, 7, 9, 11] as const;
+type SupportedBoardSize = (typeof supportedBoardSizes)[number];
+const maxBoardSize = supportedBoardSizes[supportedBoardSizes.length - 1];
+const maxColumnLetters = Array.from({ length: maxBoardSize }, (_, index) => String.fromCharCode(97 + index));
 export const columnLetters = ["a", "b", "c", "d", "e", "f", "g"];
 export const rowNumbers = ["7", "6", "5", "4", "3", "2", "1"];
 export const boardDimension = columnLetters.length;
 
-export const getColumnLetters = (boardSize: number): string[] => maxColumnLetters.slice(0, boardSize);
+const requireSupportedBoardSize = (boardSize: number): SupportedBoardSize => {
+    if (!supportedBoardSizes.includes(boardSize as SupportedBoardSize)) {
+        throw new Error(`Board size must be one of: ${supportedBoardSizes.join(", ")}.`);
+    }
+    return boardSize as SupportedBoardSize;
+};
+
+export const getColumnLetters = (boardSize: number): string[] =>
+    maxColumnLetters.slice(0, requireSupportedBoardSize(boardSize));
 
 export const getRowNumbers = (boardSize: number): string[] =>
-    Array.from({ length: boardSize }, (_, index) => String(boardSize - index));
+    Array.from(
+        { length: requireSupportedBoardSize(boardSize) },
+        (_, index) => String(boardSize - index)
+    );
 
 export const getBoardDimension = (snapshot: Pick<ServerGameSnapshot, "boardSize"> | null | undefined): number =>
     snapshot?.boardSize ?? boardDimension;
@@ -24,8 +38,6 @@ export const getCenterSquare = (boardSize: number): string => {
     return `${columns[columnIndex]}${rows[rowIndex]}`;
 };
 
-export const isValidBoardSize = (boardSize: number): boolean => boardSize >= 3 && boardSize <= 26;
-
 const isCornerSquare = (square: string, boardSize: number): boolean => {
     const columns = getColumnLetters(boardSize);
     return [
@@ -36,27 +48,7 @@ const isCornerSquare = (square: string, boardSize: number): boolean => {
     ].includes(square);
 };
 
-const getVisualCenterSquares = (boardSize: number, specialSquare: string): string[] => {
-    if (boardSize % 2 === 1) {
-        return [specialSquare];
-    }
-
-    const columns = getColumnLetters(boardSize);
-    const rows = getRowNumbers(boardSize);
-    const lowerFile = (boardSize / 2) - 1;
-    const upperFile = boardSize / 2;
-    const upperRank = (boardSize / 2) - 1;
-    const lowerRank = boardSize / 2;
-
-    return [
-        `${columns[lowerFile]}${rows[upperRank]}`,
-        `${columns[upperFile]}${rows[upperRank]}`,
-        `${columns[lowerFile]}${rows[lowerRank]}`,
-        `${columns[upperFile]}${rows[lowerRank]}`
-    ];
-};
-
 export const isHighlightedBoardSquare = (
     square: string,
     snapshot: Pick<ServerGameSnapshot, "specialSquare" | "boardSize">
-): boolean => getVisualCenterSquares(snapshot.boardSize, snapshot.specialSquare).includes(square) || isCornerSquare(square, snapshot.boardSize);
+): boolean => square === snapshot.specialSquare || isCornerSquare(square, snapshot.boardSize);

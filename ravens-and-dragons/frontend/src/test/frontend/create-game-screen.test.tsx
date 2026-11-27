@@ -25,6 +25,12 @@ describe("CreateGameScreen", () => {
         expect(screen.getByText("Place the pieces before starting the game.")).toBeInTheDocument();
         expect(screen.getByLabelText("Play Style")).toHaveValue("free-play");
         expect(screen.getByLabelText("Board Size")).toHaveValue("7");
+        expect(
+            screen
+                .getAllByRole("option")
+                .filter((option) => option.parentElement === screen.getByLabelText("Board Size"))
+                .map((option) => option.textContent)
+        ).toEqual(["5x5", "7x7", "9x9", "11x11"]);
         expect(screen.getByLabelText("Starting Side")).toHaveValue("ravens");
         expect(screen.getByLabelText("Publicly list game")).toBeChecked();
         expect(
@@ -71,13 +77,13 @@ describe("CreateGameScreen", () => {
             a1: "raven"
         });
 
-        await user.selectOptions(screen.getByLabelText("Play Style"), "trivial");
+        await user.selectOptions(screen.getByLabelText("Play Style"), "sherwood-rules");
 
-        expect(screen.getByLabelText("Play Style")).toHaveValue("trivial");
+        expect(screen.getByLabelText("Play Style")).toHaveValue("sherwood-rules");
         expect(screen.queryByLabelText("Board Size")).toBeNull();
         expect(screen.queryByLabelText("Starting Side")).toBeNull();
-        expect(screen.getByText("The dragons need to move the gold to the center.")).toBeInTheDocument();
+        expect(screen.getByText("Ravens are trying to steal the dragons' gold! The dragons need to hide it in a corner to protect it.")).toBeInTheDocument();
         expect(screen.queryByText("Place the pieces before starting the game.")).toBeNull();
-        expect(screen.getByRole("button", { name: "Square a1" })).toHaveTextContent("D");
+        expect(screen.getByRole("button", { name: "Square d4" })).toHaveTextContent("G");
     });
 });

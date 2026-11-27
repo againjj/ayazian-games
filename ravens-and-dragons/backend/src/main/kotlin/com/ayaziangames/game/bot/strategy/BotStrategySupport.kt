@@ -17,18 +17,11 @@ internal object BotStrategySupport {
         val ravenPressure: Int
     )
 
-    private val originalStyleWeights = EvaluationWeights(
+    private val sherwoodWeights = EvaluationWeights(
         material = 35,
         mobility = 3,
         goldProgress = 20,
         ravenPressure = 15
-    )
-
-    private val squareOneWeights = EvaluationWeights(
-        material = 45,
-        mobility = 4,
-        goldProgress = 12,
-        ravenPressure = 18
     )
 
     fun findImmediateWinningMove(snapshot: GameSnapshot, legalMoves: List<LegalMove>): LegalMove? =
@@ -56,7 +49,7 @@ internal object BotStrategySupport {
     ): Int {
         terminalScore(snapshot, perspectiveSide)?.let { return it }
 
-        val weights = evaluationWeights(snapshot.ruleConfigurationId)
+        val weights = sherwoodWeights
         val opponent = oppositeSide(perspectiveSide)
 
         var score = 0
@@ -118,12 +111,6 @@ internal object BotStrategySupport {
         when (side) {
             Side.dragons -> Side.ravens
             Side.ravens -> Side.dragons
-        }
-
-    private fun evaluationWeights(ruleConfigurationId: String): EvaluationWeights =
-        when (ruleConfigurationId) {
-            "square-one", "square-one-x-9" -> squareOneWeights
-            else -> originalStyleWeights
         }
 
     private fun mobilityScore(

@@ -421,7 +421,7 @@ class MachineTrainingPipelineTest {
                 example(
                     label = 0f,
                     features = List(MachineTrainedFeatureEncoder.featureCount) { 1f },
-                    ruleConfigurationId = "square-one"
+                    ruleConfigurationId = "sherwood-x-9"
                 )
             )
         )

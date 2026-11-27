@@ -1,4 +1,4 @@
-import { getCenterSquare, getColumnLetters, getRowNumbers, isValidBoardSize } from "../../board-geometry.js";
+import { getCenterSquare, getColumnLetters, getRowNumbers, supportedBoardSizes } from "../../board-geometry.js";
 import type {
     CreateGameDraftState,
     CreateGameRequest,
@@ -20,17 +20,9 @@ const defaultBoardSize = 7;
 const defaultRuleConfigurationId = "free-play";
 const setupCycle: Piece[] = ["raven", "dragon", "gold"];
 const freePlayDefaultStartingSide: Side = "ravens";
-const dragonsStartSide: Side = "dragons";
 const ravensStartSide: Side = "ravens";
-const originalSetupParagraph =
+const sherwoodSetupParagraph =
     "The game starts in a cross formation: gold in the center with dragons surrounding it, and two ravens behind each dragon.";
-const squareOneSetupParagraph =
-    "The game starts in a cross formation: gold in the center with dragons surrounding it, and eight ravens around the dragons.";
-const originalStyleMoveParagraphs = [
-    "Ravens move first.",
-    "Pieces move any distance orthogonally without jumping. The gold is moved by the dragons. No piece may land on the center square after the gold leaves it, and only the gold may land on the corner squares.",
-    "You may not make a move that causes any of your own pieces to be captured."
-];
 const sherwoodStyleMoveParagraphs = [
     "Ravens move first.",
     "Ravens and dragons move any distance orthogonally without jumping. The gold is moved by the dragons and may move only one square orthogonally at a time.",
@@ -50,7 +42,7 @@ interface PresetRuleConfigurationDefinition {
     hasManualEndGame?: boolean;
 }
 
-const createOriginalStyleSummary = (
+const createSherwoodSummary = (
     id: string,
     name: string,
     moveParagraphs: string[],
@@ -124,7 +116,7 @@ const createPresetRuleConfiguration = ({
     startingSide
 });
 
-const createOriginalStylePresetRuleConfiguration = (
+const createSherwoodPresetRuleConfiguration = (
     definition: Omit<PresetRuleConfigurationDefinition, "descriptionSections" | "startingSide"> & {
         moveParagraphs: string[];
         setupParagraph: string;
@@ -133,7 +125,7 @@ const createOriginalStylePresetRuleConfiguration = (
     createPresetRuleConfiguration({
         ...definition,
         startingSide: ravensStartSide,
-        descriptionSections: createOriginalStyleSummary(
+        descriptionSections: createSherwoodSummary(
             definition.id,
             definition.name,
             definition.moveParagraphs,
@@ -172,45 +164,7 @@ const freePlay = createPresetRuleConfiguration({
     ]
 });
 
-const trivial = createPresetRuleConfiguration({
-    id: "trivial",
-    name: "Trivial Configuration",
-    boardSize: defaultBoardSize,
-    specialSquare: "d4",
-    presetBoard: {
-        a1: "dragon",
-        g7: "dragon",
-        a2: "gold",
-        g6: "gold",
-        a7: "raven",
-        g1: "raven"
-    },
-    startingSide: dragonsStartSide,
-    descriptionSections: [
-        {
-            heading: "Overview",
-            paragraphs: ["The dragons need to move the gold to the center."]
-        },
-        {
-            heading: "Setup",
-            paragraphs: ["The game starts from a preset board with dragons at a1 and g7, gold at a2 and g6, and ravens at a7 and g1."]
-        },
-        {
-            heading: "Turns",
-            paragraphs: [
-                "Dragons move first. Pieces can move from any square to any other empty square. Pieces are captured whenever the moved piece ends orthogonally adjacent to opposing pieces."
-            ]
-        },
-        {
-            heading: "Winner",
-            paragraphs: [
-                "Dragons win if any gold reaches d4 or all ravens are captured. Ravens win if all gold is captured."
-            ]
-        }
-    ]
-});
-
-const originalStylePresetBoard = {
+const sherwoodPresetBoard = {
     d4: "gold",
     d5: "dragon",
     c4: "dragon",
@@ -226,71 +180,28 @@ const originalStylePresetBoard = {
     d1: "raven"
 } satisfies Record<string, Piece>;
 
-const squareOnePresetBoard = {
-    d4: "gold",
-    d5: "dragon",
-    c4: "dragon",
-    e4: "dragon",
-    d3: "dragon",
-    b6: "raven",
-    d6: "raven",
-    f6: "raven",
-    b4: "raven",
-    f4: "raven",
-    b2: "raven",
-    d2: "raven",
-    f2: "raven"
-} satisfies Record<string, Piece>;
-
-const originalStylePresetConfigurations = [
-    {
-        id: "original-game",
-        name: "Original Game",
-        boardSize: defaultBoardSize,
-        specialSquare: "d4",
-        presetBoard: originalStylePresetBoard,
-        moveParagraphs: originalStyleMoveParagraphs,
-        setupParagraph: originalSetupParagraph
-    },
+const sherwoodPresetConfigurations = [
     {
         id: "sherwood-rules",
         name: "Sherwood Rules",
         boardSize: defaultBoardSize,
         specialSquare: "d4",
-        presetBoard: originalStylePresetBoard,
+        presetBoard: sherwoodPresetBoard,
         moveParagraphs: sherwoodStyleMoveParagraphs,
-        setupParagraph: originalSetupParagraph
-    },
-    {
-        id: "square-one",
-        name: "Square One",
-        boardSize: defaultBoardSize,
-        specialSquare: "d4",
-        presetBoard: squareOnePresetBoard,
-        moveParagraphs: sherwoodStyleMoveParagraphs,
-        setupParagraph: squareOneSetupParagraph
+        setupParagraph: sherwoodSetupParagraph
     },
     {
         id: "sherwood-x-9",
         name: "Sherwood x 9",
         boardSize: 9,
         specialSquare: "e5",
-        presetBoard: shiftPresetBoard(originalStylePresetBoard, 1, 1),
+        presetBoard: shiftPresetBoard(sherwoodPresetBoard, 1, 1),
         moveParagraphs: sherwoodStyleMoveParagraphs,
-        setupParagraph: originalSetupParagraph
-    },
-    {
-        id: "square-one-x-9",
-        name: "Square One x 9",
-        boardSize: 9,
-        specialSquare: "e5",
-        presetBoard: shiftPresetBoard(squareOnePresetBoard, 1, 1),
-        moveParagraphs: sherwoodStyleMoveParagraphs,
-        setupParagraph: squareOneSetupParagraph
+        setupParagraph: sherwoodSetupParagraph
     }
-].map(createOriginalStylePresetRuleConfiguration);
+].map(createSherwoodPresetRuleConfiguration);
 
-export const createRuleConfigurations: CreateRuleConfiguration[] = [freePlay, trivial, ...originalStylePresetConfigurations];
+export const createRuleConfigurations: CreateRuleConfiguration[] = [freePlay, ...sherwoodPresetConfigurations];
 
 const createRuleConfigurationById = new Map(createRuleConfigurations.map((ruleConfiguration) => [ruleConfiguration.summary.id, ruleConfiguration]));
 
@@ -400,4 +311,5 @@ export const buildCreateGameRequest = (draftState: CreateGameDraftState, publicl
 export const isDraftBoardEditable = (draftState: CreateGameDraftState): boolean =>
     draftState.isActive && draftState.selectedRuleConfigurationId === defaultRuleConfigurationId;
 
-export const isValidDraftBoardSize = (boardSize: number): boolean => isValidBoardSize(boardSize);
+export const isValidDraftBoardSize = (boardSize: number): boolean =>
+    supportedBoardSizes.includes(boardSize as (typeof supportedBoardSizes)[number]);

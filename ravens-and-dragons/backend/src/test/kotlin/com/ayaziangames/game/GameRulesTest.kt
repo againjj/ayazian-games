@@ -49,6 +49,29 @@ class GameRulesTest {
     }
 
     @Test
+    fun `only retained rule configurations are available`() {
+        assertEquals(
+            listOf("free-play", "sherwood-rules", "sherwood-x-9"),
+            GameRules.availableRuleConfigurations().map { it.id }
+        )
+    }
+
+    @Test
+    fun `free play supports only the retained board sizes`() {
+        listOf(5, 7, 9, 11).forEach { boardSize ->
+            GameRules.validateBoardSize(boardSize)
+            assertTrue(BoardCoordinates.isValidBoardSize(boardSize))
+        }
+
+        listOf(3, 6, 13, 26).forEach { boardSize ->
+            assertFalse(BoardCoordinates.isValidBoardSize(boardSize))
+            org.junit.jupiter.api.assertThrows<IllegalArgumentException> {
+                GameRules.validateBoardSize(boardSize)
+            }
+        }
+    }
+
+    @Test
     fun `free play move enters capture when an opposing piece exists`() {
         val moved = GameRules.movePiece(
             GameRules.startGame(
@@ -147,50 +170,6 @@ class GameRulesTest {
     }
 
     @Test
-    fun `trivial starts from its preset board with dragons to move`() {
-        val snapshot = GameRules.startGame("trivial")
-
-        assertEquals(Phase.move, snapshot.phase)
-        assertEquals(Side.dragons, snapshot.activeSide)
-        assertEquals(Piece.dragon, snapshot.board["a1"])
-        assertEquals(Piece.gold, snapshot.board["a2"])
-        assertEquals(Piece.raven, snapshot.board["a7"])
-    }
-
-    @Test
-    fun `trivial automatically captures adjacent enemies and can end with a dragon win`() {
-        val moved = GameRules.movePiece(
-            createSnapshot(
-                board = linkedMapOf(
-                    "a1" to Piece.dragon,
-                    "c3" to Piece.gold,
-                    "e5" to Piece.raven
-                ),
-                activeSide = Side.dragons,
-                ruleConfigurationId = "trivial"
-            ),
-            "a1",
-            "d5"
-        )
-
-        assertEquals(Phase.none, moved.phase)
-        assertFalse(moved.board.containsKey("e5"))
-        assertEquals("Dragons win", moved.turns.last().outcome)
-    }
-
-    @Test
-    fun `original game starts from the published setup with ravens to move`() {
-        val snapshot = GameRules.startGame("original-game")
-
-        assertEquals(Phase.move, snapshot.phase)
-        assertEquals(Side.ravens, snapshot.activeSide)
-        assertEquals(Piece.gold, snapshot.board["d4"])
-        assertEquals(Piece.dragon, snapshot.board["d5"])
-        assertEquals(Piece.raven, snapshot.board["d7"])
-        assertEquals(1, snapshot.positionKeys.size)
-    }
-
-    @Test
     fun `sherwood rules start from the published setup with ravens to move`() {
         val snapshot = GameRules.startGame("sherwood-rules")
 
@@ -199,28 +178,6 @@ class GameRulesTest {
         assertEquals(Piece.gold, snapshot.board["d4"])
         assertEquals(Piece.dragon, snapshot.board["d5"])
         assertEquals(Piece.raven, snapshot.board["d7"])
-        assertEquals(1, snapshot.positionKeys.size)
-    }
-
-    @Test
-    fun `square one starts from the square one setup with ravens to move`() {
-        val snapshot = GameRules.startGame("square-one")
-
-        assertEquals(Phase.move, snapshot.phase)
-        assertEquals(Side.ravens, snapshot.activeSide)
-        assertEquals(Piece.gold, snapshot.board["d4"])
-        assertEquals(Piece.dragon, snapshot.board["d5"])
-        assertEquals(Piece.dragon, snapshot.board["c4"])
-        assertEquals(Piece.dragon, snapshot.board["e4"])
-        assertEquals(Piece.dragon, snapshot.board["d3"])
-        assertEquals(Piece.raven, snapshot.board["b6"])
-        assertEquals(Piece.raven, snapshot.board["d6"])
-        assertEquals(Piece.raven, snapshot.board["f6"])
-        assertEquals(Piece.raven, snapshot.board["b4"])
-        assertEquals(Piece.raven, snapshot.board["f4"])
-        assertEquals(Piece.raven, snapshot.board["b2"])
-        assertEquals(Piece.raven, snapshot.board["d2"])
-        assertEquals(Piece.raven, snapshot.board["f2"])
         assertEquals(1, snapshot.positionKeys.size)
     }
 
@@ -259,31 +216,7 @@ class GameRulesTest {
     }
 
     @Test
-    fun `square one x 9 starts from the shifted square one setup on a 9x9 board with ravens to move`() {
-        val snapshot = GameRules.startGame("square-one-x-9")
-
-        assertEquals(Phase.move, snapshot.phase)
-        assertEquals(Side.ravens, snapshot.activeSide)
-        assertEquals(9, snapshot.boardSize)
-        assertEquals("e5", snapshot.specialSquare)
-        assertEquals(Piece.gold, snapshot.board["e5"])
-        assertEquals(Piece.dragon, snapshot.board["e6"])
-        assertEquals(Piece.dragon, snapshot.board["d5"])
-        assertEquals(Piece.dragon, snapshot.board["f5"])
-        assertEquals(Piece.dragon, snapshot.board["e4"])
-        assertEquals(Piece.raven, snapshot.board["c7"])
-        assertEquals(Piece.raven, snapshot.board["e7"])
-        assertEquals(Piece.raven, snapshot.board["g7"])
-        assertEquals(Piece.raven, snapshot.board["c5"])
-        assertEquals(Piece.raven, snapshot.board["g5"])
-        assertEquals(Piece.raven, snapshot.board["c3"])
-        assertEquals(Piece.raven, snapshot.board["e3"])
-        assertEquals(Piece.raven, snapshot.board["g3"])
-        assertEquals(1, snapshot.positionKeys.size)
-    }
-
-    @Test
-    fun `original game captures a dragon against the empty center`() {
+    fun `sherwood captures a dragon against the empty center`() {
         val moved = GameRules.movePiece(
             createSnapshot(
                 board = linkedMapOf(
@@ -292,8 +225,8 @@ class GameRulesTest {
                     "g7" to Piece.gold
                 ),
                 activeSide = Side.ravens,
-                ruleConfigurationId = "original-game",
-                positionKeys = listOf("original-game|ravens|a4:raven,c4:dragon,g7:gold")
+                ruleConfigurationId = "sherwood-rules",
+                positionKeys = listOf("sherwood-rules|ravens|a4:raven,c4:dragon,g7:gold")
             ),
             "a4",
             "b4"
@@ -305,7 +238,7 @@ class GameRulesTest {
     }
 
     @Test
-    fun `original game rejects moves that leave the moved piece captured`() {
+    fun `sherwood rejects moves that leave the moved piece captured`() {
         val exception = org.junit.jupiter.api.assertThrows<IllegalArgumentException> {
             GameRules.movePiece(
                 createSnapshot(
@@ -315,7 +248,7 @@ class GameRulesTest {
                         "g7" to Piece.gold
                     ),
                     activeSide = Side.ravens,
-                    ruleConfigurationId = "original-game"
+                    ruleConfigurationId = "sherwood-rules"
                 ),
                 "b4",
                 "b1"
@@ -326,7 +259,7 @@ class GameRulesTest {
     }
 
     @Test
-    fun `original game rejects moves that are self captures even when they also capture an enemy`() {
+    fun `sherwood rejects moves that are self captures even when they also capture an enemy`() {
         val exception = org.junit.jupiter.api.assertThrows<IllegalArgumentException> {
             GameRules.movePiece(
                 createSnapshot(
@@ -346,7 +279,7 @@ class GameRulesTest {
                         "d1" to Piece.raven
                     ),
                     activeSide = Side.ravens,
-                    ruleConfigurationId = "original-game"
+                    ruleConfigurationId = "sherwood-rules"
                 ),
                 "e3",
                 "d3"
@@ -357,7 +290,7 @@ class GameRulesTest {
     }
 
     @Test
-    fun `original game rejects moves that cause other friendly pieces to be captured`() {
+    fun `sherwood rejects moves that cause other friendly pieces to be captured`() {
         val exception = org.junit.jupiter.api.assertThrows<IllegalArgumentException> {
             GameRules.movePiece(
                 createSnapshot(
@@ -376,7 +309,7 @@ class GameRulesTest {
                         "d1" to Piece.raven
                     ),
                     activeSide = Side.dragons,
-                    ruleConfigurationId = "original-game"
+                    ruleConfigurationId = "sherwood-rules"
                 ),
                 "d4",
                 "e4"
@@ -450,48 +383,6 @@ class GameRulesTest {
     }
 
     @Test
-    fun `square one rejects multi-square gold moves`() {
-        val exception = org.junit.jupiter.api.assertThrows<IllegalArgumentException> {
-            GameRules.movePiece(
-                createSnapshot(
-                    board = linkedMapOf(
-                        "d5" to Piece.gold,
-                        "a7" to Piece.raven
-                    ),
-                    activeSide = Side.dragons,
-                    ruleConfigurationId = "square-one"
-                ),
-                "d5",
-                "d7"
-            )
-        }
-
-        assertEquals("The gold may move only one square at a time.", exception.message)
-    }
-
-    @Test
-    fun `square one x 9 rejects multi-square gold moves`() {
-        val exception = org.junit.jupiter.api.assertThrows<IllegalArgumentException> {
-            GameRules.movePiece(
-                createSnapshot(
-                    board = linkedMapOf(
-                        "e6" to Piece.gold,
-                        "a9" to Piece.raven
-                    ),
-                    boardSize = 9,
-                    specialSquare = "e5",
-                    activeSide = Side.dragons,
-                    ruleConfigurationId = "square-one-x-9"
-                ),
-                "e6",
-                "e9"
-            )
-        }
-
-        assertEquals("The gold may move only one square at a time.", exception.message)
-    }
-
-    @Test
     fun `sherwood rules keep the game going after dragons move f3 to f4 in the pictured position`() {
         val moved = GameRules.movePiece(
             createSnapshot(
@@ -529,8 +420,8 @@ class GameRulesTest {
     }
 
     @Test
-    fun `original game is a draw when the resulting position repeats`() {
-        val repeatedKey = "original-game|dragons|b4:raven,g7:gold"
+    fun `sherwood is a draw when the resulting position repeats`() {
+        val repeatedKey = "sherwood-rules|dragons|b4:raven,g7:gold"
         val moved = GameRules.movePiece(
             createSnapshot(
                 board = linkedMapOf(
@@ -538,7 +429,7 @@ class GameRulesTest {
                     "g7" to Piece.gold
                 ),
                 activeSide = Side.ravens,
-                ruleConfigurationId = "original-game",
+                ruleConfigurationId = "sherwood-rules",
                 positionKeys = listOf(repeatedKey)
             ),
             "a4",
@@ -550,7 +441,7 @@ class GameRulesTest {
     }
 
     @Test
-    fun `original game reports a draw when the next side has no legal move`() {
+    fun `sherwood reports a draw when the next side has no legal move`() {
         val moved = GameRules.movePiece(
             createSnapshot(
                 board = linkedMapOf(
@@ -563,9 +454,9 @@ class GameRulesTest {
                     "c1" to Piece.raven
                 ),
                 activeSide = Side.dragons,
-                ruleConfigurationId = "original-game",
+                ruleConfigurationId = "sherwood-rules",
                 positionKeys = listOf(
-                    "original-game|dragons|b1:raven,b2:dragon,c1:raven,c2:dragon,d1:dragon,f3:dragon,g7:gold"
+                    "sherwood-rules|dragons|b1:raven,b2:dragon,c1:raven,c2:dragon,d1:dragon,f3:dragon,g7:gold"
                 )
             ),
             "f3",
@@ -577,7 +468,7 @@ class GameRulesTest {
     }
 
     @Test
-    fun `original game awards ravens win when gold is captured even if dragons then have no legal move`() {
+    fun `sherwood awards ravens win when gold is captured even if dragons then have no legal move`() {
         val moved = GameRules.movePiece(
             createSnapshot(
                 board = linkedMapOf(
@@ -591,9 +482,9 @@ class GameRulesTest {
                     "d1" to Piece.raven
                 ),
                 activeSide = Side.ravens,
-                ruleConfigurationId = "original-game",
+                ruleConfigurationId = "sherwood-rules",
                 positionKeys = listOf(
-                    "original-game|ravens|b2:raven,b5:raven,b6:raven,c5:gold,d1:raven,d7:raven,f2:raven,f5:raven"
+                    "sherwood-rules|ravens|b2:raven,b5:raven,b6:raven,c5:gold,d1:raven,d7:raven,f2:raven,f5:raven"
                 )
             ),
             "f5",
@@ -607,7 +498,7 @@ class GameRulesTest {
     }
 
     @Test
-    fun `original game awards dragons win when last raven is captured even if next side would otherwise draw`() {
+    fun `sherwood awards dragons win when last raven is captured even if next side would otherwise draw`() {
         val moved = GameRules.movePiece(
             createSnapshot(
                 board = linkedMapOf(
@@ -618,9 +509,9 @@ class GameRulesTest {
                     "g7" to Piece.gold
                 ),
                 activeSide = Side.dragons,
-                ruleConfigurationId = "original-game",
+                ruleConfigurationId = "sherwood-rules",
                 positionKeys = listOf(
-                    "original-game|dragons|b1:raven,b2:dragon,c1:dragon,f3:dragon,g7:gold"
+                    "sherwood-rules|dragons|b1:raven,b2:dragon,c1:dragon,f3:dragon,g7:gold"
                 )
             ),
             "f3",

@@ -30,12 +30,9 @@ class BotRegistry internal constructor(
         const val minimaxBotId = "minimax"
         const val deepMinimaxBotId = "deep-minimax"
         const val machineTrainedBotId = "machine-trained"
-        val releaseTwoSupportedRuleConfigurationIds = setOf(
-            "original-game",
+        val baselineBotRuleConfigurationIds = setOf(
             "sherwood-rules",
-            "square-one",
-            "sherwood-x-9",
-            "square-one-x-9"
+            "sherwood-x-9"
         )
     }
 
@@ -43,25 +40,25 @@ class BotRegistry internal constructor(
         randomBotId to BotDefinition(
             id = randomBotId,
             displayName = "Randall",
-            supportedRuleConfigurationIds = releaseTwoSupportedRuleConfigurationIds,
+            supportedRuleConfigurationIds = baselineBotRuleConfigurationIds,
             strategy = RandomGameBotStrategy(randomIndexSource)
         ),
         simpleBotId to BotDefinition(
             id = simpleBotId,
             displayName = "Simon",
-            supportedRuleConfigurationIds = releaseTwoSupportedRuleConfigurationIds,
+            supportedRuleConfigurationIds = baselineBotRuleConfigurationIds,
             strategy = SimpleGameBotStrategy()
         ),
         minimaxBotId to BotDefinition(
             id = minimaxBotId,
             displayName = "Maxine",
-            supportedRuleConfigurationIds = releaseTwoSupportedRuleConfigurationIds,
+            supportedRuleConfigurationIds = baselineBotRuleConfigurationIds,
             strategy = MinimaxGameBotStrategy()
         ),
         deepMinimaxBotId to BotDefinition(
             id = deepMinimaxBotId,
             displayName = "Alphie",
-            supportedRuleConfigurationIds = releaseTwoSupportedRuleConfigurationIds,
+            supportedRuleConfigurationIds = baselineBotRuleConfigurationIds,
             strategy = AlphaBetaGameBotStrategy(searchDepth = 4)
         )
     ).apply {

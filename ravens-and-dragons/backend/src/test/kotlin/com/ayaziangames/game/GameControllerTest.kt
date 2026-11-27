@@ -46,6 +46,18 @@ class GameControllerTest : AbstractGameControllerTestSupport() {
     }
 
     @Test
+    fun `create game rejects an unsupported free play board size`() {
+        mockMvc.post("/api/games/ravens-and-dragons") {
+            with(authenticated("create-game"))
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(CreateGameRequest(boardSize = 8))
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message", equalTo("Board size must be one of: 5, 7, 9, 11."))
+        }
+    }
+
+    @Test
     fun `game routes mutate only the selected game`() {
         val firstGame = createGame(CreateGameRequest(board = mapOf("a1" to Piece.dragon)))
         val secondGame = createGame(CreateGameRequest(board = mapOf("b1" to Piece.dragon)))
@@ -141,8 +153,8 @@ class GameControllerTest : AbstractGameControllerTestSupport() {
     }
 
     @Test
-    fun `game view exposes bot availability for every release two supported ruleset`() {
-        BotRegistry.releaseTwoSupportedRuleConfigurationIds.forEach { ruleConfigurationId ->
+    fun `game view exposes bot availability for every retained preset ruleset`() {
+        BotRegistry.baselineBotRuleConfigurationIds.forEach { ruleConfigurationId ->
             val game = seedGame(
                 gameId = "view-$ruleConfigurationId",
                 snapshot = GameRules.startGame(ruleConfigurationId),

@@ -7,8 +7,7 @@ import com.ayaziangames.game.model.*
 object GameRules {
     const val freePlayRuleConfigurationId = "free-play"
     const val defaultBoardSize = 7
-    const val minBoardSize = 3
-    const val maxBoardSize = 26
+    val supportedFreePlayBoardSizes = BoardCoordinates.supportedBoardSizes
 
     fun availableRuleConfigurations(): List<RuleConfigurationSummary> =
         RuleCatalog.availableRuleConfigurations()
@@ -96,8 +95,8 @@ object GameRules {
         RuleCatalog.getRuleConfiguration(ruleConfigurationId).summary
 
     fun validateBoardSize(boardSize: Int) {
-        require(BoardCoordinates.isValidBoardSize(boardSize)) {
-            "Board size must be between ${minBoardSize}x${minBoardSize} and ${maxBoardSize}x${maxBoardSize}."
+        require(boardSize in supportedFreePlayBoardSizes) {
+            "Board size must be one of: ${supportedFreePlayBoardSizes.joinToString()}."
         }
     }
 

@@ -27,28 +27,6 @@ export const createSession = (
             hasManualEndGame: true
         },
         {
-            id: "trivial",
-            name: "Trivial Configuration",
-            descriptionSections: [
-                {
-                    paragraphs: ["Trivial description"]
-                }
-            ],
-            hasManualCapture: false,
-            hasManualEndGame: false
-        },
-        {
-            id: "original-game",
-            name: "Original Game",
-            descriptionSections: [
-                {
-                    paragraphs: ["Original Game description"]
-                }
-            ],
-            hasManualCapture: false,
-            hasManualEndGame: false
-        },
-        {
             id: "sherwood-rules",
             name: "Sherwood Rules",
             descriptionSections: [
@@ -60,33 +38,11 @@ export const createSession = (
             hasManualEndGame: false
         },
         {
-            id: "square-one",
-            name: "Square One",
-            descriptionSections: [
-                {
-                    paragraphs: ["Square One description"]
-                }
-            ],
-            hasManualCapture: false,
-            hasManualEndGame: false
-        },
-        {
             id: "sherwood-x-9",
             name: "Sherwood x 9",
             descriptionSections: [
                 {
                     paragraphs: ["Sherwood x 9 description"]
-                }
-            ],
-            hasManualCapture: false,
-            hasManualEndGame: false
-        },
-        {
-            id: "square-one-x-9",
-            name: "Square One x 9",
-            descriptionSections: [
-                {
-                    paragraphs: ["Square One x 9 description"]
                 }
             ],
             hasManualCapture: false,

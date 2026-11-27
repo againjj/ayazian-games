@@ -36,7 +36,7 @@ The parent project has two child projects:
   - Spring Boot test application for Ravens backend integration tests.
   - Provides the shared clock, stale-cleanup delay, and a single-game `GameModuleRegistry` containing Ravens and Dragons.
 - `src/main/kotlin/com/ayaziangames/game/rules/*.kt`
-  - Canonical board coordinates, rule metadata, snapshot creation, rule-engine contracts, and free-play/trivial/original-style rule execution.
+  - Canonical board coordinates, rule metadata, snapshot creation, and free-play/Sherwood rule execution.
 - `src/main/kotlin/com/ayaziangames/game/session/*.kt`
   - `GameCommandService.kt` owns command authorization, validation, undo handling, seat-claim transitions, explicit player-seat assignment, and bot-opponent assignment rules.
   - `GameUserReferenceCleanup.kt` implements the platform cleanup port for account deletion.
@@ -106,6 +106,7 @@ Server-only undo history stores compact restore-state entries instead of full sn
 
 ## Current Gameplay And UI Behavior
 
+- New games offer `Free Play`, `Sherwood Rules`, and `Sherwood x 9`. Free Play supports only 5x5, 7x7, 9x9, and 11x11 boards.
 - The create screen sends its drafted setup to `POST /api/games/ravens-and-dragons`.
 - The create screen defaults to publicly listing new games and includes the selected public/private choice in the create request.
 - The app shell renders Ravens and Dragons through the registered frontend game entry while using shared platform frontend contracts/helpers for auth, game-entry typing, and fullscreen wiring.

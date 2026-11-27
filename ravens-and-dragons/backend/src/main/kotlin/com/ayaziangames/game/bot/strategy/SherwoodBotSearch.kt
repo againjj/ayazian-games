@@ -5,21 +5,11 @@ import com.ayaziangames.game.model.*
 import com.ayaziangames.game.rules.*
 
 
-internal object OriginalStyleBotSearch {
-    private data class RuleProfile(
-        val goldMovesOneSquareAtATime: Boolean
-    )
-
-    private val supportedRuleProfiles = mapOf(
-        "original-game" to RuleProfile(goldMovesOneSquareAtATime = false),
-        "sherwood-rules" to RuleProfile(goldMovesOneSquareAtATime = true),
-        "square-one" to RuleProfile(goldMovesOneSquareAtATime = true),
-        "sherwood-x-9" to RuleProfile(goldMovesOneSquareAtATime = true),
-        "square-one-x-9" to RuleProfile(goldMovesOneSquareAtATime = true)
-    )
+internal object SherwoodBotSearch {
+    private val supportedRuleConfigurationIds = setOf("sherwood-rules", "sherwood-x-9")
 
     fun supports(snapshot: GameSnapshot): Boolean =
-        snapshot.ruleConfigurationId in supportedRuleProfiles
+        snapshot.ruleConfigurationId in supportedRuleConfigurationIds
 
     fun getLegalMoves(snapshot: GameSnapshot): List<LegalMove> {
         if (snapshot.phase != Phase.move || !supports(snapshot)) {
@@ -85,14 +75,13 @@ internal object OriginalStyleBotSearch {
     }
 
     private fun legalMoveSequence(snapshot: GameSnapshot): Sequence<LegalMove> {
-        val ruleProfile = supportedRuleProfiles.getValue(snapshot.ruleConfigurationId)
         return snapshot.board.entries
             .asSequence()
             .filter { (_, piece) -> sideOwnsPiece(snapshot.activeSide, piece) }
             .flatMap { (origin, piece) ->
-                candidateDestinations(snapshot, origin, piece, ruleProfile)
+                candidateDestinations(snapshot, origin, piece)
                     .mapNotNull { destination ->
-                        if (isLegalMove(snapshot, origin, destination, piece, ruleProfile)) {
+                        if (isLegalMove(snapshot, origin, destination, piece)) {
                             LegalMove(origin, destination)
                         } else {
                             null
@@ -104,10 +93,9 @@ internal object OriginalStyleBotSearch {
     private fun candidateDestinations(
         snapshot: GameSnapshot,
         origin: String,
-        piece: Piece,
-        ruleProfile: RuleProfile
+        piece: Piece
     ): Sequence<String> {
-        return if (ruleProfile.goldMovesOneSquareAtATime && piece == Piece.gold) {
+        return if (piece == Piece.gold) {
             BoardCoordinates.neighbors(origin, snapshot.boardSize)
                 .asSequence()
                 .filter { destination -> !snapshot.board.containsKey(destination) }
@@ -122,15 +110,13 @@ internal object OriginalStyleBotSearch {
         snapshot: GameSnapshot,
         origin: String,
         destination: String,
-        piece: Piece,
-        ruleProfile: RuleProfile
+        piece: Piece
     ): Boolean {
         val path = BoardCoordinates.pathBetween(origin, destination, snapshot.boardSize)
         if (path.isEmpty() && origin[0] != destination[0] && origin.drop(1) != destination.drop(1)) {
             return false
         }
-        if (ruleProfile.goldMovesOneSquareAtATime &&
-            piece == Piece.gold &&
+        if (piece == Piece.gold &&
             !BoardCoordinates.isOrthogonallyAdjacent(origin, destination, snapshot.boardSize)
         ) {
             return false

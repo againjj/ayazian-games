@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { supportedBoardSizes } from "../board-geometry.js";
 import type { RuleConfigurationSummary, Side } from "../game-types.js";
 
 interface GameSetupControlsProps {
@@ -72,7 +73,7 @@ export const GameSetupControls = ({
                                     onSelectBoardSize(Number.parseInt(event.target.value, 10));
                                 }}
                             >
-                                {Array.from({ length: 24 }, (_, index) => index + 3).map((boardSize) => (
+                                {supportedBoardSizes.map((boardSize) => (
                                     <option key={boardSize} value={boardSize}>
                                         {boardSize}x{boardSize}
                                     </option>

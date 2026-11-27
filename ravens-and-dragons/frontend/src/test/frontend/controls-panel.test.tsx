@@ -179,11 +179,11 @@ describe("ControlsPanel", () => {
             createSession(
                 {
                     lifecycle: "active",
-                    selectedRuleConfigurationId: "original-game"
+                    selectedRuleConfigurationId: "sherwood-rules"
                 },
                 {
                     phase: "move",
-                    ruleConfigurationId: "original-game"
+                    ruleConfigurationId: "sherwood-rules"
                 }
             )
         );

@@ -222,7 +222,7 @@ test("sendGameCommandRequest includes rule configuration changes", async () => {
 
     await sendGameCommandRequest(
         currentGame,
-        { type: "select-rule-configuration", ruleConfigurationId: "trivial" },
+        { type: "select-rule-configuration", ruleConfigurationId: "sherwood-rules" },
         async (_url, init) => {
             requestBody = JSON.parse(init.body);
             return {
@@ -236,7 +236,7 @@ test("sendGameCommandRequest includes rule configuration changes", async () => {
     assert.deepEqual(requestBody, {
         expectedVersion: 2,
         type: "select-rule-configuration",
-        ruleConfigurationId: "trivial"
+        ruleConfigurationId: "sherwood-rules"
     });
 });
 

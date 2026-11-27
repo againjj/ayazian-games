@@ -7,11 +7,10 @@ import com.ayaziangames.game.rules.*
 
 import kotlin.math.abs
 
-internal class OriginalStyleMutableSearchState private constructor(
+internal class SherwoodMutableSearchState private constructor(
     val ruleConfigurationId: String,
     val boardSize: Int,
     val specialSquare: String,
-    private val goldMovesOneSquareAtATime: Boolean,
     private val board: LinkedHashMap<String, Piece>,
     private val positionKeys: MutableList<String>,
     var phase: Phase,
@@ -42,33 +41,24 @@ internal class OriginalStyleMutableSearchState private constructor(
     )
 
     companion object {
-        private val originalStyleWeights = EvaluationWeights(
+        private val sherwoodWeights = EvaluationWeights(
             material = 35,
             mobility = 3,
             goldProgress = 20,
             ravenPressure = 15
         )
 
-        private val squareOneWeights = EvaluationWeights(
-            material = 45,
-            mobility = 4,
-            goldProgress = 12,
-            ravenPressure = 18
-        )
-
         fun supports(snapshot: GameSnapshot): Boolean =
-            OriginalStyleBotSearch.supports(snapshot)
+            SherwoodBotSearch.supports(snapshot)
 
-        fun fromSnapshot(snapshot: GameSnapshot): OriginalStyleMutableSearchState {
-            val goldMovesOneSquareAtATime = snapshot.ruleConfigurationId != "original-game"
+        fun fromSnapshot(snapshot: GameSnapshot): SherwoodMutableSearchState {
             val terminalOutcome = snapshot.turns.lastOrNull()
                 ?.takeIf { it.type == TurnType.gameOver }
                 ?.outcome
-            return OriginalStyleMutableSearchState(
+            return SherwoodMutableSearchState(
                 ruleConfigurationId = snapshot.ruleConfigurationId,
                 boardSize = snapshot.boardSize,
                 specialSquare = snapshot.specialSquare,
-                goldMovesOneSquareAtATime = goldMovesOneSquareAtATime,
                 board = LinkedHashMap(snapshot.board),
                 positionKeys = snapshot.positionKeys.toMutableList(),
                 phase = snapshot.phase,
@@ -116,7 +106,7 @@ internal class OriginalStyleMutableSearchState private constructor(
                 continue
             }
 
-            if (goldMovesOneSquareAtATime && piece == Piece.gold) {
+            if (piece == Piece.gold) {
                 for (destination in BoardCoordinates.neighbors(origin, boardSize)) {
                     if (!board.containsKey(destination) && isLegalMove(origin, destination, piece)) {
                         legalMoveCount += 1
@@ -143,10 +133,7 @@ internal class OriginalStyleMutableSearchState private constructor(
     fun evaluateForSide(perspectiveSide: Side, legalMoveCounter: (Side) -> Int): Int {
         terminalScore(perspectiveSide)?.let { return it }
 
-        val weights = when (ruleConfigurationId) {
-            "square-one", "square-one-x-9" -> squareOneWeights
-            else -> originalStyleWeights
-        }
+        val weights = sherwoodWeights
 
         val opponent = RuleEngineSupport.oppositeSide(perspectiveSide)
         val dragonsMaterial = board.values.count { it == Piece.dragon || it == Piece.gold }
@@ -257,7 +244,7 @@ internal class OriginalStyleMutableSearchState private constructor(
                 continue
             }
 
-            if (goldMovesOneSquareAtATime && piece == Piece.gold) {
+            if (piece == Piece.gold) {
                 for (destination in BoardCoordinates.neighbors(origin, boardSize)) {
                     if (board.containsKey(destination)) {
                         continue
@@ -294,7 +281,7 @@ internal class OriginalStyleMutableSearchState private constructor(
         if (path.isEmpty() && origin[0] != destination[0] && origin.drop(1) != destination.drop(1)) {
             return false
         }
-        if (goldMovesOneSquareAtATime && piece == Piece.gold &&
+        if (piece == Piece.gold &&
             !BoardCoordinates.isOrthogonallyAdjacent(origin, destination, boardSize)
         ) {
             return false

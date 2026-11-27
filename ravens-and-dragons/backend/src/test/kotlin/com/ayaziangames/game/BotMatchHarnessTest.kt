@@ -30,7 +30,7 @@ class BotMatchHarnessTest {
         val gamesPerMatchup = configuredGamesPerMatchup()
         val matchups = mutableListOf<BotMatchResult>()
 
-        BotRegistry.releaseTwoSupportedRuleConfigurationIds.forEach { ruleConfigurationId ->
+        BotRegistry.baselineBotRuleConfigurationIds.forEach { ruleConfigurationId ->
             repeat(gamesPerMatchup) { seed ->
                 matchups += runMatch(
                     ruleConfigurationId = ruleConfigurationId,
@@ -163,7 +163,7 @@ class BotMatchHarnessTest {
             }
 
     private fun expectedGameCount(gamesPerMatchup: Int): Int =
-        BotRegistry.releaseTwoSupportedRuleConfigurationIds.size * 2 * gamesPerMatchup
+        BotRegistry.baselineBotRuleConfigurationIds.size * 2 * gamesPerMatchup
 
     private fun fixedClock(now: Instant = Instant.parse("2026-04-08T12:00:00Z")): Clock =
         Clock.fixed(now, ZoneOffset.UTC)

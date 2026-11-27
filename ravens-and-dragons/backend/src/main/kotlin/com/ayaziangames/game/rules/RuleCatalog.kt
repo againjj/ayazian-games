@@ -6,7 +6,7 @@ import com.ayaziangames.game.model.*
 
 internal object RuleCatalog {
     private const val defaultSpecialSquare = "d4"
-    private val originalStylePresetBoard = linkedMapOf(
+    private val sherwoodPresetBoard = linkedMapOf(
         "d4" to Piece.gold,
         "d5" to Piece.dragon,
         "c4" to Piece.dragon,
@@ -21,23 +21,7 @@ internal object RuleCatalog {
         "d2" to Piece.raven,
         "d1" to Piece.raven
     )
-    private val squareOnePresetBoard = linkedMapOf(
-        "d4" to Piece.gold,
-        "d5" to Piece.dragon,
-        "c4" to Piece.dragon,
-        "e4" to Piece.dragon,
-        "d3" to Piece.dragon,
-        "b6" to Piece.raven,
-        "d6" to Piece.raven,
-        "f6" to Piece.raven,
-        "b4" to Piece.raven,
-        "f4" to Piece.raven,
-        "b2" to Piece.raven,
-        "d2" to Piece.raven,
-        "f2" to Piece.raven
-    )
-    private val sherwoodX9PresetBoard = shiftPresetBoard(originalStylePresetBoard, fileOffset = 1, rankOffset = 1)
-    private val squareOneX9PresetBoard = shiftPresetBoard(squareOnePresetBoard, fileOffset = 1, rankOffset = 1)
+    private val sherwoodX9PresetBoard = shiftPresetBoard(sherwoodPresetBoard, fileOffset = 1, rankOffset = 1)
 
     private val freePlay = RuleConfiguration(
         summary = RuleConfigurationSummary(
@@ -73,73 +57,8 @@ internal object RuleCatalog {
         ruleSet = FreePlayRuleEngine
     )
 
-    private val trivial = RuleConfiguration(
-        summary = RuleConfigurationSummary(
-            id = "trivial",
-            name = "Trivial Configuration",
-            descriptionSections = listOf(
-                RuleDescriptionSection(
-                    heading = "Overview",
-                    paragraphs = listOf(
-                        "The dragons need to move the gold to the center."
-                    )
-                ),
-                RuleDescriptionSection(
-                    heading = "Setup",
-                    paragraphs = listOf(
-                        "The game starts from a preset board with dragons at a1 and g7, gold at a2 and g6, and ravens at a7 and g1."
-                    )
-                ),
-                RuleDescriptionSection(
-                    heading = "Turns",
-                    paragraphs = listOf(
-                        "Dragons move first. Pieces can move from any square to any other empty square. Pieces are captured whenever the moved piece ends orthogonally adjacent to opposing pieces."
-                    )
-                ),
-                RuleDescriptionSection(
-                    heading = "Winner",
-                    paragraphs = listOf(
-                        "Dragons win if any gold reaches d4 or all ravens are captured. Ravens win if all gold is captured."
-                    )
-                )
-            ),
-            hasManualCapture = false,
-            hasManualEndGame = false
-        ),
-        boardSize = GameRules.defaultBoardSize,
-        specialSquare = defaultSpecialSquare,
-        presetBoard = linkedMapOf(
-            "a1" to Piece.dragon,
-            "g7" to Piece.dragon,
-            "a2" to Piece.gold,
-            "g6" to Piece.gold,
-            "a7" to Piece.raven,
-            "g1" to Piece.raven
-        ),
-        startingSide = Side.dragons,
-        ruleSet = TrivialRuleEngine
-    )
-
-    private val originalGame = RuleConfiguration(
-        summary = createOriginalStyleSummary(
-            id = "original-game",
-            name = "Original Game",
-            moveParagraphs = listOf(
-                "Ravens move first.",
-                "Pieces move any distance orthogonally without jumping. The gold is moved by the dragons. No piece may land on the center square after the gold leaves it, and only the gold may land on the corner squares.",
-                "You may not make a move that causes any of your own pieces to be captured.",
-            ),
-            setupParagraph = "The game starts in a cross formation: gold in the center with dragons surrounding it, and two ravens behind each dragon."
-        ),
-        boardSize = GameRules.defaultBoardSize,
-        specialSquare = defaultSpecialSquare,
-        presetBoard = originalStylePresetBoard,
-        startingSide = Side.ravens,
-        ruleSet = OriginalStyleRuleEngine()
-    )
-
     private val sherwoodRules = RuleConfiguration(
-        summary = createOriginalStyleSummary(
+        summary = createSherwoodSummary(
             id = "sherwood-rules",
             name = "Sherwood Rules",
             moveParagraphs = listOf(
@@ -152,32 +71,13 @@ internal object RuleCatalog {
         ),
         boardSize = GameRules.defaultBoardSize,
         specialSquare = defaultSpecialSquare,
-        presetBoard = originalStylePresetBoard,
+        presetBoard = sherwoodPresetBoard,
         startingSide = Side.ravens,
-        ruleSet = OriginalStyleRuleEngine(goldMovesOneSquareAtATime = true)
-    )
-
-    private val squareOneRules = RuleConfiguration(
-        summary = createOriginalStyleSummary(
-            id = "square-one",
-            name = "Square One",
-            moveParagraphs = listOf(
-                "Ravens move first.",
-                "Ravens and dragons move any distance orthogonally without jumping. The gold is moved by the dragons and may move only one square orthogonally at a time.",
-                "No piece may land on the center square after the gold leaves it, and only the gold may land on the corner squares.",
-                "You may not make a move that causes any of your own pieces to be captured.",
-            ),
-            setupParagraph = "The game starts in a cross formation: gold in the center with dragons surrounding it, and eight ravens around the dragons."
-        ),
-        boardSize = GameRules.defaultBoardSize,
-        specialSquare = defaultSpecialSquare,
-        presetBoard = squareOnePresetBoard,
-        startingSide = Side.ravens,
-        ruleSet = OriginalStyleRuleEngine(goldMovesOneSquareAtATime = true)
+        ruleSet = SherwoodRuleEngine
     )
 
     private val sherwoodX9Rules = RuleConfiguration(
-        summary = createOriginalStyleSummary(
+        summary = createSherwoodSummary(
             id = "sherwood-x-9",
             name = "Sherwood x 9",
             moveParagraphs = listOf(
@@ -192,36 +92,13 @@ internal object RuleCatalog {
         specialSquare = "e5",
         presetBoard = sherwoodX9PresetBoard,
         startingSide = Side.ravens,
-        ruleSet = OriginalStyleRuleEngine(goldMovesOneSquareAtATime = true)
-    )
-
-    private val squareOneX9Rules = RuleConfiguration(
-        summary = createOriginalStyleSummary(
-            id = "square-one-x-9",
-            name = "Square One x 9",
-            moveParagraphs = listOf(
-                "Ravens move first.",
-                "Ravens and dragons move any distance orthogonally without jumping. The gold is moved by the dragons and may move only one square orthogonally at a time.",
-                "No piece may land on the center square after the gold leaves it, and only the gold may land on the corner squares.",
-                "You may not make a move that causes any of your own pieces to be captured.",
-            ),
-            setupParagraph = "The game starts in a cross formation: gold in the center with dragons surrounding it, and eight ravens around the dragons."
-        ),
-        boardSize = 9,
-        specialSquare = "e5",
-        presetBoard = squareOneX9PresetBoard,
-        startingSide = Side.ravens,
-        ruleSet = OriginalStyleRuleEngine(goldMovesOneSquareAtATime = true)
+        ruleSet = SherwoodRuleEngine
     )
 
     private val ruleConfigurations = listOf(
         freePlay,
-        trivial,
-        originalGame,
         sherwoodRules,
-        squareOneRules,
-        sherwoodX9Rules,
-        squareOneX9Rules
+        sherwoodX9Rules
     )
     private val ruleConfigurationsById = ruleConfigurations.associateBy { it.summary.id }
 
@@ -232,7 +109,7 @@ internal object RuleCatalog {
         ruleConfigurationsById[ruleConfigurationId]
             ?: throw InvalidCommandException("Unknown rule configuration: $ruleConfigurationId")
 
-    private fun createOriginalStyleSummary(
+    private fun createSherwoodSummary(
         id: String,
         name: String,
         moveParagraphs: List<String>,

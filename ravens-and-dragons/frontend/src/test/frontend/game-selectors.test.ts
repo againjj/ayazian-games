@@ -238,7 +238,7 @@ describe("game selectors", () => {
             game: {
                 session: createSession(
                     {
-                        selectedRuleConfigurationId: "original-game",
+                        selectedRuleConfigurationId: "sherwood-rules",
                         ravensPlayerUserId: null
                     },
                     {
@@ -274,7 +274,7 @@ describe("game selectors", () => {
             game: {
                 session: createSession(
                     {
-                        selectedRuleConfigurationId: "square-one-x-9",
+                        selectedRuleConfigurationId: "sherwood-x-9",
                         ravensPlayerUserId: null
                     },
                     {
@@ -310,7 +310,7 @@ describe("game selectors", () => {
             game: {
                 session: createSession(
                     {
-                        selectedRuleConfigurationId: "trivial"
+                        selectedRuleConfigurationId: "free-play"
                     },
                     {
                         turns: []
@@ -618,16 +618,16 @@ describe("game selectors", () => {
         expect(selectStatusText(store.getState())).toBe("Ravens moved. Capture a piece, or skip the capture.");
     });
 
-    test("original game targetable squares only include legal orthogonal moves", () => {
+    test("sherwood targetable squares only include legal orthogonal moves", () => {
         const store = createAppStore({
             game: {
                 session: createSession(
                     {
-                        selectedRuleConfigurationId: "original-game"
+                        selectedRuleConfigurationId: "sherwood-rules"
                     },
                     {
                         phase: "move",
-                        ruleConfigurationId: "original-game",
+                        ruleConfigurationId: "sherwood-rules",
                         board: {
                             d4: "gold",
                             d5: "dragon",
@@ -654,16 +654,16 @@ describe("game selectors", () => {
         expect(targetableSquares).not.toContain("a1");
     });
 
-    test("original game targetable squares exclude self-capturing moves", () => {
+    test("sherwood targetable squares exclude self-capturing moves", () => {
         const store = createAppStore({
             game: {
                 session: createSession(
                     {
-                        selectedRuleConfigurationId: "original-game"
+                        selectedRuleConfigurationId: "sherwood-rules"
                     },
                     {
                         phase: "move",
-                        ruleConfigurationId: "original-game",
+                        ruleConfigurationId: "sherwood-rules",
                         activeSide: "ravens",
                         board: {
                             b4: "raven",
@@ -687,16 +687,16 @@ describe("game selectors", () => {
         expect(targetableSquares).not.toContain("b1");
     });
 
-    test("original game targetable squares exclude self captures even when the move would also capture an enemy", () => {
+    test("sherwood targetable squares exclude self captures even when the move would also capture an enemy", () => {
         const store = createAppStore({
             game: {
                 session: createSession(
                     {
-                        selectedRuleConfigurationId: "original-game"
+                        selectedRuleConfigurationId: "sherwood-rules"
                     },
                     {
                         phase: "move",
-                        ruleConfigurationId: "original-game",
+                        ruleConfigurationId: "sherwood-rules",
                         activeSide: "ravens",
                         board: {
                             d6: "raven",
@@ -730,16 +730,16 @@ describe("game selectors", () => {
         expect(targetableSquares).not.toContain("d3");
     });
 
-    test("original game targetable squares exclude moves that expose other friendly pieces to capture", () => {
+    test("sherwood targetable squares exclude moves that expose other friendly pieces to capture", () => {
         const store = createAppStore({
             game: {
                 session: createSession(
                     {
-                        selectedRuleConfigurationId: "original-game"
+                        selectedRuleConfigurationId: "sherwood-rules"
                     },
                     {
                         phase: "move",
-                        ruleConfigurationId: "original-game",
+                        ruleConfigurationId: "sherwood-rules",
                         activeSide: "dragons",
                         board: {
                             d7: "raven",
@@ -820,80 +820,6 @@ describe("game selectors", () => {
                         specialSquare: "e5",
                         phase: "move",
                         ruleConfigurationId: "sherwood-x-9",
-                        activeSide: "dragons",
-                        board: {
-                            e6: "gold",
-                            a9: "raven"
-                        }
-                    }
-                ),
-                isSubmitting: false,
-                loadState: "ready",
-                connectionState: "open",
-                feedbackMessage: null
-            },
-            ui: {
-                selectedSquare: "e6"
-            }
-        });
-
-        const targetableSquares = selectTargetableSquares(store.getState());
-
-        expect(targetableSquares).toContain("d6");
-        expect(targetableSquares).toContain("f6");
-        expect(targetableSquares).toContain("e7");
-        expect(targetableSquares).not.toContain("e9");
-        expect(targetableSquares).not.toContain("a6");
-    });
-
-    test("square one only allows one-step gold targets", () => {
-        const store = createAppStore({
-            game: {
-                session: createSession(
-                    {
-                        selectedRuleConfigurationId: "square-one"
-                    },
-                    {
-                        phase: "move",
-                        ruleConfigurationId: "square-one",
-                        activeSide: "dragons",
-                        board: {
-                            d5: "gold",
-                            a7: "raven"
-                        }
-                    }
-                ),
-                isSubmitting: false,
-                loadState: "ready",
-                connectionState: "open",
-                feedbackMessage: null
-            },
-            ui: {
-                selectedSquare: "d5"
-            }
-        });
-
-        const targetableSquares = selectTargetableSquares(store.getState());
-
-        expect(targetableSquares).toContain("c5");
-        expect(targetableSquares).toContain("e5");
-        expect(targetableSquares).toContain("d6");
-        expect(targetableSquares).not.toContain("d7");
-        expect(targetableSquares).not.toContain("a5");
-    });
-
-    test("square one x 9 only allows one-step gold targets on a 9x9 board", () => {
-        const store = createAppStore({
-            game: {
-                session: createSession(
-                    {
-                        selectedRuleConfigurationId: "square-one-x-9"
-                    },
-                    {
-                        boardSize: 9,
-                        specialSquare: "e5",
-                        phase: "move",
-                        ruleConfigurationId: "square-one-x-9",
                         activeSide: "dragons",
                         board: {
                             e6: "gold",

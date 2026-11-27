@@ -11,37 +11,34 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class OriginalStyleBotSearchTest {
+class SherwoodBotSearchTest {
 
     @Test
-    fun `fast original-style search legal move generation matches canonical rules`() {
+    fun `fast Sherwood search legal move generation matches canonical rules`() {
         representativeSnapshots().forEach { snapshot ->
-            assertTrue(OriginalStyleBotSearch.supports(snapshot))
-            assertEquals(GameRules.getLegalMoves(snapshot), OriginalStyleBotSearch.getLegalMoves(snapshot))
-            assertEquals(GameRules.countLegalMoves(snapshot), OriginalStyleBotSearch.countLegalMoves(snapshot))
+            assertTrue(SherwoodBotSearch.supports(snapshot))
+            assertEquals(GameRules.getLegalMoves(snapshot), SherwoodBotSearch.getLegalMoves(snapshot))
+            assertEquals(GameRules.countLegalMoves(snapshot), SherwoodBotSearch.countLegalMoves(snapshot))
         }
     }
 
     @Test
-    fun `fast original-style search move application matches canonical rules for representative legal moves`() {
+    fun `fast Sherwood search move application matches canonical rules for representative legal moves`() {
         representativeSnapshots().forEach { snapshot ->
             GameRules.getLegalMoves(snapshot)
                 .take(8)
                 .forEach { move ->
                     assertEquals(
                         GameRules.movePiece(snapshot, move.origin, move.destination),
-                        OriginalStyleBotSearch.applyMove(snapshot, move)
+                        SherwoodBotSearch.applyMove(snapshot, move)
                     )
                 }
         }
     }
 
     private fun representativeSnapshots(): List<GameSnapshot> = listOf(
-        GameRules.startGame("original-game"),
         GameRules.startGame("sherwood-rules"),
-        GameRules.startGame("square-one"),
         GameRules.startGame("sherwood-x-9"),
-        GameRules.startGame("square-one-x-9"),
         sherwoodRegressionPosition()
     )
 

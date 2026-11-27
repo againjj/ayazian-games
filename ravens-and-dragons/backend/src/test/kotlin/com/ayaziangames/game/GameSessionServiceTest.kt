@@ -53,7 +53,7 @@ class GameSessionServiceTest {
 
         val created = service.createGame(
             CreateGameRequest(
-                ruleConfigurationId = "trivial",
+                ruleConfigurationId = "sherwood-rules",
                 startingSide = Side.ravens,
                 boardSize = 9,
                 board = mapOf("a1" to Piece.gold)
@@ -61,12 +61,12 @@ class GameSessionServiceTest {
         )
 
         assertEquals(GameLifecycle.active, created.lifecycle)
-        assertEquals("trivial", created.selectedRuleConfigurationId)
+        assertEquals("sherwood-rules", created.selectedRuleConfigurationId)
         assertEquals(Phase.move, created.snapshot.phase)
         assertEquals(7, created.selectedBoardSize)
-        assertEquals(Side.dragons, created.selectedStartingSide)
-        assertEquals(Piece.dragon, created.snapshot.board["a1"])
-        assertEquals(Piece.gold, created.snapshot.board["a2"])
+        assertEquals(Side.ravens, created.selectedStartingSide)
+        assertEquals(Piece.gold, created.snapshot.board["d4"])
+        assertEquals(Piece.dragon, created.snapshot.board["d5"])
     }
 
     @Test
@@ -161,15 +161,15 @@ class GameSessionServiceTest {
             GameCommandRequest(
                 expectedVersion = 0,
                 type = "select-rule-configuration",
-                ruleConfigurationId = "trivial"
+                ruleConfigurationId = "sherwood-rules"
             )
         )
 
-        assertEquals("trivial", updated.selectedRuleConfigurationId)
+        assertEquals("sherwood-rules", updated.selectedRuleConfigurationId)
         assertEquals(GameLifecycle.new, updated.lifecycle)
         assertEquals(Phase.none, updated.snapshot.phase)
-        assertEquals(Piece.dragon, updated.snapshot.board["a1"])
-        assertEquals(Piece.gold, updated.snapshot.board["a2"])
+        assertEquals(Piece.gold, updated.snapshot.board["d4"])
+        assertEquals(Piece.dragon, updated.snapshot.board["d5"])
     }
 
     @Test
@@ -334,12 +334,12 @@ class GameSessionServiceTest {
     }
 
     @Test
-    fun `supported release two rulesets expose every selectable bot`() {
+    fun `retained preset rulesets expose every selectable bot`() {
         val registry = BotRegistry(object : RandomIndexSource {
             override fun nextInt(bound: Int): Int = 0
         })
 
-        BotRegistry.releaseTwoSupportedRuleConfigurationIds.forEach { ruleConfigurationId ->
+        BotRegistry.baselineBotRuleConfigurationIds.forEach { ruleConfigurationId ->
             assertEquals(
                 listOf(
                     BotRegistry.randomBotId,
@@ -380,7 +380,7 @@ class GameSessionServiceTest {
     fun `unsupported rulesets reject bot assignment`() {
         val service = createService()
 
-        listOf(GameRules.freePlayRuleConfigurationId, "trivial").forEach { ruleConfigurationId ->
+        listOf(GameRules.freePlayRuleConfigurationId).forEach { ruleConfigurationId ->
             val game = service.createGame(CreateGameRequest(ruleConfigurationId = ruleConfigurationId))
             service.claimSide(game.id, Side.dragons, "player-one")
 

@@ -4,9 +4,7 @@ import com.ayaziangames.game.bot.*
 import com.ayaziangames.game.model.*
 
 
-internal class OriginalStyleRuleEngine(
-    private val goldMovesOneSquareAtATime: Boolean = false
-) : RuleSet {
+internal object SherwoodRuleEngine : RuleSet {
     override fun getLegalMoves(snapshot: GameSnapshot): List<LegalMove> =
         legalMoveSequence(snapshot)
             .sortedWith(compareBy(LegalMove::origin, LegalMove::destination))
@@ -20,7 +18,7 @@ internal class OriginalStyleRuleEngine(
         require(path.isNotEmpty() || origin[0] == destination[0] || origin.drop(1) == destination.drop(1)) {
             "Pieces must move vertically or horizontally."
         }
-        if (goldMovesOneSquareAtATime && piece == Piece.gold) {
+        if (piece == Piece.gold) {
             require(isSingleOrthogonalStep(origin, destination, snapshot.boardSize)) {
                 "The gold may move only one square at a time."
             }
@@ -51,7 +49,7 @@ internal class OriginalStyleRuleEngine(
             capturedSquares = { movedSnapshot ->
                 getAutomaticallyCapturedSquares(movedSnapshot, snapshot.activeSide)
             },
-            resolveOutcome = ::determineOriginalGameOutcome
+            resolveOutcome = ::determineSherwoodOutcome
         )
 
     override fun finishCommittedTurn(snapshot: GameSnapshot): GameSnapshot {
@@ -85,7 +83,7 @@ internal class OriginalStyleRuleEngine(
             .asSequence()
             .filter { (_, piece) -> GameRules.sideOwnsPiece(snapshot.activeSide, piece) }
             .flatMap { (origin, piece) ->
-                val candidateDestinations = if (goldMovesOneSquareAtATime && piece == Piece.gold) {
+                val candidateDestinations = if (piece == Piece.gold) {
                     BoardCoordinates.neighbors(origin, snapshot.boardSize)
                         .asSequence()
                         .filter { destination -> !snapshot.board.containsKey(destination) }
@@ -137,7 +135,7 @@ internal class OriginalStyleRuleEngine(
             }
     }
 
-    private fun determineOriginalGameOutcome(snapshot: GameSnapshot, destination: String): String? {
+    private fun determineSherwoodOutcome(snapshot: GameSnapshot, destination: String): String? {
         if (snapshot.board[destination] == Piece.gold && BoardCoordinates.isCorner(destination, snapshot.boardSize)) {
             return "Dragons win"
         }

@@ -29,13 +29,13 @@ class GameCommandControllerTest : AbstractGameControllerTestSupport() {
     }
 
     @Test
-    fun `selecting original game updates the idle session and start game uses its preset board`() {
+    fun `selecting sherwood updates the idle session and start game uses its preset board`() {
         val gameId = createIdleGame()
 
-        postGameCommand(gameId, command(0, "select-rule-configuration", ruleConfigurationId = "original-game")).andExpect {
+        postGameCommand(gameId, command(0, "select-rule-configuration", ruleConfigurationId = "sherwood-rules")).andExpect {
             status { isOk() }
-            jsonPath("$.selectedRuleConfigurationId", equalTo("original-game"))
-            jsonPath("$.snapshot.ruleConfigurationId", equalTo("original-game"))
+            jsonPath("$.selectedRuleConfigurationId", equalTo("sherwood-rules"))
+            jsonPath("$.snapshot.ruleConfigurationId", equalTo("sherwood-rules"))
             jsonPath("$.snapshot.phase", equalTo("none"))
             jsonPath("$.snapshot.board.d4", equalTo("gold"))
         }
@@ -81,6 +81,16 @@ class GameCommandControllerTest : AbstractGameControllerTestSupport() {
             jsonPath("$.snapshot.phase", equalTo("move"))
             jsonPath("$.snapshot.boardSize", equalTo(9))
             jsonPath("$.snapshot.specialSquare", equalTo("e5"))
+        }
+    }
+
+    @Test
+    fun `selecting an unsupported free play board size is rejected`() {
+        val gameId = createIdleGame()
+
+        postGameCommand(gameId, command(0, "select-board-size", boardSize = 8)).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message", equalTo("Board size must be one of: 5, 7, 9, 11."))
         }
     }
 

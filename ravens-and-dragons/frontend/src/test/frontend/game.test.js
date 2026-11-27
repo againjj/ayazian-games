@@ -66,6 +66,11 @@ test("board helpers support larger board dimensions", () => {
     assert.equal(getSquareName(4, 4, 9), "e5");
 });
 
+test("board helpers reject discarded board dimensions", () => {
+    assert.throws(() => getColumnLetters(8), /Board size must be one of: 5, 7, 9, 11/);
+    assert.throws(() => getRowNumbers(13), /Board size must be one of: 5, 7, 9, 11/);
+});
+
 test("selected square stays local only when it remains valid for the shared snapshot", () => {
     assert.equal(normalizeSelectedSquare(snapshot, "a1"), "a1");
     assert.equal(normalizeSelectedSquare(snapshot, "b2"), null);

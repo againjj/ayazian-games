@@ -7,10 +7,11 @@ import com.ayaziangames.game.model.*
 import java.util.concurrent.ConcurrentHashMap
 
 object BoardCoordinates {
+    val supportedBoardSizes = setOf(5, 7, 9, 11)
     private val geometries = ConcurrentHashMap<Int, BoardGeometry>()
 
     fun isValidBoardSize(boardSize: Int): Boolean =
-        boardSize in 3..26
+        boardSize in supportedBoardSizes
 
     fun isValidSquare(square: String, boardSize: Int): Boolean {
         if (!isValidBoardSize(boardSize)) {
@@ -82,7 +83,9 @@ object BoardCoordinates {
         geometry(boardSize).orthogonalRays[square] ?: emptyList()
 
     private fun geometry(boardSize: Int): BoardGeometry {
-        require(isValidBoardSize(boardSize)) { "Board size must be between 3 and 26." }
+        require(isValidBoardSize(boardSize)) {
+            "Board size must be one of: ${supportedBoardSizes.joinToString()}."
+        }
         return geometries.computeIfAbsent(boardSize, ::BoardGeometry)
     }
 
