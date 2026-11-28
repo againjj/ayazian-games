@@ -42,12 +42,8 @@ object GameRules {
         turns = snapshot.turns + TurnRecord(type = TurnType.gameOver, outcome = outcome)
     )
 
-    fun commitTurn(snapshot: GameSnapshot, capturedSquares: List<String> = emptyList()): GameSnapshot =
-        RuleCatalog.getRuleConfiguration(snapshot.ruleConfigurationId).ruleSet.commitPendingTurn(
-            snapshot.copy(
-                pendingMove = snapshot.pendingMove?.copy(capturedSquares = capturedSquares)
-            )
-        )
+    fun commitTurn(snapshot: GameSnapshot): GameSnapshot =
+        RuleCatalog.getRuleConfiguration(snapshot.ruleConfigurationId).ruleSet.commitPendingTurn(snapshot)
 
     fun getCapturableSquares(snapshot: GameSnapshot): List<String> =
         RuleCatalog.getRuleConfiguration(snapshot.ruleConfigurationId).ruleSet.getCapturableSquares(snapshot)

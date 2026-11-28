@@ -313,7 +313,7 @@ export const selectStatusText = createSelector(
         }
 
         if (snapshot.phase === "capture") {
-            return `${snapshot.activeSide === "dragons" ? "Dragons" : "Ravens"} moved. Capture a piece, or skip the capture.`;
+            return `${snapshot.activeSide === "dragons" ? "Dragons" : "Ravens"} moved. Capture pieces, or skip the remaining captures.`;
         }
 
         if (activeBotName) {

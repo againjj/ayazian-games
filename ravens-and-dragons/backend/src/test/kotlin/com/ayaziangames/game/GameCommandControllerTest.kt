@@ -125,6 +125,34 @@ class GameCommandControllerTest : AbstractGameControllerTestSupport() {
     }
 
     @Test
+    fun `free play allows multiple capture commands before skip capture commits the turn`() {
+        val game = createGame(
+            CreateGameRequest(
+                board = mapOf(
+                    "a1" to Piece.dragon,
+                    "b2" to Piece.raven,
+                    "c2" to Piece.raven,
+                    "d4" to Piece.gold
+                )
+            )
+        )
+
+        val moved = executeGameCommand(game.id, command(game.version, "move-piece", origin = "a1", destination = "a2"))
+        val firstCapture = executeGameCommand(game.id, command(moved.version, "capture-piece", square = "b2"))
+        val secondCapture = executeGameCommand(game.id, command(firstCapture.version, "capture-piece", square = "c2"))
+        val committed = executeGameCommand(game.id, command(secondCapture.version, "skip-capture"))
+
+        org.junit.jupiter.api.Assertions.assertEquals(Phase.capture, firstCapture.snapshot.phase)
+        org.junit.jupiter.api.Assertions.assertEquals(listOf("b2"), firstCapture.snapshot.pendingMove?.capturedSquares)
+        org.junit.jupiter.api.Assertions.assertEquals(listOf("b2", "c2"), secondCapture.snapshot.pendingMove?.capturedSquares)
+        org.junit.jupiter.api.Assertions.assertEquals(Phase.move, committed.snapshot.phase)
+        org.junit.jupiter.api.Assertions.assertEquals(
+            listOf("b2", "c2"),
+            committed.snapshot.turns.single().capturedSquares
+        )
+    }
+
+    @Test
     fun `unknown setup-era command before starting a game leaves game unchanged`() {
         val gameId = createIdleGame()
         val before = currentGame(gameId)

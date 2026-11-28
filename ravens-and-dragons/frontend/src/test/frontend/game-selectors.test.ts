@@ -615,7 +615,7 @@ describe("game selectors", () => {
             }
         });
 
-        expect(selectStatusText(store.getState())).toBe("Ravens moved. Capture a piece, or skip the capture.");
+        expect(selectStatusText(store.getState())).toBe("Ravens moved. Capture pieces, or skip the remaining captures.");
     });
 
     test("sherwood targetable squares only include legal orthogonal moves", () => {

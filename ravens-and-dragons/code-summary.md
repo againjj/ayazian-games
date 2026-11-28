@@ -109,6 +109,7 @@ Server-only undo history stores compact restore-state entries instead of full sn
 - New games offer `Free Play`, `Sherwood Rules`, and `Sherwood x 9`. Free Play supports only 5x5, 7x7, 9x9, and 11x11 boards.
 - The create screen sends its drafted setup to `POST /api/games/ravens-and-dragons`.
 - The create screen defaults to publicly listing new games and includes the selected public/private choice in the create request.
+- Free Play keeps its capture phase open for any number of capture commands; `Skip Capture` commits the move and all accumulated captures.
 - The app shell renders Ravens and Dragons through the registered frontend game entry while using shared platform frontend contracts/helpers for auth, game-entry typing, and fullscreen wiring.
 - The create and active game screens show `Ravens and Dragons` inside the content area and use the Ravens-specific page layout class. The create screen splits its configuration and board panels evenly on wide screens, while the active game screen places its information panel left of the board and spans its rules panel below the main panels.
 - Shared browser styles now live in `app/frontend/src/main/frontend/styles/styles.css`; Ravens components continue using the shared game layout, board sizing, and board highlight classes from that app-owned bundle.

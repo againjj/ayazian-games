@@ -114,18 +114,26 @@ class GameRulesTest {
     }
 
     @Test
-    fun `free play capture removes the piece and commits the move`() {
-        val captured = GameRules.capturePiece(
+    fun `free play allows multiple captures before the move is committed`() {
+        val firstCapture = GameRules.capturePiece(
             createFreePlayCaptureSnapshot(),
             "b2"
         )
+        val secondCapture = GameRules.capturePiece(firstCapture, "c2")
+        val committed = GameRules.commitTurn(secondCapture)
 
-        assertFalse(captured.board.containsKey("b2"))
-        assertEquals(Phase.move, captured.phase)
-        assertEquals(Side.ravens, captured.activeSide)
+        assertFalse(firstCapture.board.containsKey("b2"))
+        assertEquals(Phase.capture, firstCapture.phase)
+        assertEquals(Side.dragons, firstCapture.activeSide)
+        assertEquals(listOf("b2"), firstCapture.pendingMove?.capturedSquares)
+        assertTrue(firstCapture.turns.isEmpty())
+        assertFalse(secondCapture.board.containsKey("c2"))
+        assertEquals(listOf("b2", "c2"), secondCapture.pendingMove?.capturedSquares)
+        assertEquals(Phase.move, committed.phase)
+        assertEquals(Side.ravens, committed.activeSide)
         assertEquals(
-            listOf(TurnRecord(type = TurnType.move, from = "a1", to = "a2", capturedSquares = listOf("b2"))),
-            captured.turns
+            listOf(TurnRecord(type = TurnType.move, from = "a1", to = "a2", capturedSquares = listOf("b2", "c2"))),
+            committed.turns
         )
     }
 
@@ -595,7 +603,8 @@ class GameRulesTest {
         board = linkedMapOf(
             "d4" to Piece.gold,
             "a2" to Piece.dragon,
-            "b2" to Piece.raven
+            "b2" to Piece.raven,
+            "c2" to Piece.raven
         ),
         phase = Phase.capture,
         activeSide = Side.dragons,

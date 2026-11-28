@@ -47,7 +47,12 @@ internal object FreePlayRuleEngine : RuleSet {
 
         val board = LinkedHashMap(snapshot.board)
         board.remove(square)
-        return commitPendingTurn(snapshot.copy(board = board, pendingMove = snapshot.pendingMove), listOf(square))
+        return snapshot.copy(
+            board = board,
+            pendingMove = snapshot.pendingMove?.copy(
+                capturedSquares = snapshot.pendingMove.capturedSquares + square
+            )
+        )
     }
 
     override fun commitPendingTurn(snapshot: GameSnapshot): GameSnapshot {
@@ -57,17 +62,6 @@ internal object FreePlayRuleEngine : RuleSet {
             activeSide = RuleEngineSupport.oppositeSide(snapshot.activeSide),
             pendingMove = null,
             turns = snapshot.turns + pendingMove
-        )
-    }
-
-    private fun commitPendingTurn(snapshot: GameSnapshot, capturedSquares: List<String>): GameSnapshot {
-        val pendingMove = snapshot.pendingMove ?: return snapshot
-        val completedMove = pendingMove.copy(capturedSquares = capturedSquares)
-        return snapshot.copy(
-            phase = Phase.move,
-            activeSide = RuleEngineSupport.oppositeSide(snapshot.activeSide),
-            pendingMove = null,
-            turns = snapshot.turns + completedMove
         )
     }
 }
