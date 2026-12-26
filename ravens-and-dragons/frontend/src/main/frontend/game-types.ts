@@ -65,6 +65,7 @@ export interface ServerGameSession {
     selectedRuleConfigurationId: string;
     selectedStartingSide: Side;
     selectedBoardSize: number;
+    explicitTurns: boolean;
     dragonsPlayerUserId?: string | null;
     ravensPlayerUserId?: string | null;
     dragonsBotId?: string | null;
@@ -99,6 +100,7 @@ export interface CreateGameRequest {
     boardSize?: number;
     board?: Record<string, Piece>;
     publiclyListed?: boolean;
+    explicitTurns?: boolean;
 }
 
 export interface CreateGameDraftState {
@@ -107,6 +109,7 @@ export interface CreateGameDraftState {
     selectedStartingSide: Side;
     selectedBoardSize: number;
     draftBoard: Record<string, Piece>;
+    explicitTurns: boolean;
 }
 
 export interface CreateGameResponse {
@@ -119,8 +122,6 @@ export interface GameCommandRequest {
     expectedVersion: number;
     type:
         | "move-piece"
-        | "capture-piece"
-        | "skip-capture"
         | "undo"
         | "end-game"
         | "claim-side"
@@ -129,6 +130,7 @@ export interface GameCommandRequest {
     square?: string;
     origin?: string;
     destination?: string;
+    capturedSquares?: string[];
     ruleConfigurationId?: string;
     side?: Side;
     boardSize?: number;

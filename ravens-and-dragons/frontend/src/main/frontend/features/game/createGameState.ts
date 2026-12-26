@@ -216,7 +216,8 @@ export const createDraftState = (): CreateGameDraftState => ({
     selectedRuleConfigurationId: defaultRuleConfigurationId,
     selectedStartingSide: freePlayDefaultStartingSide,
     selectedBoardSize: defaultBoardSize,
-    draftBoard: {}
+    draftBoard: {},
+    explicitTurns: true
 });
 
 export const createActiveDraftState = (): CreateGameDraftState => ({
@@ -298,7 +299,8 @@ export const buildCreateGameRequest = (draftState: CreateGameDraftState, publicl
         ruleConfigurationId: draftState.selectedRuleConfigurationId,
         startingSide: draftState.selectedStartingSide,
         boardSize: draftState.selectedBoardSize,
-        publiclyListed
+        publiclyListed,
+        explicitTurns: draftState.explicitTurns
     };
 
     if (draftState.selectedRuleConfigurationId === defaultRuleConfigurationId) {

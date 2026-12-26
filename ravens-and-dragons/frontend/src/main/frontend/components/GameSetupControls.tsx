@@ -15,6 +15,8 @@ interface GameSetupControlsProps {
     startGameHint?: ReactNode;
     publiclyListed: boolean;
     onPubliclyListedChange: (publiclyListed: boolean) => void;
+    explicitTurns: boolean;
+    onExplicitTurnsChange: (explicitTurns: boolean) => void;
     onStartGame?: () => void | Promise<void>;
 }
 
@@ -30,6 +32,8 @@ export const GameSetupControls = ({
     startGameHint,
     publiclyListed,
     onPubliclyListedChange,
+    explicitTurns,
+    onExplicitTurnsChange,
     onStartGame
 }: GameSetupControlsProps) => {
     const showSizeAndSideSelectors = selectedRuleConfigurationId === "free-play";
@@ -102,6 +106,19 @@ export const GameSetupControls = ({
                 </>
             ) : null}
             {startGameHint}
+            {!showSizeAndSideSelectors ? (
+                <label className="checkbox-row">
+                    <input
+                        type="checkbox"
+                        checked={explicitTurns}
+                        disabled={isDisabled}
+                        onChange={(event) => {
+                            onExplicitTurnsChange(event.target.checked);
+                        }}
+                    />
+                    <span>Explicit turns</span>
+                </label>
+            ) : null}
             <label className="checkbox-row">
                 <input
                     type="checkbox"

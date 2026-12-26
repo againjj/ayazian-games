@@ -366,4 +366,69 @@ describe("Board", () => {
 
         expect(store.getState().ui.selectedSquare).toBeNull();
     });
+
+    test("always keeps Free Play moves provisional, supports retargeting, toggles capture, and cancels", async () => {
+        const user = userEvent.setup();
+        const { store } = renderWithStore(<Board />, {
+            preloadedState: {
+                auth: { session: createAuthSession() },
+                game: {
+                    session: createSession(
+                        { explicitTurns: false, lifecycle: "active" },
+                        {
+                            phase: "move",
+                            activeSide: "dragons",
+                            board: { a1: "dragon", b2: "raven", b3: "raven", c1: "dragon", d4: "gold" }
+                        }
+                    ),
+                    viewerRole: "dragons",
+                    dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                    ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
+                    isSubmitting: false,
+                    loadState: "ready",
+                    connectionState: "open",
+                    feedbackMessage: null
+                }
+            }
+        });
+
+        await user.click(screen.getByRole("button", { name: "Square a1" }));
+        await user.click(screen.getByRole("button", { name: "Square a2" }));
+
+        expect(store.getState().game.session?.snapshot.board.a1).toBe("dragon");
+        expect(store.getState().ui.provisionalTurn).toEqual({
+            origin: "a1",
+            destination: "a2",
+            capturedSquares: []
+        });
+        expect(store.getState().ui.selectedSquare).toBeNull();
+        expect(screen.getByRole("button", { name: "Square a1" })).not.toHaveTextContent("D");
+        expect(screen.getByRole("button", { name: "Square a2" })).toHaveTextContent("D");
+
+        await user.click(screen.getByRole("button", { name: "Square c1" }));
+        expect(store.getState().ui.selectedSquare).toBeNull();
+
+        await user.click(screen.getByRole("button", { name: "Square b2" }));
+        expect(store.getState().ui.provisionalTurn?.capturedSquares).toEqual(["b2"]);
+        expect(screen.getByRole("button", { name: "Square b2" })).toHaveClass("capture-marked");
+
+        await user.click(screen.getByRole("button", { name: "Square b3" }));
+        expect(store.getState().ui.provisionalTurn?.capturedSquares).toEqual(["b2", "b3"]);
+        expect(screen.getByRole("button", { name: "Square b3" })).toHaveClass("capture-marked");
+
+        await user.click(screen.getByRole("button", { name: "Square b2" }));
+        expect(store.getState().ui.provisionalTurn?.capturedSquares).toEqual(["b3"]);
+
+        await user.click(screen.getByRole("button", { name: "Square a2" }));
+        expect(store.getState().ui.selectedSquare).toBe("a2");
+        await user.click(screen.getByRole("button", { name: "Square c3" }));
+        expect(store.getState().ui.provisionalTurn?.destination).toBe("c3");
+        expect(store.getState().ui.selectedSquare).toBeNull();
+
+        await user.click(screen.getByRole("button", { name: "Square c3" }));
+        await user.click(screen.getByRole("button", { name: "Square a1" }));
+        expect(store.getState().ui.provisionalTurn).toBeNull();
+        expect(store.getState().ui.selectedSquare).toBeNull();
+        expect(screen.getByRole("button", { name: "Square a1" })).toHaveTextContent("D");
+    });
 });

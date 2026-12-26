@@ -100,7 +100,7 @@ The canonical board is represented on the server as `Map<String, Piece>` and on 
 
 `GameSnapshot` contains board state, board size, special square, phase, active side, pending move, turn history, rule configuration id, and position keys.
 
-`GameSession` wraps the snapshot with id/version/timestamps, lifecycle, undo availability, available rule configurations, selected setup metadata, player seat ids, bot seat ids, and creator id.
+`GameSession` wraps the snapshot with id/version/timestamps, lifecycle, undo availability, available rule configurations, selected setup metadata, the persisted explicit-turn configuration, player seat ids, bot seat ids, and creator id. Missing `explicitTurns` values in older persisted sessions deserialize as `false`.
 
 Server-only undo history stores compact restore-state entries instead of full snapshots.
 
@@ -109,7 +109,9 @@ Server-only undo history stores compact restore-state entries instead of full sn
 - New games offer `Free Play`, `Sherwood Rules`, and `Sherwood x 9`. Free Play supports only 5x5, 7x7, 9x9, and 11x11 boards.
 - The create screen sends its drafted setup to `POST /api/games/ravens-and-dragons`.
 - The create screen defaults to publicly listing new games and includes the selected public/private choice in the create request.
-- Free Play keeps its capture phase open for any number of capture commands; `Skip Capture` commits the move and all accumulated captures.
+- Free Play always keeps piece movement and capture marks in browser-local Redux state until the acting player presses `End Turn`. One atomic `move-piece` command contains the move and any number of selected captures; an empty capture list skips capture.
+- The create screen defaults `Explicit turns` on. Sherwood honors that setting by either submitting a move immediately or keeping it provisional until `End Turn`; its automatic captures are always resolved by the server and are not listed in the command. Free Play always uses the provisional flow even for older persisted games whose `explicitTurns` value defaults to `false`.
+- During a provisional turn, the moved piece is deselected after each placement and may be selected again for retargeting. Free Play allows retargeting to any empty square, while Sherwood retains its legal row/column movement constraints. Returning the piece to its original square cancels the provisional turn and unlocks the other pieces. Any number of optional Free Play captures and all rule-required Sherwood captures are marked with reversible red X overlays; retargeting clears all marks, and required Sherwood captures must all be marked before the turn can end.
 - The app shell renders Ravens and Dragons through the registered frontend game entry while using shared platform frontend contracts/helpers for auth, game-entry typing, and fullscreen wiring.
 - The create and active game screens show `Ravens and Dragons` inside the content area and use the Ravens-specific page layout class. The create screen splits its configuration and board panels evenly on wide screens, while the active game screen places its information panel left of the board and spans its rules panel below the main panels.
 - Shared browser styles now live in `app/frontend/src/main/frontend/styles/styles.css`; Ravens components continue using the shared game layout, board sizing, and board highlight classes from that app-owned bundle.

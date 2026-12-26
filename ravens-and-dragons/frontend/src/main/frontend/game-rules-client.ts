@@ -183,7 +183,7 @@ const isGoldCapturedInSherwood = (
     return isRegularPieceCapturedInSherwood(board, square, "ravens", snapshot);
 };
 
-const getAutoCapturedSquaresInSherwood = (
+export const getAutoCapturedSquaresInSherwood = (
     board: Record<string, Piece>,
     capturingSide: Side,
     snapshot: ServerGameSnapshot
@@ -282,6 +282,21 @@ export const getTargetableSquares = (snapshot: ServerGameSnapshot, selectedSquar
 };
 
 export const getPieceAtSquare = (snapshot: ServerGameSnapshot, square: string): Piece | undefined => snapshot.board[square];
+
+export const applyProvisionalMove = (
+    snapshot: ServerGameSnapshot,
+    origin: string,
+    destination: string
+): ServerGameSnapshot => {
+    const piece = snapshot.board[origin];
+    if (!piece) {
+        return snapshot;
+    }
+    const board = { ...snapshot.board };
+    delete board[origin];
+    board[destination] = piece;
+    return { ...snapshot, board };
+};
 
 export const normalizeSelectedSquare = (
     snapshot: ServerGameSnapshot,

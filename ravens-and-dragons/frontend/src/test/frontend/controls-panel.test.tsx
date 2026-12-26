@@ -14,7 +14,6 @@ const renderPanel = (
         <ControlsPanel
             onEndGame={vi.fn()}
             onUndo={vi.fn()}
-            onSkipCapture={vi.fn()}
         />,
         {
             preloadedState: {
@@ -47,11 +46,10 @@ describe("ControlsPanel", () => {
         renderPanel(createSession());
 
         expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
-        expect(screen.queryByRole("button", { name: "Skip Capture" })).toBeNull();
         expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     });
 
-    test("shows end game, skip capture, and undo during active play", () => {
+    test("shows end game and undo during active play", () => {
         renderPanel(
             createSession(
                 {
@@ -74,7 +72,6 @@ describe("ControlsPanel", () => {
 
         const buttons = screen.getAllByRole("button");
         expect(screen.getByRole("button", { name: "End Game" })).toBeEnabled();
-        expect(screen.getByRole("button", { name: "Skip Capture" })).toBeDisabled();
         expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
         expect(buttons.indexOf(screen.getByRole("button", { name: "End Game" }))).toBeGreaterThan(
             buttons.indexOf(screen.getByRole("button", { name: "Undo" }))
@@ -156,25 +153,7 @@ describe("ControlsPanel", () => {
         expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
     });
 
-    test("enables capture skipping only during the capture phase", () => {
-        renderPanel(
-            createSession(
-                {
-                    lifecycle: "active"
-                },
-                {
-                    phase: "capture",
-                    activeSide: "ravens"
-                }
-            )
-        );
-
-        expect(screen.getByRole("button", { name: "End Game" })).toBeEnabled();
-        expect(screen.getByRole("button", { name: "Skip Capture" })).toBeEnabled();
-        expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
-    });
-
-    test("hides manual capture and manual end controls for automatic configurations", () => {
+    test("hides manual end controls for automatic configurations", () => {
         renderPanel(
             createSession(
                 {
@@ -188,7 +167,6 @@ describe("ControlsPanel", () => {
             )
         );
 
-        expect(screen.queryByRole("button", { name: "Skip Capture" })).toBeNull();
         expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
         expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
     });
@@ -209,6 +187,5 @@ describe("ControlsPanel", () => {
 
         expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
         expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
-        expect(screen.queryByRole("button", { name: "Skip Capture" })).toBeNull();
     });
 });

@@ -102,6 +102,7 @@ data class GameSession(
     val selectedRuleConfigurationId: String,
     val selectedStartingSide: Side,
     val selectedBoardSize: Int,
+    val explicitTurns: Boolean = false,
     val dragonsPlayerUserId: String? = null,
     val ravensPlayerUserId: String? = null,
     val dragonsBotId: String? = null,
@@ -113,7 +114,8 @@ data class CreateGameRequest(
     val ruleConfigurationId: String? = null,
     val startingSide: Side? = null,
     val boardSize: Int? = null,
-    val board: Map<String, Piece>? = null
+    val board: Map<String, Piece>? = null,
+    val explicitTurns: Boolean = true
 )
 
 data class CreateGameResponse(
@@ -126,6 +128,7 @@ data class GameCommandRequest(
     val square: String? = null,
     val origin: String? = null,
     val destination: String? = null,
+    val capturedSquares: List<String> = emptyList(),
     val ruleConfigurationId: String? = null,
     val side: Side? = null,
     val boardSize: Int? = null,

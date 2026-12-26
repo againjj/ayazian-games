@@ -98,6 +98,7 @@ The Gradle wrapper is pinned to Gradle 9.4.1. Java 21 is the project toolchain. 
 - Magic: the Gathering creates an active placeholder game and supports only an `endGame` command that finishes it. It is registered only for local `bootRun`.
 - The canonical Lunar Base standard-card DSL script is converted to compiled Kotlin source during the build, avoiding runtime Kotlin compiler/classpath requirements in the packaged Spring Boot jar.
 - Seat and bot actions are Ravens command types sent through the command endpoint. Ravens uses a platform-owned player picker to add the current user, another existing player, or a legal bot opponent to open seats while allowing the current user to take a second seat when game rules allow it.
+- Ravens games persist an `explicitTurns` option. New games default it on, while legacy persisted payloads default it off. Free Play always keeps a turn provisional until `End Turn` submits one atomic move command containing every selected capture; Sherwood uses the same move command without explicit captures and honors the configured explicit-turn setting.
 - Live updates use `GET /api/games/{gameId}/stream`.
 
 Games persist in the configured database, so clients can reopen the same game after server restart. SSE fanout remains in memory per app instance, and frontend streams close on connection errors rather than retrying automatically.

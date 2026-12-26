@@ -73,6 +73,7 @@ abstract class AbstractGameControllerTestSupport {
         ravensPlayerUserId: String? = defaultTestUserId,
         dragonsBotId: String? = null,
         ravensBotId: String? = null,
+        explicitTurns: Boolean = false,
         createdByUserId: String? = defaultTestUserId
     ): GameSession {
         val storedGame = GameSessionFactory.createStoredGame(
@@ -92,6 +93,7 @@ abstract class AbstractGameControllerTestSupport {
             ravensPlayerUserId = ravensPlayerUserId,
             dragonsBotId = dragonsBotId,
             ravensBotId = ravensBotId,
+            explicitTurns = explicitTurns,
             createdByUserId = createdByUserId
         )
         assertTrue(gameStore.putIfAbsent(storedGame.toGameRecord(GameJsonCodec(objectMapper))))
@@ -125,6 +127,7 @@ abstract class AbstractGameControllerTestSupport {
         square: String? = null,
         origin: String? = null,
         destination: String? = null,
+        capturedSquares: List<String> = emptyList(),
         ruleConfigurationId: String? = null,
         side: Side? = null,
         boardSize: Int? = null
@@ -134,6 +137,7 @@ abstract class AbstractGameControllerTestSupport {
         square = square,
         origin = origin,
         destination = destination,
+        capturedSquares = capturedSquares,
         ruleConfigurationId = ruleConfigurationId,
         side = side,
         boardSize = boardSize

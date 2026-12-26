@@ -2,8 +2,16 @@ import type { CSSProperties } from "react";
 
 import { useRavensAndDragonsDispatch, useRavensAndDragonsSelector } from "../frontend-state.js";
 import { getBoardDimension, getRowNumbers, getSquareName, isHighlightedBoardSquare } from "../board-geometry.js";
-import { selectCanViewerAct, selectCapturableSquares, selectSelectedSquare, selectSnapshot, selectTargetableSquares } from "../features/game/gameSelectors.js";
-import { capturePiece, movePiece } from "../features/game/gameThunks.js";
+import {
+    selectCanViewerAct,
+    selectCapturableSquares,
+    selectDisplayedSnapshot,
+    selectProvisionalTurn,
+    selectSelectedSquare,
+    selectTargetableSquares,
+    selectUsesProvisionalTurn
+} from "../features/game/gameSelectors.js";
+import { movePiece } from "../features/game/gameThunks.js";
 import { uiActions } from "../features/ui/uiSlice.js";
 import { getPieceAtSquare, normalizeSelectedSquare, sideOwnsPiece } from "../game-rules-client.js";
 import type { ServerGameSnapshot, Piece } from "../game-types.js";
@@ -11,7 +19,7 @@ import type { ServerGameSnapshot, Piece } from "../game-types.js";
 type BoardClickAction =
     | { type: "none" }
     | { type: "edit-draft"; square: string }
-    | { type: "capture-piece"; square: string }
+    | { type: "mark-capture"; square: string }
     | { type: "select"; square: string | null }
     | { type: "move-piece"; origin: string; destination: string };
 
@@ -31,6 +39,9 @@ export interface BoardViewProps {
     onCapturePiece?: (square: string) => void;
     onSelectSquare?: (square: string | null) => void;
     onMovePiece?: (origin: string, destination: string) => void;
+    canMarkCapture?: boolean;
+    markedCaptureSquares?: string[];
+    lockedMoveSquare?: string | null;
 }
 
 const getSquareClassName = (
@@ -42,6 +53,9 @@ const getSquareClassName = (
         snapshot: ServerGameSnapshot | null;
         canViewerAct: boolean;
         isDraftEditable: boolean;
+        canMarkCapture: boolean;
+        markedCaptureSquares: Set<string>;
+        lockedMoveSquare: string | null;
     }
 ): string => {
     const classNames = ["square"];
@@ -56,8 +70,11 @@ const getSquareClassName = (
                 : options.snapshot.phase === "capture"
                   ? options.capturableSquares.has(squareName)
                   : options.snapshot.phase === "move"
-                    ? options.targetableSquares.has(squareName) ||
-                      (!!currentPiece && sideOwnsPiece(options.snapshot.activeSide, currentPiece))
+                    ? (options.canMarkCapture && options.capturableSquares.has(squareName)) ||
+                      options.targetableSquares.has(squareName) ||
+                      (!!currentPiece &&
+                          sideOwnsPiece(options.snapshot.activeSide, currentPiece) &&
+                          (!options.lockedMoveSquare || squareName === options.lockedMoveSquare))
                     : false;
 
     if (options.selectedSquare === squareName) {
@@ -80,8 +97,12 @@ const getSquareClassName = (
         classNames.push("targetable");
     }
 
-    if (options.snapshot?.phase === "capture" && options.capturableSquares.has(squareName)) {
+    if ((options.snapshot?.phase === "capture" || options.canMarkCapture) && options.capturableSquares.has(squareName)) {
         classNames.push("capture-target");
+    }
+
+    if (options.markedCaptureSquares.has(squareName)) {
+        classNames.push("capture-marked");
     }
 
     return classNames.join(" ");
@@ -92,8 +113,11 @@ const getBoardClickAction = (
     snapshot: ServerGameSnapshot,
     selectedSquare: string | null,
     capturableSquares: string[],
+    targetableSquares: string[],
     canViewerAct: boolean,
-    isDraftEditable: boolean
+    isDraftEditable: boolean,
+    canMarkCapture: boolean,
+    lockedMoveSquare: string | null
 ): BoardClickAction => {
     if (!canViewerAct) {
         return { type: "none" };
@@ -108,12 +132,18 @@ const getBoardClickAction = (
     }
 
     if (snapshot.phase === "capture") {
-        return capturableSquares.includes(square) ? { type: "capture-piece", square } : { type: "none" };
+        return capturableSquares.includes(square) ? { type: "mark-capture", square } : { type: "none" };
+    }
+
+    if (canMarkCapture && capturableSquares.includes(square)) {
+        return { type: "mark-capture", square };
     }
 
     const currentPiece = getPieceAtSquare(snapshot, square);
     if (!selectedSquare) {
-        return currentPiece && sideOwnsPiece(snapshot.activeSide, currentPiece)
+        return currentPiece &&
+            sideOwnsPiece(snapshot.activeSide, currentPiece) &&
+            (!lockedMoveSquare || square === lockedMoveSquare)
             ? { type: "select", square }
             : { type: "none" };
     }
@@ -123,10 +153,15 @@ const getBoardClickAction = (
     }
 
     if (currentPiece && sideOwnsPiece(snapshot.activeSide, currentPiece)) {
+        if (lockedMoveSquare && square !== lockedMoveSquare) {
+            return { type: "none" };
+        }
         return { type: "select", square };
     }
 
-    return { type: "move-piece", origin: selectedSquare, destination: square };
+    return targetableSquares.includes(square)
+        ? { type: "move-piece", origin: selectedSquare, destination: square }
+        : { type: "none" };
 };
 
 export const BoardView = ({
@@ -138,12 +173,16 @@ export const BoardView = ({
     onCycleSetupSquare,
     onCapturePiece,
     onSelectSquare,
-    onMovePiece
+    onMovePiece,
+    canMarkCapture = false,
+    markedCaptureSquares = [],
+    lockedMoveSquare = null
 }: BoardViewProps) => {
     const isDraftEditable = !!onCycleSetupSquare;
     const normalizedSelectedSquare = snapshot && canViewerAct ? normalizeSelectedSquare(snapshot, selectedSquare) : null;
     const capturableSquareSet = new Set(canViewerAct ? capturableSquares : []);
     const targetableSquareSet = new Set(canViewerAct ? targetableSquares : []);
+    const markedCaptureSquareSet = new Set(markedCaptureSquares);
     const boardDimension = getBoardDimension(snapshot);
     const rowNumbers = getRowNumbers(boardDimension);
     const boardStyle = { "--board-dimension": String(boardDimension) } as CSSProperties;
@@ -153,12 +192,22 @@ export const BoardView = ({
             return;
         }
 
-        const action = getBoardClickAction(square, snapshot, selectedSquare, capturableSquares, canViewerAct, isDraftEditable);
+        const action = getBoardClickAction(
+            square,
+            snapshot,
+            selectedSquare,
+            capturableSquares,
+            targetableSquares,
+            canViewerAct,
+            isDraftEditable,
+            canMarkCapture,
+            lockedMoveSquare
+        );
         switch (action.type) {
             case "edit-draft":
                 onCycleSetupSquare?.(action.square);
                 return;
-            case "capture-piece":
+            case "mark-capture":
                 onCapturePiece?.(action.square);
                 return;
             case "select":
@@ -195,7 +244,10 @@ export const BoardView = ({
                                     capturableSquares: capturableSquareSet,
                                     snapshot,
                                     canViewerAct,
-                                    isDraftEditable
+                                    isDraftEditable,
+                                    canMarkCapture,
+                                    markedCaptureSquares: markedCaptureSquareSet,
+                                    lockedMoveSquare
                                 })}
                                 data-square={squareName}
                                 aria-label={`Square ${squareName}`}
@@ -216,11 +268,13 @@ export const BoardView = ({
 
 export const Board = () => {
     const dispatch = useRavensAndDragonsDispatch();
-    const snapshot = useRavensAndDragonsSelector(selectSnapshot);
+    const snapshot = useRavensAndDragonsSelector(selectDisplayedSnapshot);
     const selectedSquare = useRavensAndDragonsSelector(selectSelectedSquare);
     const canViewerAct = useRavensAndDragonsSelector(selectCanViewerAct);
     const capturableSquares = useRavensAndDragonsSelector(selectCapturableSquares);
     const targetableSquares = useRavensAndDragonsSelector(selectTargetableSquares);
+    const usesProvisionalTurn = useRavensAndDragonsSelector(selectUsesProvisionalTurn);
+    const provisionalTurn = useRavensAndDragonsSelector(selectProvisionalTurn);
 
     return (
         <BoardView
@@ -229,15 +283,29 @@ export const Board = () => {
             canViewerAct={canViewerAct}
             capturableSquares={capturableSquares}
             targetableSquares={targetableSquares}
+            canMarkCapture={usesProvisionalTurn && provisionalTurn != null}
+            markedCaptureSquares={provisionalTurn?.capturedSquares}
+            lockedMoveSquare={provisionalTurn?.destination}
             onCapturePiece={(square) => {
-                void dispatch(capturePiece(square));
+                dispatch(uiActions.provisionalCaptureToggled(square));
             }}
             onSelectSquare={(square) => {
                 dispatch(uiActions.selectedSquareSet(square));
             }}
             onMovePiece={(origin, destination) => {
+                if (!usesProvisionalTurn) {
+                    dispatch(uiActions.selectedSquareSet(null));
+                    void dispatch(movePiece(origin, destination));
+                    return;
+                }
+
+                const originalSquare = provisionalTurn?.origin ?? origin;
+                if (destination === originalSquare) {
+                    dispatch(uiActions.provisionalTurnCleared());
+                    return;
+                }
+                dispatch(uiActions.provisionalMoveSet({ origin: originalSquare, destination }));
                 dispatch(uiActions.selectedSquareSet(null));
-                void dispatch(movePiece(origin, destination));
             }}
         />
     );

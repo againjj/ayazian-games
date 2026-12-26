@@ -219,20 +219,13 @@ class GameSessionServiceTest {
             )
         )
 
-        val afterFirstMove = service.applyCommand(
+        val afterFirstTurn = service.applyCommand(
             game.id,
             GameCommandRequest(
                 expectedVersion = game.version,
                 type = "move-piece",
                 origin = "a1",
                 destination = "a2"
-            )
-        )
-        val afterFirstTurn = service.applyCommand(
-            game.id,
-            GameCommandRequest(
-                expectedVersion = afterFirstMove.version,
-                type = "skip-capture"
             )
         )
         val afterSecondMove = service.applyCommand(
@@ -270,20 +263,13 @@ class GameSessionServiceTest {
             )
         )
 
-        val afterFirstMove = service.applyCommand(
+        val afterFirstTurn = service.applyCommand(
             game.id,
             GameCommandRequest(
                 expectedVersion = game.version,
                 type = "move-piece",
                 origin = "a1",
                 destination = "a2"
-            )
-        )
-        val afterFirstTurn = service.applyCommand(
-            game.id,
-            GameCommandRequest(
-                expectedVersion = afterFirstMove.version,
-                type = "skip-capture"
             )
         )
         val afterSecondMove = service.applyCommand(
@@ -667,6 +653,22 @@ class GameSessionServiceTest {
         assertEquals(snapshot.board, loaded.snapshot.board)
         assertEquals(snapshot.activeSide, loaded.snapshot.activeSide)
         assertEquals("sherwood-rules", loaded.selectedRuleConfigurationId)
+        assertFalse(loaded.explicitTurns)
+    }
+
+    @Test
+    fun `legacy full sessions without explicit turns deserialize with it disabled`() {
+        val store = InMemoryGameStore()
+        val service = createService(store)
+        val created = service.createGame(CreateGameRequest())
+        val gameJsonCodec = defaultGameJsonCodec()
+        val legacyState = gameJsonCodec.valueToTree(created)
+            as com.fasterxml.jackson.databind.node.ObjectNode
+        legacyState.remove("explicitTurns")
+
+        val loaded = gameJsonCodec.convert(legacyState, GameSession::class.java)
+
+        assertFalse(loaded.explicitTurns)
     }
 
     @Test

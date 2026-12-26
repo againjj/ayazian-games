@@ -32,10 +32,10 @@ Unless the user asks to change game behavior, preserve these current rules:
 - Dragons may move either a dragon or the gold.
 - Ravens may move only ravens.
 - Movement currently allows a selected piece to move to any empty square.
-- After moving, capture becomes available if any capturable opposing piece exists anywhere on the board.
-- Dragons may capture one raven.
-- Ravens may capture one dragon or the gold.
-- Capture can be skipped.
+- Free Play moves and zero or more selected captures are submitted together when the player ends the turn.
+- Dragons may capture any number of ravens.
+- Ravens may capture any number of dragons or gold pieces.
+- Free Play capture can be skipped by ending the turn without marking a capture.
 - Reloading the page does not reset the game because persisted state is shared through the configured database.
 - Restarting the server does not reset persisted games, but SSE fanout remains in memory per app instance.
 

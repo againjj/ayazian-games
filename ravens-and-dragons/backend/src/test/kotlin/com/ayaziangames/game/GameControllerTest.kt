@@ -42,7 +42,16 @@ class GameControllerTest : AbstractGameControllerTestSupport() {
             jsonPath("$.game.selectedStartingSide", equalTo("ravens"))
             jsonPath("$.game.snapshot.activeSide", equalTo("ravens"))
             jsonPath("$.game.snapshot.board.a1", equalTo("dragon"))
+            jsonPath("$.game.explicitTurns", equalTo(true))
         }
+    }
+
+    @Test
+    fun `create game persists an explicitly disabled turn configuration`() {
+        val game = createGame(CreateGameRequest(explicitTurns = false))
+
+        org.junit.jupiter.api.Assertions.assertFalse(game.explicitTurns)
+        org.junit.jupiter.api.Assertions.assertFalse(getGame(game.id).explicitTurns)
     }
 
     @Test

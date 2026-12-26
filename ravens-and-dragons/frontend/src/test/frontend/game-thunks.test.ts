@@ -21,7 +21,16 @@ vi.mock("../../main/frontend/game-client.js", () => ({
     sendGameCommandRequest: sendGameCommandRequestMock
 }));
 
-import { assignBotOpponent, assignPlayerSeat, claimSide, createGame, openGame, returnToLobby, sendCommand } from "../../main/frontend/features/game/gameThunks.js";
+import {
+    assignBotOpponent,
+    assignPlayerSeat,
+    claimSide,
+    completeTurn,
+    createGame,
+    openGame,
+    returnToLobby,
+    sendCommand
+} from "../../main/frontend/features/game/gameThunks.js";
 
 describe("gameThunks", () => {
     beforeEach(() => {
@@ -45,6 +54,7 @@ describe("gameThunks", () => {
             startingSide: "ravens",
             boardSize: 7,
             publiclyListed: true,
+            explicitTurns: true,
             board: {
                 a1: "raven"
             }
@@ -53,6 +63,21 @@ describe("gameThunks", () => {
         expect(store.getState().game.currentGameId).toBe("game-101");
         expect(store.getState().game.view).toBe("lobby");
         expect(store.getState().game.isSubmitting).toBe(false);
+    });
+
+    test("createGame submits an explicitly disabled turn configuration", async () => {
+        const session = createSession({ id: "game-102", explicitTurns: false });
+        createGameSessionMock.mockResolvedValue(session);
+        const store = createAppStore();
+        store.dispatch(createGameDraftActions.createModeEntered());
+        store.dispatch(createGameDraftActions.explicitTurnsSet(false));
+
+        await store.dispatch(createGame("ravens-and-dragons"));
+
+        expect(createGameSessionMock).toHaveBeenCalledWith(
+            "ravens-and-dragons",
+            expect.objectContaining({ explicitTurns: false })
+        );
     });
 
     test("createGame shows a server-down message when the create request does not respond", async () => {
@@ -231,7 +256,7 @@ describe("gameThunks", () => {
             }
         });
 
-        await store.dispatch(sendCommand({ type: "skip-capture" }));
+        await store.dispatch(sendCommand({ type: "undo" }));
 
         expect(fetchGameViewMock).toHaveBeenCalledWith("game-505");
         expect(store.getState().auth.session.authenticated).toBe(false);
@@ -389,7 +414,7 @@ describe("gameThunks", () => {
             }
         });
 
-        await store.dispatch(sendCommand({ type: "skip-capture" }));
+        await store.dispatch(sendCommand({ type: "undo" }));
 
         expect(store.getState().game.feedbackMessage).toBe("The server is down. Please wait and try again later.");
         expect(store.getState().game.isSubmitting).toBe(false);
@@ -436,4 +461,131 @@ describe("gameThunks", () => {
         expect(store.getState().game.session).toBeNull();
         expect(store.getState().ui.selectedSquare).toBeNull();
     });
+
+    test("completeTurn submits a Free Play move and all selected captures in one command", async () => {
+        const current = createSession(
+            { id: "game-909", explicitTurns: false, lifecycle: "active" },
+            {
+                phase: "move",
+                board: { a1: "dragon", b2: "raven", c2: "raven", d4: "gold" }
+            }
+        );
+        const committed = createSession(
+            { id: "game-909", version: 2, explicitTurns: false, lifecycle: "active" },
+            {
+                ...current.snapshot,
+                board: { a2: "dragon", d4: "gold" },
+                phase: "move",
+                activeSide: "ravens",
+                pendingMove: null,
+                turns: [{ type: "move", from: "a1", to: "a2", capturedSquares: ["b2", "c2"] }]
+            }
+        );
+        sendGameCommandRequestMock.mockResolvedValue({ game: committed });
+        const store = createAppStore({
+            game: {
+                session: current,
+                viewerRole: "dragons",
+                dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                ravensPlayer: { id: "player-ravens", displayName: "Raven Player" }
+            },
+            ui: {
+                selectedSquare: "a2",
+                provisionalTurn: { origin: "a1", destination: "a2", capturedSquares: ["b2", "c2"] }
+            }
+        });
+
+        await store.dispatch(completeTurn());
+
+        expect(sendGameCommandRequestMock).toHaveBeenCalledOnce();
+        expect(sendGameCommandRequestMock).toHaveBeenCalledWith(current, {
+            type: "move-piece",
+            origin: "a1",
+            destination: "a2",
+            capturedSquares: ["b2", "c2"]
+        });
+        expect(store.getState().ui.provisionalTurn).toBeNull();
+    });
+
+    test("completeTurn submits only the move when the rules resolve captures automatically", async () => {
+        const current = createSession(
+            {
+                id: "game-910",
+                explicitTurns: true,
+                lifecycle: "active",
+                selectedRuleConfigurationId: "sherwood-rules"
+            },
+            {
+                phase: "move",
+                ruleConfigurationId: "sherwood-rules",
+                board: { a4: "raven", c4: "dragon", g7: "gold" },
+                activeSide: "ravens"
+            }
+        );
+        const committed = createSession(
+            {
+                id: "game-910",
+                version: 2,
+                explicitTurns: true,
+                lifecycle: "active",
+                selectedRuleConfigurationId: "sherwood-rules"
+            },
+            {
+                ...current.snapshot,
+                board: { b4: "raven", g7: "gold" },
+                activeSide: "dragons",
+                turns: [{ type: "move", from: "a4", to: "b4", capturedSquares: ["c4"] }]
+            }
+        );
+        sendGameCommandRequestMock.mockResolvedValue({ game: committed });
+        const store = createAppStore({
+            game: {
+                session: current,
+                viewerRole: "ravens",
+                dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                ravensPlayer: { id: "player-ravens", displayName: "Raven Player" }
+            },
+            ui: {
+                selectedSquare: "b4",
+                provisionalTurn: { origin: "a4", destination: "b4", capturedSquares: ["c4"] }
+            }
+        });
+
+        await store.dispatch(completeTurn());
+
+        expect(sendGameCommandRequestMock).toHaveBeenCalledOnce();
+        expect(sendGameCommandRequestMock).toHaveBeenCalledWith(current, {
+            type: "move-piece",
+            origin: "a4",
+            destination: "b4"
+        });
+    });
+
+    test("completeTurn does nothing for an immediate Sherwood game", async () => {
+        const current = createSession(
+            {
+                id: "game-911",
+                explicitTurns: false,
+                lifecycle: "active",
+                selectedRuleConfigurationId: "sherwood-rules"
+            },
+            { phase: "move", ruleConfigurationId: "sherwood-rules" }
+        );
+        const store = createAppStore({
+            game: {
+                session: current,
+                viewerRole: "dragons",
+                dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                ravensPlayer: { id: "player-ravens", displayName: "Raven Player" }
+            },
+            ui: {
+                provisionalTurn: { origin: "a1", destination: "a2", capturedSquares: [] }
+            }
+        });
+
+        await store.dispatch(completeTurn());
+
+        expect(sendGameCommandRequestMock).not.toHaveBeenCalled();
+    });
+
 });

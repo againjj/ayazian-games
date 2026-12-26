@@ -110,29 +110,30 @@ class GameCommandService(
 
             "move-piece" -> applyInPhase(current, command, Phase.move) { snapshot ->
                 val movingSide = snapshot.activeSide
+                val movedSnapshot = GameRules.movePiece(
+                    snapshot,
+                    requireOrigin(command, snapshot.boardSize),
+                    requireDestination(command, snapshot.boardSize)
+                )
+                val completedSnapshot = if (GameRules.isManualCapture(snapshot)) {
+                    val capturedSnapshot = command.capturedSquares.fold(movedSnapshot) { currentSnapshot, square ->
+                        GameRules.capturePiece(
+                            currentSnapshot,
+                            requireBoardSquare(square, "capturedSquares", command.type, snapshot.boardSize)
+                        )
+                    }
+                    GameRules.commitTurn(capturedSnapshot)
+                } else {
+                    if (command.capturedSquares.isNotEmpty()) {
+                        throw InvalidCommandException("This rule configuration resolves captures automatically.")
+                    }
+                    movedSnapshot
+                }
                 current.nextWithUndo(
-                    snapshot = GameRules.movePiece(
-                        snapshot,
-                        requireOrigin(command, snapshot.boardSize),
-                        requireDestination(command, snapshot.boardSize)
-                    ),
+                    snapshot = completedSnapshot,
                     ownerSide = movingSide,
                     kind = if (isBotTurn(current, actingUserId)) UndoEntryKind.botOnly else UndoEntryKind.humanOnly
                 )
-            }
-
-            "capture-piece" -> applyInPhase(current, command, Phase.capture) { snapshot ->
-                if (!GameRules.isManualCapture(snapshot)) {
-                    throw InvalidCommandException("This rule configuration resolves captures automatically.")
-                }
-                current.next(snapshot = GameRules.capturePiece(snapshot, requireSquare(command, snapshot.boardSize)))
-            }
-
-            "skip-capture" -> applyInPhase(current, command, Phase.capture) { snapshot ->
-                if (!GameRules.isManualCapture(snapshot)) {
-                    throw InvalidCommandException("This rule configuration resolves captures automatically.")
-                }
-                current.next(snapshot = GameRules.commitTurn(snapshot))
             }
 
             "undo" -> current.undo()
@@ -272,6 +273,7 @@ class GameCommandService(
         selectedRuleConfigurationId: String = this.session.selectedRuleConfigurationId,
         selectedStartingSide: Side = this.session.selectedStartingSide,
         selectedBoardSize: Int = this.session.selectedBoardSize,
+        explicitTurns: Boolean = this.session.explicitTurns,
         dragonsPlayerUserId: String? = this.session.dragonsPlayerUserId,
         ravensPlayerUserId: String? = this.session.ravensPlayerUserId,
         dragonsBotId: String? = this.session.dragonsBotId,
@@ -288,6 +290,7 @@ class GameCommandService(
         selectedRuleConfigurationId = selectedRuleConfigurationId,
         selectedStartingSide = selectedStartingSide,
         selectedBoardSize = selectedBoardSize,
+        explicitTurns = explicitTurns,
         dragonsPlayerUserId = dragonsPlayerUserId,
         ravensPlayerUserId = ravensPlayerUserId,
         dragonsBotId = dragonsBotId,

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
@@ -107,5 +107,77 @@ describe("GameScreen", () => {
         expect(within(dialog).getByText("The server is down. Please wait and try again later.")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "OK" }));
         expect(store.getState().game.feedbackMessage).toBeNull();
+    });
+
+    test("shows End Turn after the status and enables it only for a provisional explicit turn", () => {
+        const { store } = renderWithStore(<GameScreen />, {
+            preloadedState: {
+                game: {
+                    session: createSession({ explicitTurns: true, lifecycle: "active" }, { phase: "move" }),
+                    viewerRole: "dragons",
+                    dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                    ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
+                    isSubmitting: false,
+                    loadState: "ready",
+                    connectionState: "open",
+                    feedbackMessage: null
+                }
+            }
+        });
+
+        const status = screen.getByText("Dragons to move.");
+        const endTurn = screen.getByRole("button", { name: "End Turn" });
+        expect(status.compareDocumentPosition(endTurn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(endTurn).toBeDisabled();
+
+        act(() => {
+            store.dispatch({ type: "ui/provisionalMoveSet", payload: { origin: "a1", destination: "a2" } });
+        });
+        expect(endTurn).toBeEnabled();
+    });
+
+    test("shows End Turn for Free Play even when explicit turns are disabled", () => {
+        renderWithStore(<GameScreen />, {
+            preloadedState: {
+                game: {
+                    session: createSession({ explicitTurns: false, lifecycle: "active" }, { phase: "move" }),
+                    viewerRole: "dragons",
+                    dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                    ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
+                    isSubmitting: false,
+                    loadState: "ready",
+                    connectionState: "open",
+                    feedbackMessage: null
+                }
+            }
+        });
+
+        expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
+    });
+
+    test("does not show End Turn for an immediate Sherwood game", () => {
+        renderWithStore(<GameScreen />, {
+            preloadedState: {
+                game: {
+                    session: createSession(
+                        {
+                            explicitTurns: false,
+                            lifecycle: "active",
+                            selectedRuleConfigurationId: "sherwood-rules"
+                        },
+                        { phase: "move", ruleConfigurationId: "sherwood-rules" }
+                    ),
+                    viewerRole: "dragons",
+                    dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                    ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
+                    isSubmitting: false,
+                    loadState: "ready",
+                    connectionState: "open",
+                    feedbackMessage: null
+                }
+            }
+        });
+
+        expect(screen.queryByRole("button", { name: "End Turn" })).toBeNull();
     });
 });

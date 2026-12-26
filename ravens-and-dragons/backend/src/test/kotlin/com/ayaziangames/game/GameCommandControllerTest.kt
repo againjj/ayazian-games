@@ -105,7 +105,7 @@ class GameCommandControllerTest : AbstractGameControllerTestSupport() {
     }
 
     @Test
-    fun `move command can enter capture phase`() {
+    fun `free play move command can skip available captures and commit the turn`() {
         val game = createGame(
             CreateGameRequest(
                 board = mapOf(
@@ -118,14 +118,15 @@ class GameCommandControllerTest : AbstractGameControllerTestSupport() {
 
         postGameCommand(game.id, command(game.version, "move-piece", origin = "a1", destination = "a2")).andExpect {
             status { isOk() }
-            jsonPath("$.snapshot.phase", equalTo("capture"))
-            jsonPath("$.snapshot.pendingMove.from", equalTo("a1"))
-            jsonPath("$.snapshot.pendingMove.to", equalTo("a2"))
+            jsonPath("$.snapshot.phase", equalTo("move"))
+            jsonPath("$.snapshot.activeSide", equalTo("ravens"))
+            jsonPath("$.snapshot.pendingMove") { doesNotExist() }
+            jsonPath("$.snapshot.board.b2", equalTo("raven"))
         }
     }
 
     @Test
-    fun `free play allows multiple capture commands before skip capture commits the turn`() {
+    fun `free play move command atomically captures arbitrarily many pieces`() {
         val game = createGame(
             CreateGameRequest(
                 board = mapOf(
@@ -137,18 +138,75 @@ class GameCommandControllerTest : AbstractGameControllerTestSupport() {
             )
         )
 
-        val moved = executeGameCommand(game.id, command(game.version, "move-piece", origin = "a1", destination = "a2"))
-        val firstCapture = executeGameCommand(game.id, command(moved.version, "capture-piece", square = "b2"))
-        val secondCapture = executeGameCommand(game.id, command(firstCapture.version, "capture-piece", square = "c2"))
-        val committed = executeGameCommand(game.id, command(secondCapture.version, "skip-capture"))
+        postGameCommand(
+            game.id,
+            command(
+                game.version,
+                "move-piece",
+                origin = "a1",
+                destination = "a2",
+                capturedSquares = listOf("b2", "c2")
+            )
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.version", equalTo((game.version + 1).toInt()))
+            jsonPath("$.snapshot.phase", equalTo("move"))
+            jsonPath("$.snapshot.activeSide", equalTo("ravens"))
+            jsonPath("$.snapshot.board.a2", equalTo("dragon"))
+            jsonPath("$.snapshot.board.b2") { doesNotExist() }
+            jsonPath("$.snapshot.board.c2") { doesNotExist() }
+            jsonPath("$.snapshot.turns[0].capturedSquares[0]", equalTo("b2"))
+            jsonPath("$.snapshot.turns[0].capturedSquares[1]", equalTo("c2"))
+        }
+    }
 
-        org.junit.jupiter.api.Assertions.assertEquals(Phase.capture, firstCapture.snapshot.phase)
-        org.junit.jupiter.api.Assertions.assertEquals(listOf("b2"), firstCapture.snapshot.pendingMove?.capturedSquares)
-        org.junit.jupiter.api.Assertions.assertEquals(listOf("b2", "c2"), secondCapture.snapshot.pendingMove?.capturedSquares)
-        org.junit.jupiter.api.Assertions.assertEquals(Phase.move, committed.snapshot.phase)
-        org.junit.jupiter.api.Assertions.assertEquals(
-            listOf("b2", "c2"),
-            committed.snapshot.turns.single().capturedSquares
+    @Test
+    fun `invalid free play capture leaves the move unapplied`() {
+        val game = createGame(
+            CreateGameRequest(board = mapOf("a1" to Piece.dragon, "b2" to Piece.raven, "d4" to Piece.gold))
+        )
+
+        assertRejectedCommandLeavesGameUnchanged(
+            gameId = game.id,
+            before = game,
+            command = command(
+                game.version,
+                "move-piece",
+                origin = "a1",
+                destination = "a2",
+                capturedSquares = listOf("d4")
+            ),
+            message = "The active side cannot capture the piece at d4."
+        )
+    }
+
+    @Test
+    fun `sherwood move command rejects explicitly listed captures`() {
+        val game = seedGame(
+            gameId = "XSHERWD",
+            snapshot = GameRules.startGame("sherwood-rules").copy(
+                board = linkedMapOf(
+                    "c4" to Piece.dragon,
+                    "a4" to Piece.raven,
+                    "g7" to Piece.gold
+                ),
+                activeSide = Side.ravens,
+                turns = emptyList(),
+                positionKeys = emptyList()
+            )
+        )
+
+        assertRejectedCommandLeavesGameUnchanged(
+            gameId = game.id,
+            before = game,
+            command = command(
+                game.version,
+                "move-piece",
+                origin = "a4",
+                destination = "b4",
+                capturedSquares = listOf("c4")
+            ),
+            message = "This rule configuration resolves captures automatically."
         )
     }
 

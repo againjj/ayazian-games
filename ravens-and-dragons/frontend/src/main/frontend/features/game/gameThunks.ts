@@ -19,7 +19,7 @@ import {
 export const playerAccountMissingMessage = "The chosen player account no longer exists.";
 
 const resetSessionScopedUiState = (): RavensAndDragonsThunk => (dispatch) => {
-    dispatch(uiActions.selectedSquareSet(null));
+    dispatch(uiActions.provisionalTurnCleared());
 };
 
 const getUserActionErrorMessage = (error: unknown, fallbackMessage: string): string =>
@@ -172,7 +172,11 @@ export const returnToLobby = (): RavensAndDragonsThunk => (dispatch) => {
     dispatch(gameActions.returnedToLobby());
 };
 
-export const applyServerSession = (session: ServerGameSession): RavensAndDragonsThunk => (dispatch) => {
+export const applyServerSession = (session: ServerGameSession): RavensAndDragonsThunk => (dispatch, getState) => {
+    const previousSession = getState().game.session;
+    if (previousSession && previousSession.version !== session.version) {
+        dispatch(uiActions.provisionalTurnCleared());
+    }
     dispatch(gameActions.sessionUpdated(session));
     dispatch(syncSelectedSquare());
 };
@@ -292,14 +296,27 @@ const createCommandThunk = (
 export const endGame = (): RavensAndDragonsThunk<Promise<void>> =>
     createCommandThunk({ type: "end-game" }, { clearSelection: true });
 
-export const skipCapture = (): RavensAndDragonsThunk<Promise<void>> =>
-    createCommandThunk({ type: "skip-capture" });
-
 export const undoMove = (): RavensAndDragonsThunk<Promise<void>> =>
     createCommandThunk({ type: "undo" }, { clearSelection: true });
 
-export const capturePiece = (square: string): RavensAndDragonsThunk<Promise<void>> =>
-    createCommandThunk({ type: "capture-piece", square });
-
 export const movePiece = (origin: string, destination: string): RavensAndDragonsThunk<Promise<void>> =>
     createCommandThunk({ type: "move-piece", origin, destination });
+
+export const completeTurn = (): RavensAndDragonsThunk<Promise<void>> => async (dispatch, getState) => {
+    const provisionalTurn = getState().ui.provisionalTurn;
+    const session = getState().game.session;
+    const ruleConfiguration = session?.availableRuleConfigurations.find(
+        (configuration) => configuration.id === session.selectedRuleConfigurationId
+    );
+    if (!provisionalTurn || !session || (!session.explicitTurns && !ruleConfiguration?.hasManualCapture)) {
+        return;
+    }
+
+    const { origin, destination, capturedSquares } = provisionalTurn;
+    await dispatch(sendCommand({
+        type: "move-piece",
+        origin,
+        destination,
+        ...(ruleConfiguration?.hasManualCapture ? { capturedSquares } : {})
+    }));
+};

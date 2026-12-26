@@ -33,6 +33,7 @@ describe("CreateGameScreen", () => {
         ).toEqual(["5x5", "7x7", "9x9", "11x11"]);
         expect(screen.getByLabelText("Starting Side")).toHaveValue("ravens");
         expect(screen.getByLabelText("Publicly list game")).toBeChecked();
+        expect(screen.queryByLabelText("Explicit turns")).toBeNull();
         expect(
             screen
                 .getAllByRole("option")
@@ -52,7 +53,8 @@ describe("CreateGameScreen", () => {
                 selectedBoardSize: 7,
                 draftBoard: {
                     a1: "dragon"
-                }
+                },
+                explicitTurns: true
             }
         });
         const onStartGame = vi.fn();
@@ -82,6 +84,7 @@ describe("CreateGameScreen", () => {
         expect(screen.getByLabelText("Play Style")).toHaveValue("sherwood-rules");
         expect(screen.queryByLabelText("Board Size")).toBeNull();
         expect(screen.queryByLabelText("Starting Side")).toBeNull();
+        expect(screen.getByLabelText("Explicit turns")).toBeChecked();
         expect(screen.getByText("Ravens are trying to steal the dragons' gold! The dragons need to hide it in a corner to protect it.")).toBeInTheDocument();
         expect(screen.queryByText("Place the pieces before starting the game.")).toBeNull();
         expect(screen.getByRole("button", { name: "Square d4" })).toHaveTextContent("G");

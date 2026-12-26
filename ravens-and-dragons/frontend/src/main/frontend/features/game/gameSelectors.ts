@@ -1,7 +1,13 @@
 import { createSelector } from "@reduxjs/toolkit";
 
 import type { RavensAndDragonsHostState } from "../../frontend-state.js";
-import { getCapturableSquares, getTargetableSquares, normalizeSelectedSquare } from "../../game-rules-client.js";
+import {
+    applyProvisionalMove,
+    getCapturableSquares,
+    getAutoCapturedSquaresInSherwood,
+    getTargetableSquares,
+    normalizeSelectedSquare
+} from "../../game-rules-client.js";
 import type { BotSummary, RuleConfigurationSummary, Side } from "../../game-types.js";
 import { getGameOverStatusText, getLatestGameOverTurn } from "../../move-history.js";
 import { selectCurrentUser, selectIsAuthenticated } from "../host/hostAuthSelectors.js";
@@ -29,6 +35,8 @@ const selectRavensBotId = (state: RavensAndDragonsHostState) => state.game.sessi
 export const selectCanUndo = (state: RavensAndDragonsHostState) => state.game.session?.canUndo ?? false;
 export const selectUndoOwnerSide = (state: RavensAndDragonsHostState) => state.game.session?.undoOwnerSide ?? null;
 export const selectSelectedSquare = (state: RavensAndDragonsHostState) => state.ui.selectedSquare;
+export const selectProvisionalTurn = (state: RavensAndDragonsHostState) => state.ui.provisionalTurn ?? null;
+export const selectExplicitTurns = (state: RavensAndDragonsHostState) => state.game.session?.explicitTurns ?? false;
 export const selectIsSubmitting = (state: RavensAndDragonsHostState) => state.game.isSubmitting;
 export const selectIsLoadingGame = (state: RavensAndDragonsHostState) => state.game.loadState === "loading";
 export const selectConnectionState = (state: RavensAndDragonsHostState) => state.game.connectionState;
@@ -42,6 +50,11 @@ export const selectCurrentRuleConfiguration = createSelector(
     selectSelectedRuleConfigurationId,
     (ruleConfigurations, selectedRuleConfigurationId) =>
         ruleConfigurations.find((ruleConfiguration) => ruleConfiguration.id === selectedRuleConfigurationId) ?? null
+);
+export const selectUsesProvisionalTurn = createSelector(
+    selectExplicitTurns,
+    selectCurrentRuleConfiguration,
+    (explicitTurns, ruleConfiguration) => explicitTurns || ruleConfiguration?.hasManualCapture === true
 );
 
 export const selectViewerOwnsASeat = createSelector(
@@ -264,19 +277,75 @@ const selectActiveBotName = createSelector(
     }
 );
 
-export const selectCapturableSquares = createSelector(selectSnapshot, (snapshot) =>
-    snapshot && snapshot.phase === "capture" ? getCapturableSquares(snapshot) : emptySquares
+export const selectDisplayedSnapshot = createSelector(
+    selectSnapshot,
+    selectUsesProvisionalTurn,
+    selectProvisionalTurn,
+    (snapshot, usesProvisionalTurn, provisionalTurn) =>
+        snapshot && usesProvisionalTurn && provisionalTurn
+            ? applyProvisionalMove(snapshot, provisionalTurn.origin, provisionalTurn.destination)
+            : snapshot
+);
+
+export const selectCapturableSquares = createSelector(
+    selectSnapshot,
+    selectDisplayedSnapshot,
+    selectCurrentRuleConfiguration,
+    selectUsesProvisionalTurn,
+    selectProvisionalTurn,
+    (snapshot, displayedSnapshot, ruleConfiguration, usesProvisionalTurn, provisionalTurn) => {
+        if (!snapshot || !displayedSnapshot) {
+            return emptySquares;
+        }
+        if (usesProvisionalTurn && provisionalTurn) {
+            return ruleConfiguration?.hasManualCapture
+                ? getCapturableSquares(displayedSnapshot)
+                : getAutoCapturedSquaresInSherwood(displayedSnapshot.board, displayedSnapshot.activeSide, displayedSnapshot);
+        }
+        return snapshot.phase === "capture" ? getCapturableSquares(snapshot) : emptySquares;
+    }
 );
 
 export const selectTargetableSquares = createSelector(
     selectSnapshot,
     selectSelectedSquare,
-    (snapshot, selectedSquare) => {
+    selectUsesProvisionalTurn,
+    selectProvisionalTurn,
+    (snapshot, selectedSquare, usesProvisionalTurn, provisionalTurn) => {
         if (!snapshot) {
             return emptySquares;
         }
 
+        if (usesProvisionalTurn && provisionalTurn) {
+            if (selectedSquare !== provisionalTurn.destination) {
+                return emptySquares;
+            }
+            return [
+                provisionalTurn.origin,
+                ...getTargetableSquares(snapshot, provisionalTurn.origin)
+            ];
+        }
+
         return getTargetableSquares(snapshot, normalizeSelectedSquare(snapshot, selectedSquare));
+    }
+);
+
+export const selectCanCompleteTurn = createSelector(
+    selectUsesProvisionalTurn,
+    selectProvisionalTurn,
+    selectCanViewerAct,
+    selectIsSubmitting,
+    selectCurrentRuleConfiguration,
+    selectCapturableSquares,
+    (usesProvisionalTurn, provisionalTurn, canViewerAct, isSubmitting, ruleConfiguration, capturableSquares) => {
+        if (!usesProvisionalTurn || provisionalTurn == null || !canViewerAct || isSubmitting) {
+            return false;
+        }
+        if (ruleConfiguration?.hasManualCapture) {
+            return true;
+        }
+        return provisionalTurn.capturedSquares.length === capturableSquares.length &&
+            capturableSquares.every((square) => provisionalTurn.capturedSquares.includes(square));
     }
 );
 

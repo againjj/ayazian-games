@@ -62,6 +62,11 @@ const createGameSlice = createSlice({
 
             state.draftBoard = cycleDraftSetupSquare(state.draftBoard, action.payload);
             state.draftBoard = filterDraftBoardToBoardSize(state.draftBoard, state.selectedBoardSize);
+        },
+        explicitTurnsSet(state, action: PayloadAction<boolean>) {
+            if (state.isActive) {
+                state.explicitTurns = action.payload;
+            }
         }
     }
 });

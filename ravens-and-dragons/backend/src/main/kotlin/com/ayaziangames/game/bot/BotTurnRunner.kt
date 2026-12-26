@@ -102,6 +102,7 @@ class BotTurnRunner(
         selectedRuleConfigurationId = session.selectedRuleConfigurationId,
         selectedStartingSide = session.selectedStartingSide,
         selectedBoardSize = session.selectedBoardSize,
+        explicitTurns = session.explicitTurns,
         dragonsPlayerUserId = session.dragonsPlayerUserId,
         ravensPlayerUserId = session.ravensPlayerUserId,
         dragonsBotId = session.dragonsBotId,

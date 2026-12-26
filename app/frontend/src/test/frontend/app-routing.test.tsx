@@ -514,6 +514,7 @@ describe("App routing", () => {
             selectedRuleConfigurationId: "free-play",
             selectedStartingSide: "dragons",
             selectedBoardSize: 7,
+            explicitTurns: true,
             snapshot: {
                 board: {},
                 boardSize: 7,
@@ -538,7 +539,8 @@ describe("App routing", () => {
                     selectedBoardSize: 7,
                     draftBoard: {
                         a1: "dragon"
-                    }
+                    },
+                    explicitTurns: true
                 }
             }
         });
@@ -553,6 +555,7 @@ describe("App routing", () => {
             startingSide: "dragons",
             boardSize: 7,
             publiclyListed: true,
+            explicitTurns: true,
             board: {
                 a1: "dragon"
             }
@@ -582,7 +585,8 @@ describe("App routing", () => {
                     selectedBoardSize: 7,
                     draftBoard: {
                         a1: "dragon"
-                    }
+                    },
+                    explicitTurns: true
                 }
             }
         });

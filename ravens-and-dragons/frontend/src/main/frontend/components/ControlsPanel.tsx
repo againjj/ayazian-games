@@ -12,13 +12,11 @@ import {
 interface ControlsPanelProps {
     onEndGame: () => void;
     onUndo: () => void;
-    onSkipCapture: () => void;
 }
 
 export const ControlsPanel = ({
     onEndGame,
-    onUndo,
-    onSkipCapture
+    onUndo
 }: ControlsPanelProps) => {
     const snapshot = useRavensAndDragonsSelector(selectSnapshot);
     const canViewerAct = useRavensAndDragonsSelector(selectCanViewerAct);
@@ -30,7 +28,6 @@ export const ControlsPanel = ({
     const disabled = !snapshot || isSubmitting || !canViewerAct;
     const phase = snapshot?.phase;
     const isActivePlay = phase === "move" || phase === "capture";
-    const canSkipCapture = phase === "capture" && currentRuleConfiguration?.hasManualCapture;
     const canManualEndGame = isActivePlay && currentRuleConfiguration?.hasManualEndGame;
     const showUndo = (isActivePlay || isFinishedGame) && !!snapshot;
     const undoButton = (
@@ -48,16 +45,6 @@ export const ControlsPanel = ({
         <div className="controls controls-sidebar">
             {isActivePlay ? (
                 <>
-                    {currentRuleConfiguration?.hasManualCapture ? (
-                        <button
-                            id="capture-skip-button"
-                            type="button"
-                            disabled={disabled || !canSkipCapture}
-                            onClick={onSkipCapture}
-                        >
-                            Skip Capture
-                        </button>
-                    ) : null}
                     {showUndo ? undoButton : null}
                     {canManualEndGame ? (
                         <button

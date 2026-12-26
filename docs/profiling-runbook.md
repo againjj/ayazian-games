@@ -64,7 +64,7 @@ The script:
 - creates games through the live HTTP API
 - claims seats
 - plays moves
-- automatically issues `skip-capture` until the game returns to move phase
+- submits Free Play moves with an empty `capturedSquares` list to skip captures
 
 If the script is missing, recreate it from the profiling notes before rerunning this exact flow.
 

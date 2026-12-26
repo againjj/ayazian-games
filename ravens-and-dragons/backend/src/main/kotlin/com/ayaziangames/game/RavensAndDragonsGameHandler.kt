@@ -75,6 +75,7 @@ class RavensAndDragonsGameHandler(
             selectedRuleConfigurationId = snapshot.ruleConfigurationId,
             selectedStartingSide = snapshot.activeSide,
             selectedBoardSize = snapshot.boardSize,
+            explicitTurns = createRequest.explicitTurns,
             createdByUserId = createdByUserId,
             now = Instant.now(clock)
         ).toGameRecord()

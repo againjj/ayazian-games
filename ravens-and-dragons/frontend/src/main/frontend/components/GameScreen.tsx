@@ -5,9 +5,11 @@ import { useRavensAndDragonsDispatch, useRavensAndDragonsSelector } from "../fro
 import {
     selectCurrentGameId,
     selectCurrentRuleConfiguration,
+    selectCanCompleteTurn,
     selectFeedbackMessage,
     selectSnapshot,
-    selectStatusText
+    selectStatusText,
+    selectUsesProvisionalTurn
 } from "../features/game/gameSelectors.js";
 import { gameActions } from "../features/game/gameSlice.js";
 import {
@@ -15,8 +17,8 @@ import {
     assignBotOpponent,
     claimSide,
     endGame,
-    skipCapture,
-    undoMove
+    undoMove,
+    completeTurn
 } from "../features/game/gameThunks.js";
 import { useBoardSizing } from "../hooks/useBoardSizing.js";
 import { Board } from "./Board.js";
@@ -33,6 +35,8 @@ export const GameScreen = () => {
     const feedbackMessage = useRavensAndDragonsSelector(selectFeedbackMessage);
     const snapshot = useRavensAndDragonsSelector(selectSnapshot);
     const statusText = useRavensAndDragonsSelector(selectStatusText);
+    const usesProvisionalTurn = useRavensAndDragonsSelector(selectUsesProvisionalTurn);
+    const canCompleteTurn = useRavensAndDragonsSelector(selectCanCompleteTurn);
     const boardShellRef = useRef<HTMLDivElement | null>(null);
     const boardDimension = getBoardDimension(snapshot);
     const columnLetters = getColumnLetters(boardDimension);
@@ -62,7 +66,21 @@ export const GameScreen = () => {
                                 void dispatch(claimSide("ravens"));
                             }}
                         />
-                        <StatusBanner text={statusText} />
+                        <StatusBanner
+                            text={statusText}
+                            action={usesProvisionalTurn && snapshot?.phase === "move" ? (
+                                <button
+                                    id="end-turn-button"
+                                    type="button"
+                                    disabled={!canCompleteTurn}
+                                    onClick={() => {
+                                        void dispatch(completeTurn());
+                                    }}
+                                >
+                                    End Turn
+                                </button>
+                            ) : null}
+                        />
                     </div>
                 </section>
 
@@ -89,9 +107,6 @@ export const GameScreen = () => {
                             }}
                             onUndo={() => {
                                 void dispatch(undoMove());
-                            }}
-                            onSkipCapture={() => {
-                                void dispatch(skipCapture());
                             }}
                         />
                     </div>
