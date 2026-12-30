@@ -16,12 +16,14 @@ import com.ayaziangames.game.model.GameSession
 import com.ayaziangames.game.model.GameSnapshot
 import com.ayaziangames.game.model.GameViewResponse
 import com.ayaziangames.game.model.Piece
+import com.ayaziangames.game.model.Phase
 import com.ayaziangames.game.model.Side
 import com.ayaziangames.game.model.ViewerRole
 import com.ayaziangames.game.persistence.GameJsonCodec
 import com.ayaziangames.game.persistence.StoredGame
 import com.ayaziangames.game.rules.BoardCoordinates
 import com.ayaziangames.game.rules.GameRules
+import com.ayaziangames.game.rules.SherwoodRuleEngine
 import com.ayaziangames.game.session.GameCommandService
 import com.ayaziangames.game.session.GameSessionFactory
 import com.ayaziangames.platform.game.runtime.GameHandler
@@ -75,20 +77,20 @@ class RavensAndDragonsGameHandler(
             selectedRuleConfigurationId = snapshot.ruleConfigurationId,
             selectedStartingSide = snapshot.activeSide,
             selectedBoardSize = snapshot.boardSize,
-            explicitTurns = createRequest.explicitTurns,
+            explicitCaptures = createRequest.explicitCaptures,
             createdByUserId = createdByUserId,
             now = Instant.now(clock)
         ).toGameRecord()
     }
 
     override fun applyCommand(current: PlatformGameRecord, command: JsonNode, actingUserId: String?): PlatformGameRecord =
-        translateExceptions {
+        translateExceptions(actingUserId) {
             val storedGame = current.toStoredGame()
             val commandType = command.get("type")?.asText()
             val updated = when (commandType) {
                 "claim-side" -> {
                     val request = gameJsonCodec.convert(command, ClaimSideRequest::class.java)
-                    requireExpectedVersion(storedGame.session, command)
+                    requireExpectedVersion(storedGame.session, command, actingUserId)
                     gameCommandService.claimSide(
                         storedGame,
                         request.side,
@@ -97,7 +99,7 @@ class RavensAndDragonsGameHandler(
                 }
                 "assign-bot-opponent" -> {
                     val request = gameJsonCodec.convert(command, AssignBotOpponentRequest::class.java)
-                    requireExpectedVersion(storedGame.session, command)
+                    requireExpectedVersion(storedGame.session, command, actingUserId)
                     val botDefinition = botRegistry.requireSupportedDefinition(request.botId, storedGame.session.selectedRuleConfigurationId)
                     gameCommandService.assignBotOpponent(
                         storedGame,
@@ -107,7 +109,7 @@ class RavensAndDragonsGameHandler(
                 }
                 "assign-player-seat" -> {
                     val request = gameJsonCodec.convert(command, AssignPlayerSeatRequest::class.java)
-                    requireExpectedVersion(storedGame.session, command)
+                    requireExpectedVersion(storedGame.session, command, actingUserId)
                     actingUserId ?: throw ForbiddenActionException("You must sign in before adding a player.")
                     gameCommandService.assignPlayerSeat(
                         storedGame,
@@ -139,7 +141,7 @@ class RavensAndDragonsGameHandler(
         val currentUser = userAccountService.currentUserSummary(currentUserId)
         return gameJsonCodec.valueToTree(
             GameViewResponse(
-                game = game,
+                game = gameForViewer(game, currentUserId),
                 currentUser = currentUser,
                 dragonsPlayer = game.dragonsPlayerUserId?.let { userAccountService.findUser(it) }?.let { GamePlayerSummary(it.id, it.displayName) },
                 ravensPlayer = game.ravensPlayerUserId?.let { userAccountService.findUser(it) }?.let { GamePlayerSummary(it.id, it.displayName) },
@@ -157,7 +159,13 @@ class RavensAndDragonsGameHandler(
     }
 
     override fun publicState(current: PlatformGameRecord): JsonNode =
-        gameJsonCodec.valueToTree(current.toStoredGame().session)
+        gameJsonCodec.valueToTree(maskPendingResponse(current.toStoredGame().session))
+
+    override fun commandResponseState(
+        commandResult: PlatformGameRecord,
+        persisted: PlatformGameRecord,
+        actingUserId: String?
+    ): JsonNode = gameJsonCodec.valueToTree(gameForViewer(commandResult.toStoredGame().session, actingUserId))
 
     override fun publicGameDetails(current: PlatformGameRecord): PublicGameDetails {
         val game = current.toStoredGame().session
@@ -207,12 +215,34 @@ class RavensAndDragonsGameHandler(
         ).toGameRecord(publiclyListed = current.publiclyListed)
     }
 
-    private fun requireExpectedVersion(session: GameSession, command: JsonNode) {
+    private fun requireExpectedVersion(session: GameSession, command: JsonNode, actingUserId: String?) {
         val expectedVersion = command.get("expectedVersion")?.asLong()
             ?: throw PlatformInvalidCommandException("Command ${command.get("type")?.asText()} requires expectedVersion.")
         if (expectedVersion != session.version) {
-            throw PlatformVersionConflictException(gameJsonCodec.valueToTree(session))
+            throw PlatformVersionConflictException(gameJsonCodec.valueToTree(gameForViewer(session, actingUserId)))
         }
+    }
+
+    private fun gameForViewer(game: GameSession, currentUserId: String?): GameSession {
+        if (game.snapshot.phase != Phase.response) return game
+        val movingUserId = when (game.snapshot.activeSide) {
+            Side.dragons -> game.ravensPlayerUserId
+            Side.ravens -> game.dragonsPlayerUserId
+        }
+        return if (currentUserId != null && currentUserId == movingUserId) game else maskPendingResponse(game)
+    }
+
+    private fun maskPendingResponse(game: GameSession): GameSession {
+        val snapshot = game.snapshot
+        if (snapshot.phase != Phase.response) return game
+        val pending = snapshot.pendingMove
+        return game.copy(snapshot = snapshot.copy(
+            phase = Phase.move,
+            pendingMove = null,
+            turns = if (pending == null) snapshot.turns else snapshot.turns + pending.copy(capturedSquares = emptyList()),
+            positionKeys = if (pending == null) snapshot.positionKeys
+                else snapshot.positionKeys + SherwoodRuleEngine.positionKey(snapshot)
+        ))
     }
 
     private fun PlatformGameRecord.toStoredGame(): StoredGame =
@@ -267,12 +297,12 @@ class RavensAndDragonsGameHandler(
         }
     }
 
-    private fun <T> translateExceptions(action: () -> T): T =
+    private fun <T> translateExceptions(currentUserId: String? = null, action: () -> T): T =
         try {
             action()
         } catch (exception: RavensInvalidCommandException) {
             throw PlatformInvalidCommandException(exception.message ?: "Invalid command.")
         } catch (exception: RavensVersionConflictException) {
-            throw PlatformVersionConflictException(gameJsonCodec.valueToTree(exception.latestGame))
+            throw PlatformVersionConflictException(gameJsonCodec.valueToTree(gameForViewer(exception.latestGame, currentUserId)))
         }
 }

@@ -113,7 +113,7 @@ describe("GameScreen", () => {
         const { store } = renderWithStore(<GameScreen />, {
             preloadedState: {
                 game: {
-                    session: createSession({ explicitTurns: true, lifecycle: "active" }, { phase: "move" }),
+                    session: createSession({ explicitCaptures: true, lifecycle: "active" }, { phase: "move" }),
                     viewerRole: "dragons",
                     dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
                     ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
@@ -136,11 +136,11 @@ describe("GameScreen", () => {
         expect(endTurn).toBeEnabled();
     });
 
-    test("shows End Turn for Free Play even when explicit turns are disabled", () => {
+    test("shows End Turn for Free Play even when explicit captures are disabled", () => {
         renderWithStore(<GameScreen />, {
             preloadedState: {
                 game: {
-                    session: createSession({ explicitTurns: false, lifecycle: "active" }, { phase: "move" }),
+                    session: createSession({ explicitCaptures: false, lifecycle: "active" }, { phase: "move" }),
                     viewerRole: "dragons",
                     dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
                     ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
@@ -161,7 +161,7 @@ describe("GameScreen", () => {
                 game: {
                     session: createSession(
                         {
-                            explicitTurns: false,
+                            explicitCaptures: false,
                             lifecycle: "active",
                             selectedRuleConfigurationId: "sherwood-rules"
                         },
@@ -179,5 +179,114 @@ describe("GameScreen", () => {
         });
 
         expect(screen.queryByRole("button", { name: "End Turn" })).toBeNull();
+    });
+
+    test.each([
+        { marked: ["c5"], title: "Capture pending", message: "Your capture is waiting for the opponent's response." },
+        { marked: ["c5", "d5"], title: "Captures pending", message: "Your captures are waiting for the opponent's response." }
+    ])("pending response popup uses the right plural for $marked and waits for OK", async ({ marked, title, message }) => {
+        const user = userEvent.setup();
+        const { store } = renderWithStore(<GameScreen />, {
+            preloadedState: {
+                game: {
+                    session: createSession(
+                        { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                        {
+                            phase: "response",
+                            activeSide: "dragons",
+                            ruleConfigurationId: "sherwood-rules",
+                            board: { b1: "raven", c1: "dragon", c5: "dragon", g7: "gold" },
+                            pendingMove: { type: "move", from: "b4", to: "b1", capturedSquares: marked }
+                        }
+                    ),
+                    viewerRole: "dragons",
+                    dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                    ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
+                    isSubmitting: false,
+                    loadState: "ready",
+                    connectionState: "open",
+                    feedbackMessage: null
+                }
+            }
+        });
+
+        expect(screen.getByRole("dialog", { name: title })).toBeInTheDocument();
+        expect(screen.getByText(message)).toBeInTheDocument();
+        await user.click(document.querySelector(".modal-backdrop")!);
+        expect(screen.getByRole("dialog", { name: title })).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "OK" }));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
+        act(() => { store.dispatch({ type: "ui/selectedSquareSet", payload: "b1" }); });
+        expect(screen.getByRole("button", { name: "End Turn" })).toBeEnabled();
+    });
+
+    test("opponent sees a normal turn without pending capture UI", () => {
+        renderWithStore(<GameScreen />, {
+            preloadedState: {
+                game: {
+                    session: createSession(
+                        { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                        {
+                            phase: "move", activeSide: "dragons", ruleConfigurationId: "sherwood-rules",
+                            board: { b1: "raven", c1: "dragon", c5: "dragon", g7: "gold" },
+                            pendingMove: null,
+                            turns: [{ type: "move", from: "b4", to: "b1", capturedSquares: [] }]
+                        }
+                    ),
+                    viewerRole: "dragons",
+                    dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                    ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
+                    isSubmitting: false, loadState: "ready", connectionState: "open", feedbackMessage: null
+                }
+            }
+        });
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByText("Dragons to move.")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
+    });
+
+    test.each([
+        { marked: ["c5"], phrase: "marked a capture" },
+        { marked: ["c5", "d5"], phrase: "marked captures" }
+    ])("declining $marked shows the right plural while the responder keeps the turn", async ({ marked, phrase }) => {
+        const user = userEvent.setup();
+        const { store } = renderWithStore(<GameScreen />, {
+            preloadedState: {
+                game: {
+                    session: createSession(
+                        { version: 3, explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                        {
+                            phase: "move",
+                            activeSide: "dragons",
+                            ruleConfigurationId: "sherwood-rules",
+                            turns: [{
+                                type: "move", from: "b4", to: "b1", capturedSquares: marked,
+                                captureResponse: "declined"
+                            }]
+                        }
+                    ),
+                    viewerRole: "dragons",
+                    dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                    ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
+                    isSubmitting: false,
+                    loadState: "ready",
+                    connectionState: "open",
+                    feedbackMessage: null
+                }
+            }
+        });
+
+        expect(screen.queryByRole("dialog")).toBeNull();
+        act(() => { store.dispatch({ type: "ui/declineShown", payload: 3 }); });
+        expect(screen.getByRole("dialog", { name: "Capture declined" })).toBeInTheDocument();
+        expect(screen.getByText(`You declined to capture your opponent's piece. Your move was undone because your opponent ${phrase}. It's still your turn.`)).toBeInTheDocument();
+        await user.click(document.querySelector(".modal-backdrop")!);
+        expect(screen.getByRole("dialog", { name: "Capture declined" })).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "OK" }));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(store.getState().game.session?.snapshot.activeSide).toBe("dragons");
+        expect(screen.getByText("Dragons to move.")).toBeInTheDocument();
     });
 });

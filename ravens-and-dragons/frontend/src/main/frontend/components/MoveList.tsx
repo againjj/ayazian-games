@@ -6,7 +6,11 @@ import { getGroupedMoveHistoryRows, getGameOverHistoryLabel, getLatestGameOverTu
 
 export const MoveList = () => {
     const snapshot = useRavensAndDragonsSelector(selectSnapshot);
-    const turnHistoryRows = getTurnHistoryRows(snapshot?.turns ?? []);
+    const turns = snapshot?.turns ?? [];
+    const visibleTurns = snapshot?.phase === "response" && snapshot.pendingMove
+        ? [...turns, { ...snapshot.pendingMove, capturedSquares: [] }]
+        : turns;
+    const turnHistoryRows = getTurnHistoryRows(visibleTurns);
     const moveRows = getGroupedMoveHistoryRows(turnHistoryRows);
     const gameOverTurn = snapshot ? getLatestGameOverTurn(snapshot.turns) : null;
     const gameOverRow = gameOverTurn ? getGameOverHistoryLabel(gameOverTurn.outcome) : null;

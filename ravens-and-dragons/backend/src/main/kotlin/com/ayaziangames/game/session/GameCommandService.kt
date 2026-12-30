@@ -108,14 +108,23 @@ class GameCommandService(
                 current.withSelectedBoardSize(requireBoardSize(command))
             }
 
-            "move-piece" -> applyInPhase(current, command, Phase.move) { snapshot ->
+            "move-piece" -> if (current.session.snapshot.phase == Phase.response) {
+                applyResponseMove(current, command, actingUserId)
+            } else applyInPhase(current, command, Phase.move) { snapshot ->
                 val movingSide = snapshot.activeSide
-                val movedSnapshot = GameRules.movePiece(
-                    snapshot,
-                    requireOrigin(command, snapshot.boardSize),
-                    requireDestination(command, snapshot.boardSize)
-                )
-                val completedSnapshot = if (GameRules.isManualCapture(snapshot)) {
+                val origin = requireOrigin(command, snapshot.boardSize)
+                val destination = requireDestination(command, snapshot.boardSize)
+                val completedSnapshot = if (current.session.explicitCaptures && !GameRules.isManualCapture(snapshot)) {
+                    require(command.square == null) { "A move cannot also select a capture response square." }
+                    require(GameRules.exposedLastMoverSquare(snapshot) !in command.capturedSquares) {
+                        "The moved piece cannot be captured while making a response move."
+                    }
+                    command.capturedSquares.forEach { square ->
+                        requireBoardSquare(square, "capturedSquares", command.type, snapshot.boardSize)
+                    }
+                    GameRules.movePieceWithExplicitCaptures(snapshot, origin, destination, command.capturedSquares)
+                } else if (GameRules.isManualCapture(snapshot)) {
+                    val movedSnapshot = GameRules.movePiece(snapshot, origin, destination)
                     val capturedSnapshot = command.capturedSquares.fold(movedSnapshot) { currentSnapshot, square ->
                         GameRules.capturePiece(
                             currentSnapshot,
@@ -124,6 +133,7 @@ class GameCommandService(
                     }
                     GameRules.commitTurn(capturedSnapshot)
                 } else {
+                    val movedSnapshot = GameRules.movePiece(snapshot, origin, destination)
                     if (command.capturedSquares.isNotEmpty()) {
                         throw InvalidCommandException("This rule configuration resolves captures automatically.")
                     }
@@ -135,6 +145,26 @@ class GameCommandService(
                     kind = if (isBotTurn(current, actingUserId)) UndoEntryKind.botOnly else UndoEntryKind.humanOnly
                 )
             }
+
+            "respond-capture" -> applyWhenGameActive(current, command) { snapshot ->
+                require(command.origin == null && command.destination == null && command.capturedSquares.isEmpty()) {
+                    "A capture response cannot include a move or any other capture."
+                }
+                val square = requireSquare(command, snapshot.boardSize)
+                val captured = when (snapshot.phase) {
+                    Phase.response -> GameRules.capturePendingMover(snapshot, square)
+                    Phase.move -> {
+                        require(current.session.explicitCaptures && !GameRules.isManualCapture(snapshot)) {
+                            "A capture response requires Explicit captures."
+                        }
+                        GameRules.captureExposedLastMover(snapshot, square)
+                    }
+                    else -> throw InvalidCommandException("A capture response is not available during ${snapshot.phase}.")
+                }
+                current.next(snapshot = captured)
+            }
+
+            "respond-decline" -> applyResponseMove(current, command, actingUserId)
 
             "undo" -> current.undo()
 
@@ -156,6 +186,26 @@ class GameCommandService(
             else -> throw InvalidCommandException("Unknown command type: ${command.type}")
         }
     }
+
+    private fun applyResponseMove(current: StoredGame, command: GameCommandRequest, actingUserId: String?): StoredGame =
+        applyInPhase(current, command, Phase.response) { snapshot ->
+            require(command.square == null) { "A response move cannot select a capture square." }
+            val completedFirstTurn = if (snapshot.pendingMove?.capturedSquares.isNullOrEmpty()) {
+                GameRules.completePendingMoveWithoutCaptures(snapshot)
+            } else null
+            val nextSnapshot = GameRules.declinePendingCapture(
+                snapshot,
+                requireOrigin(command, snapshot.boardSize),
+                requireDestination(command, snapshot.boardSize),
+                command.capturedSquares
+            )
+            val undoEntries = if (completedFirstTurn == null) current.undoEntries else current.undoEntries + UndoEntry(
+                state = completedFirstTurn.toUndoSnapshotState(),
+                ownerSide = snapshot.activeSide,
+                kind = if (isBotTurn(current, actingUserId)) UndoEntryKind.botOnly else UndoEntryKind.humanOnly
+            )
+            current.next(snapshot = nextSnapshot, undoEntries = undoEntries)
+        }
 
     private fun validatePhase(snapshot: GameSnapshot, expected: Phase, commandType: String) {
         if (snapshot.phase != expected) {
@@ -220,7 +270,7 @@ class GameCommandService(
     ): StoredGame {
         validateLifecycle(current)
         val phase = current.session.snapshot.phase
-        if (phase != Phase.move && phase != Phase.capture) {
+        if (phase != Phase.move && phase != Phase.capture && phase != Phase.response) {
             throw InvalidCommandException("Command ${command.type} is not allowed during $phase.")
         }
         return update(current.session.snapshot)
@@ -273,7 +323,7 @@ class GameCommandService(
         selectedRuleConfigurationId: String = this.session.selectedRuleConfigurationId,
         selectedStartingSide: Side = this.session.selectedStartingSide,
         selectedBoardSize: Int = this.session.selectedBoardSize,
-        explicitTurns: Boolean = this.session.explicitTurns,
+        explicitCaptures: Boolean = this.session.explicitCaptures,
         dragonsPlayerUserId: String? = this.session.dragonsPlayerUserId,
         ravensPlayerUserId: String? = this.session.ravensPlayerUserId,
         dragonsBotId: String? = this.session.dragonsBotId,
@@ -290,7 +340,7 @@ class GameCommandService(
         selectedRuleConfigurationId = selectedRuleConfigurationId,
         selectedStartingSide = selectedStartingSide,
         selectedBoardSize = selectedBoardSize,
-        explicitTurns = explicitTurns,
+        explicitCaptures = explicitCaptures,
         dragonsPlayerUserId = dragonsPlayerUserId,
         ravensPlayerUserId = ravensPlayerUserId,
         dragonsBotId = dragonsBotId,

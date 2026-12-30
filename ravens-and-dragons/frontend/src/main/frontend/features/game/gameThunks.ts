@@ -6,7 +6,7 @@ import { buildCreateGameRequest } from "./createGameState.js";
 import { gameActions } from "./gameSlice.js";
 import { uiActions } from "../ui/uiSlice.js";
 import { hostAuthSessionSet } from "../host/hostAuthActions.js";
-import { selectBotAssignmentModel } from "./gameSelectors.js";
+import { selectBotAssignmentModel, selectResponseCaptureSquare } from "./gameSelectors.js";
 import {
     isServerUnavailableError,
     isUnauthorizedError,
@@ -20,6 +20,7 @@ export const playerAccountMissingMessage = "The chosen player account no longer 
 
 const resetSessionScopedUiState = (): RavensAndDragonsThunk => (dispatch) => {
     dispatch(uiActions.provisionalTurnCleared());
+    dispatch(uiActions.responseDialogsReset());
 };
 
 const getUserActionErrorMessage = (error: unknown, fallbackMessage: string): string =>
@@ -128,6 +129,7 @@ export const createGame = (
     gameSlug: string,
     options: { publiclyListed?: boolean } = {}
 ): RavensAndDragonsThunk<Promise<string | null>> => async (dispatch, getState) => {
+    dispatch(resetSessionScopedUiState());
     dispatch(gameActions.commandStarted());
 
     try {
@@ -183,9 +185,14 @@ export const applyServerSession = (session: ServerGameSession): RavensAndDragons
 
 export const applyServerSessionFromStream = (session: ServerGameSession): RavensAndDragonsThunk<Promise<void>> => async (dispatch, getState) => {
     const previousSession = getState().game.session;
+    if (previousSession?.version === session.version &&
+        previousSession.snapshot.phase === "response" && session.snapshot.phase === "move") {
+        return;
+    }
     dispatch(applyServerSession(session));
 
-    if (requiresMetadataRefresh(previousSession, session)) {
+    if (requiresMetadataRefresh(previousSession, session) ||
+        (session.explicitCaptures && session.selectedRuleConfigurationId !== "free-play")) {
         await dispatch(refreshCurrentGameView());
     }
 };
@@ -305,10 +312,15 @@ export const movePiece = (origin: string, destination: string): RavensAndDragons
 export const completeTurn = (): RavensAndDragonsThunk<Promise<void>> => async (dispatch, getState) => {
     const provisionalTurn = getState().ui.provisionalTurn;
     const session = getState().game.session;
+    const responseCaptureSquare = selectResponseCaptureSquare(getState());
+    if (responseCaptureSquare && getState().ui.selectedSquare === responseCaptureSquare) {
+        await dispatch(sendCommand({ type: "respond-capture", square: responseCaptureSquare }));
+        return;
+    }
     const ruleConfiguration = session?.availableRuleConfigurations.find(
         (configuration) => configuration.id === session.selectedRuleConfigurationId
     );
-    if (!provisionalTurn || !session || (!session.explicitTurns && !ruleConfiguration?.hasManualCapture)) {
+    if (!provisionalTurn || !session || (!session.explicitCaptures && !ruleConfiguration?.hasManualCapture)) {
         return;
     }
 
@@ -317,6 +329,14 @@ export const completeTurn = (): RavensAndDragonsThunk<Promise<void>> => async (d
         type: "move-piece",
         origin,
         destination,
-        ...(ruleConfiguration?.hasManualCapture ? { capturedSquares } : {})
+        ...(ruleConfiguration?.hasManualCapture || session.explicitCaptures ? { capturedSquares } : {})
     }));
+    const updated = getState().game.session;
+    const moves = updated?.snapshot.turns.filter((turn) => turn.type === "move") ?? [];
+    const lastMove = moves[moves.length - 1];
+    if (updated && updated.version > session.version &&
+        lastMove?.captureResponse === "declined" && (lastMove.capturedSquares?.length ?? 0) > 0 &&
+        updated.snapshot.activeSide === session.snapshot.activeSide) {
+        dispatch(uiActions.declineShown(updated.version));
+    }
 };

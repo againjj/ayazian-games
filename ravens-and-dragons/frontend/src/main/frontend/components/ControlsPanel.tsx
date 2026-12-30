@@ -29,7 +29,7 @@ export const ControlsPanel = ({
     const phase = snapshot?.phase;
     const isActivePlay = phase === "move" || phase === "capture";
     const canManualEndGame = isActivePlay && currentRuleConfiguration?.hasManualEndGame;
-    const showUndo = (isActivePlay || isFinishedGame) && !!snapshot;
+    const showUndo = (isActivePlay || phase === "response" || isFinishedGame) && !!snapshot;
     const undoButton = (
         <button
             id="undo-button"

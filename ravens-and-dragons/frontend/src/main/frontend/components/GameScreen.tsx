@@ -1,17 +1,21 @@
 import { useRef, type CSSProperties } from "react";
 
 import { getBoardDimension, getColumnLetters } from "../board-geometry.js";
+import { declinedCaptureMessage, pendingResponseMessage, pendingResponseTitle } from "../capture-copy.js";
 import { useRavensAndDragonsDispatch, useRavensAndDragonsSelector } from "../frontend-state.js";
 import {
     selectCurrentGameId,
     selectCurrentRuleConfiguration,
     selectCanCompleteTurn,
+    selectDeclinePopup,
     selectFeedbackMessage,
+    selectPendingResponsePopup,
     selectSnapshot,
     selectStatusText,
     selectUsesProvisionalTurn
 } from "../features/game/gameSelectors.js";
 import { gameActions } from "../features/game/gameSlice.js";
+import { uiActions } from "../features/ui/uiSlice.js";
 import {
     assignPlayerSeat,
     assignBotOpponent,
@@ -37,10 +41,32 @@ export const GameScreen = () => {
     const statusText = useRavensAndDragonsSelector(selectStatusText);
     const usesProvisionalTurn = useRavensAndDragonsSelector(selectUsesProvisionalTurn);
     const canCompleteTurn = useRavensAndDragonsSelector(selectCanCompleteTurn);
+    const pendingResponsePopup = useRavensAndDragonsSelector(selectPendingResponsePopup);
+    const declinePopup = useRavensAndDragonsSelector(selectDeclinePopup);
+    const sessionVersion = useRavensAndDragonsSelector((state) => state.game.session?.version ?? null);
+    const pendingCaptureCount = snapshot?.pendingMove?.capturedSquares?.length ?? 0;
+    const declinedMove = [...(snapshot?.turns ?? [])].reverse().find((turn) => turn.captureResponse === "declined");
+    const declinedCaptureCount = declinedMove?.capturedSquares?.length ?? 0;
+    const dialogTitle = feedbackMessage ? "Action Error" : pendingResponsePopup
+        ? pendingResponseTitle(pendingCaptureCount)
+        : "Capture declined";
+    const dialogMessage = feedbackMessage ?? (pendingResponsePopup
+        ? pendingResponseMessage(pendingCaptureCount)
+        : declinedCaptureMessage(declinedCaptureCount));
     const boardShellRef = useRef<HTMLDivElement | null>(null);
     const boardDimension = getBoardDimension(snapshot);
     const columnLetters = getColumnLetters(boardDimension);
     const boardStyle = { "--board-dimension": String(boardDimension) } as CSSProperties;
+
+    const dismissDialog = () => {
+        if (feedbackMessage) {
+            dispatch(gameActions.feedbackMessageSet(null));
+        } else if (sessionVersion != null && pendingResponsePopup) {
+            dispatch(uiActions.pendingResponseDismissed(sessionVersion));
+        } else if (sessionVersion != null && declinePopup) {
+            dispatch(uiActions.declineDismissed(sessionVersion));
+        }
+    };
 
     useBoardSizing(boardShellRef, true);
 
@@ -68,7 +94,7 @@ export const GameScreen = () => {
                         />
                         <StatusBanner
                             text={statusText}
-                            action={usesProvisionalTurn && snapshot?.phase === "move" ? (
+                            action={(usesProvisionalTurn && snapshot?.phase === "move") || snapshot?.phase === "response" ? (
                                 <button
                                     id="end-turn-button"
                                     type="button"
@@ -119,30 +145,17 @@ export const GameScreen = () => {
                 </section>
             </section>
 
-            {feedbackMessage ? (
+            {feedbackMessage || pendingResponsePopup || declinePopup ? (
                 <div
                     className="modal-backdrop"
                     role="presentation"
-                    onClick={() => {
-                        dispatch(gameActions.feedbackMessageSet(null));
-                    }}
                 >
-                    <section
-                        className="panel modal-dialog"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="game-feedback-title"
-                        onClick={(event) => {
-                            event.stopPropagation();
-                        }}
-                    >
-                        <h2 id="game-feedback-title">Action Error</h2>
-                        <p>{feedbackMessage}</p>
+                    <section className="panel modal-dialog" role="dialog" aria-modal="true" aria-labelledby="game-feedback-title">
+                        <h2 id="game-feedback-title">{dialogTitle}</h2>
+                        <p>{dialogMessage}</p>
                         <button
                             type="button"
-                            onClick={() => {
-                                dispatch(gameActions.feedbackMessageSet(null));
-                            }}
+                            onClick={dismissDialog}
                         >
                             OK
                         </button>

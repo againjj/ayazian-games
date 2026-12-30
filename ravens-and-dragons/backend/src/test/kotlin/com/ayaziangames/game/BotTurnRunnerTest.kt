@@ -18,6 +18,67 @@ import java.time.ZoneOffset
 class BotTurnRunnerTest {
 
     @Test
+    fun `bot captures exposed mover after a capture-free turn then takes its normal turn`() {
+        val initial = storedGame(
+            snapshot = GameRules.startGame("sherwood-rules").copy(
+                board = linkedMapOf(
+                    "b4" to Piece.raven, "c1" to Piece.dragon, "b5" to Piece.raven,
+                    "c5" to Piece.dragon, "d5" to Piece.raven, "g7" to Piece.gold
+                ),
+                activeSide = Side.ravens,
+                positionKeys = emptyList()
+            ),
+            ravensPlayerUserId = "player-one",
+            dragonsBotId = BotRegistry.randomBotId,
+            explicitCaptures = true
+        )
+        val committed = GameCommandService(fixedClock()).applyCommand(
+            initial, GameCommandRequest(0, "move-piece", origin = "b4", destination = "b1"), "player-one"
+        )
+
+        val resolved = createRunner().runBotTurns(committed) { it }
+
+        assertEquals(2, resolved.session.snapshot.turns.size)
+        assertEquals(CaptureResponse.captured, resolved.session.snapshot.turns.first().captureResponse)
+        assertTrue(resolved.session.snapshot.board["b1"] != Piece.raven)
+        assertEquals(UndoEntryKind.humanPlusBot, resolved.undoEntries.single().kind)
+    }
+
+    @Test
+    fun `bot captures a pending mover then takes its normal turn`() {
+        val initial = storedGame(
+            snapshot = GameRules.startGame("sherwood-rules").copy(
+                board = linkedMapOf(
+                    "b4" to Piece.raven,
+                    "c1" to Piece.dragon,
+                    "b5" to Piece.raven,
+                    "c5" to Piece.dragon,
+                    "d5" to Piece.raven,
+                    "g7" to Piece.gold
+                ),
+                activeSide = Side.ravens,
+                positionKeys = emptyList()
+            ),
+            ravensPlayerUserId = "player-one",
+            dragonsBotId = BotRegistry.randomBotId,
+            explicitCaptures = true
+        )
+        val pending = GameCommandService(fixedClock()).applyCommand(
+            initial,
+            GameCommandRequest(0, "move-piece", origin = "b4", destination = "b1", capturedSquares = listOf("c5")),
+            "player-one"
+        )
+
+        val resolved = createRunner().runBotTurns(pending) { it }
+
+        assertEquals(2, resolved.session.snapshot.turns.size)
+        assertEquals(CaptureResponse.captured, resolved.session.snapshot.turns.first().captureResponse)
+        assertEquals(2, resolved.session.snapshot.board.values.count { it == Piece.dragon })
+        assertTrue(resolved.session.snapshot.board["b1"] != Piece.raven)
+        assertEquals(UndoEntryKind.humanPlusBot, resolved.undoEntries.single().kind)
+    }
+
+    @Test
     fun `runBotTurns applies a synchronous bot reply and groups undo`() {
         val runner = createRunner()
         val preExchange = storedGame(
@@ -146,7 +207,10 @@ class BotTurnRunnerTest {
         snapshot: GameSnapshot,
         lifecycle: GameLifecycle = GameLifecycle.active,
         dragonsPlayerUserId: String? = null,
-        ravensBotId: String? = null
+        ravensPlayerUserId: String? = null,
+        dragonsBotId: String? = null,
+        ravensBotId: String? = null,
+        explicitCaptures: Boolean = false
     ): StoredGame = GameSessionFactory.createStoredGame(
         gameId = "bot-runner-game",
         snapshot = snapshot,
@@ -159,7 +223,10 @@ class BotTurnRunnerTest {
         selectedRuleConfigurationId = snapshot.ruleConfigurationId,
         selectedStartingSide = Side.dragons,
         selectedBoardSize = snapshot.boardSize,
+        explicitCaptures = explicitCaptures,
         dragonsPlayerUserId = dragonsPlayerUserId,
+        ravensPlayerUserId = ravensPlayerUserId,
+        dragonsBotId = dragonsBotId,
         ravensBotId = ravensBotId
     )
 

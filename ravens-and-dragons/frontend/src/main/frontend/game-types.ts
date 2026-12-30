@@ -2,7 +2,8 @@ import type { AuthUserSummary } from "@ayaziangames/platform-frontend/auth-types
 
 export type Piece = "dragon" | "raven" | "gold";
 export type Side = "dragons" | "ravens";
-export type Phase = "none" | "move" | "capture";
+export type Phase = "none" | "move" | "capture" | "response";
+export type CaptureResponse = "captured" | "declined";
 export type TurnType = "move" | "gameOver";
 export type GameLifecycle = "new" | "active" | "finished";
 export type ViewerRole = "anonymous" | "spectator" | "dragons" | "ravens";
@@ -36,6 +37,7 @@ export interface TurnRecord {
     from?: string;
     to?: string;
     capturedSquares?: string[];
+    captureResponse?: CaptureResponse | null;
     outcome?: string;
 }
 
@@ -65,7 +67,7 @@ export interface ServerGameSession {
     selectedRuleConfigurationId: string;
     selectedStartingSide: Side;
     selectedBoardSize: number;
-    explicitTurns: boolean;
+    explicitCaptures: boolean;
     dragonsPlayerUserId?: string | null;
     ravensPlayerUserId?: string | null;
     dragonsBotId?: string | null;
@@ -100,7 +102,7 @@ export interface CreateGameRequest {
     boardSize?: number;
     board?: Record<string, Piece>;
     publiclyListed?: boolean;
-    explicitTurns?: boolean;
+    explicitCaptures?: boolean;
 }
 
 export interface CreateGameDraftState {
@@ -109,7 +111,7 @@ export interface CreateGameDraftState {
     selectedStartingSide: Side;
     selectedBoardSize: number;
     draftBoard: Record<string, Piece>;
-    explicitTurns: boolean;
+    explicitCaptures: boolean;
 }
 
 export interface CreateGameResponse {
@@ -122,6 +124,8 @@ export interface GameCommandRequest {
     expectedVersion: number;
     type:
         | "move-piece"
+        | "respond-capture"
+        | "respond-decline"
         | "undo"
         | "end-game"
         | "claim-side"

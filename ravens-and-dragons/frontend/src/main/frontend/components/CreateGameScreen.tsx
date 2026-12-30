@@ -35,7 +35,7 @@ export const CreateGameScreen = ({ gameName, onStartGame }: CreateGameScreenProp
     const selectedBoardSize = useRavensAndDragonsSelector(selectCreateGameSelectedBoardSize);
     const snapshot = useRavensAndDragonsSelector(selectCreateGameSnapshot);
     const canEditBoard = useRavensAndDragonsSelector(selectCreateGameCanEditBoard);
-    const explicitTurns = useRavensAndDragonsSelector((state) => state.createGame.explicitTurns);
+    const explicitCaptures = useRavensAndDragonsSelector((state) => state.createGame.explicitCaptures);
     const [publiclyListed, setPubliclyListed] = useState(true);
     const boardShellRef = useRef<HTMLDivElement | null>(null);
     const boardDimension = getBoardDimension(snapshot);
@@ -75,9 +75,9 @@ export const CreateGameScreen = ({ gameName, onStartGame }: CreateGameScreenProp
                         }
                         publiclyListed={publiclyListed}
                         onPubliclyListedChange={setPubliclyListed}
-                        explicitTurns={explicitTurns}
-                        onExplicitTurnsChange={(value) => {
-                            dispatch(createGameDraftActions.explicitTurnsSet(value));
+                        explicitCaptures={explicitCaptures}
+                        onExplicitCapturesChange={(value) => {
+                            dispatch(createGameDraftActions.explicitCapturesSet(value));
                         }}
                         onStartGame={onStartGame ? () => onStartGame(publiclyListed) : undefined}
                     />

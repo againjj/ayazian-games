@@ -39,6 +39,7 @@ The app keeps the included-game list declarative by registering each game module
 - `app/frontend/src/main/frontend/styles/styles.css`
   - Owns the bundled shared browser styles for the app shell, lobby/auth/profile surfaces, and game layout primitives. Game-specific frontend packages own their own detailed UI styling.
   - Keeps the shared `.game-page` wrapper lightweight while game-specific page classes such as Ravens, Gin Rummy, Lunar Base, and Tic-Tac-Toe own their page-level sizing/layout overrides.
+  - Shows marked board captures with a red X overlay; possible captures have no red inset ring.
 - `app/frontend/src/main/frontend/features/playerGames/playerGamesClient.ts`
   - Loads the signed-in user's unfinished seated games and opens the player-game SSE stream used by the header menu turn badges after the initial list load succeeds.
   - Closes the player-game stream on errors so the browser does not keep retrying while the server is down; the stream is reopened only by a later user action or auth/session change.

@@ -653,22 +653,23 @@ class GameSessionServiceTest {
         assertEquals(snapshot.board, loaded.snapshot.board)
         assertEquals(snapshot.activeSide, loaded.snapshot.activeSide)
         assertEquals("sherwood-rules", loaded.selectedRuleConfigurationId)
-        assertFalse(loaded.explicitTurns)
+        assertFalse(loaded.explicitCaptures)
     }
 
     @Test
-    fun `legacy full sessions without explicit turns deserialize with it disabled`() {
+    fun `legacy explicit turns setting does not enable new capture rules`() {
         val store = InMemoryGameStore()
         val service = createService(store)
         val created = service.createGame(CreateGameRequest())
         val gameJsonCodec = defaultGameJsonCodec()
         val legacyState = gameJsonCodec.valueToTree(created)
             as com.fasterxml.jackson.databind.node.ObjectNode
-        legacyState.remove("explicitTurns")
+        legacyState.remove("explicitCaptures")
+        legacyState.put("explicitTurns", true)
 
         val loaded = gameJsonCodec.convert(legacyState, GameSession::class.java)
 
-        assertFalse(loaded.explicitTurns)
+        assertFalse(loaded.explicitCaptures)
     }
 
     @Test

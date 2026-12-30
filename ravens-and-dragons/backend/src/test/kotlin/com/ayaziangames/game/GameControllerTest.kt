@@ -20,6 +20,54 @@ import org.springframework.test.web.servlet.post
 class GameControllerTest : AbstractGameControllerTestSupport() {
 
     @Test
+    fun `pending capture choices are private to the player who marked them`() {
+        val pending = GameRules.startGame("sherwood-rules").copy(
+            board = mapOf("b1" to Piece.raven, "c1" to Piece.dragon, "c5" to Piece.dragon, "g7" to Piece.gold),
+            phase = Phase.response,
+            activeSide = Side.dragons,
+            pendingMove = TurnRecord(type = TurnType.move, from = "b4", to = "b1", capturedSquares = listOf("c5")),
+            turns = emptyList()
+        )
+        seedGame(
+            gameId = "private-captures", snapshot = pending, explicitCaptures = true,
+            ravensPlayerUserId = defaultTestUserId, dragonsPlayerUserId = alternateTestUserId
+        )
+
+        mockMvc.get("/api/games/private-captures/view") {
+            with(authenticated("private-captures", defaultTestUserId))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.game.snapshot.pendingMove.capturedSquares[0]", equalTo("c5"))
+        }
+        mockMvc.get("/api/games/private-captures/view") {
+            with(authenticated("private-captures", alternateTestUserId))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.game.snapshot.phase", equalTo("move"))
+            jsonPath("$.game.snapshot.pendingMove") { doesNotExist() }
+            jsonPath("$.game.snapshot.turns[0].capturedSquares") { isEmpty() }
+        }
+        mockMvc.get("/api/games/private-captures") {
+            with(authenticated("private-captures", alternateTestUserId))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.snapshot.phase", equalTo("move"))
+            jsonPath("$.snapshot.pendingMove") { doesNotExist() }
+            jsonPath("$.snapshot.turns[0].capturedSquares") { isEmpty() }
+        }
+        mockMvc.post("/api/games/private-captures/commands") {
+            with(authenticated("private-captures", alternateTestUserId))
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(command(-1, "move-piece", origin = "c1", destination = "c2"))
+        }.andExpect {
+            status { isConflict() }
+            jsonPath("$.snapshot.phase", equalTo("move"))
+            jsonPath("$.snapshot.pendingMove") { doesNotExist() }
+            jsonPath("$.snapshot.turns[0].capturedSquares") { isEmpty() }
+        }
+    }
+
+    @Test
     fun `create game returns an active free-play session that starts in move phase`() {
         mockMvc.post("/api/games/ravens-and-dragons") {
             with(authenticated("create-game"))
@@ -42,16 +90,16 @@ class GameControllerTest : AbstractGameControllerTestSupport() {
             jsonPath("$.game.selectedStartingSide", equalTo("ravens"))
             jsonPath("$.game.snapshot.activeSide", equalTo("ravens"))
             jsonPath("$.game.snapshot.board.a1", equalTo("dragon"))
-            jsonPath("$.game.explicitTurns", equalTo(true))
+            jsonPath("$.game.explicitCaptures", equalTo(true))
         }
     }
 
     @Test
     fun `create game persists an explicitly disabled turn configuration`() {
-        val game = createGame(CreateGameRequest(explicitTurns = false))
+        val game = createGame(CreateGameRequest(explicitCaptures = false))
 
-        org.junit.jupiter.api.Assertions.assertFalse(game.explicitTurns)
-        org.junit.jupiter.api.Assertions.assertFalse(getGame(game.id).explicitTurns)
+        org.junit.jupiter.api.Assertions.assertFalse(game.explicitCaptures)
+        org.junit.jupiter.api.Assertions.assertFalse(getGame(game.id).explicitCaptures)
     }
 
     @Test

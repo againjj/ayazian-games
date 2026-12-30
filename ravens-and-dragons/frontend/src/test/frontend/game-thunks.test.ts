@@ -22,6 +22,7 @@ vi.mock("../../main/frontend/game-client.js", () => ({
 }));
 
 import {
+    applyServerSessionFromStream,
     assignBotOpponent,
     assignPlayerSeat,
     claimSide,
@@ -39,6 +40,31 @@ describe("gameThunks", () => {
         sendGameCommandRequestMock.mockReset();
     });
 
+    test("public stream snapshot cannot dismiss the mover's private pending popup", async () => {
+        const privateSession = createSession(
+            { version: 1, explicitCaptures: true, selectedRuleConfigurationId: "sherwood-rules" },
+            {
+                phase: "response", activeSide: "dragons", ruleConfigurationId: "sherwood-rules",
+                pendingMove: { type: "move", from: "b4", to: "b1", capturedSquares: ["c5"] }
+            }
+        );
+        const publicSession = createSession(
+            { version: 1, explicitCaptures: true, selectedRuleConfigurationId: "sherwood-rules" },
+            {
+                phase: "move", activeSide: "dragons", ruleConfigurationId: "sherwood-rules",
+                pendingMove: null,
+                turns: [{ type: "move", from: "b4", to: "b1", capturedSquares: [] }]
+            }
+        );
+        const store = createAppStore({ game: { session: privateSession } });
+
+        await store.dispatch(applyServerSessionFromStream(publicSession));
+
+        expect(store.getState().game.session?.snapshot.phase).toBe("response");
+        expect(store.getState().game.session?.snapshot.pendingMove?.capturedSquares).toEqual(["c5"]);
+        expect(fetchGameViewMock).not.toHaveBeenCalled();
+    });
+
     test("createGame submits the active draft and stores the created session", async () => {
         const session = createSession({ id: "game-101" });
         createGameSessionMock.mockResolvedValue(session);
@@ -54,7 +80,7 @@ describe("gameThunks", () => {
             startingSide: "ravens",
             boardSize: 7,
             publiclyListed: true,
-            explicitTurns: true,
+            explicitCaptures: true,
             board: {
                 a1: "raven"
             }
@@ -66,17 +92,17 @@ describe("gameThunks", () => {
     });
 
     test("createGame submits an explicitly disabled turn configuration", async () => {
-        const session = createSession({ id: "game-102", explicitTurns: false });
+        const session = createSession({ id: "game-102", explicitCaptures: false });
         createGameSessionMock.mockResolvedValue(session);
         const store = createAppStore();
         store.dispatch(createGameDraftActions.createModeEntered());
-        store.dispatch(createGameDraftActions.explicitTurnsSet(false));
+        store.dispatch(createGameDraftActions.explicitCapturesSet(false));
 
         await store.dispatch(createGame("ravens-and-dragons"));
 
         expect(createGameSessionMock).toHaveBeenCalledWith(
             "ravens-and-dragons",
-            expect.objectContaining({ explicitTurns: false })
+            expect.objectContaining({ explicitCaptures: false })
         );
     });
 
@@ -464,14 +490,14 @@ describe("gameThunks", () => {
 
     test("completeTurn submits a Free Play move and all selected captures in one command", async () => {
         const current = createSession(
-            { id: "game-909", explicitTurns: false, lifecycle: "active" },
+            { id: "game-909", explicitCaptures: false, lifecycle: "active" },
             {
                 phase: "move",
                 board: { a1: "dragon", b2: "raven", c2: "raven", d4: "gold" }
             }
         );
         const committed = createSession(
-            { id: "game-909", version: 2, explicitTurns: false, lifecycle: "active" },
+            { id: "game-909", version: 2, explicitCaptures: false, lifecycle: "active" },
             {
                 ...current.snapshot,
                 board: { a2: "dragon", d4: "gold" },
@@ -507,11 +533,11 @@ describe("gameThunks", () => {
         expect(store.getState().ui.provisionalTurn).toBeNull();
     });
 
-    test("completeTurn submits only the move when the rules resolve captures automatically", async () => {
+    test("completeTurn submits the marked Sherwood captures", async () => {
         const current = createSession(
             {
                 id: "game-910",
-                explicitTurns: true,
+                explicitCaptures: true,
                 lifecycle: "active",
                 selectedRuleConfigurationId: "sherwood-rules"
             },
@@ -526,7 +552,7 @@ describe("gameThunks", () => {
             {
                 id: "game-910",
                 version: 2,
-                explicitTurns: true,
+                explicitCaptures: true,
                 lifecycle: "active",
                 selectedRuleConfigurationId: "sherwood-rules"
             },
@@ -557,15 +583,101 @@ describe("gameThunks", () => {
         expect(sendGameCommandRequestMock).toHaveBeenCalledWith(current, {
             type: "move-piece",
             origin: "a4",
-            destination: "b4"
+            destination: "b4",
+            capturedSquares: ["c4"]
         });
+    });
+
+    test("completeTurn submits a selected response capture only after End Turn", async () => {
+        const current = createSession(
+            { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+            {
+                phase: "move",
+                ruleConfigurationId: "sherwood-rules",
+                activeSide: "dragons",
+                board: { b1: "raven", c1: "dragon", g7: "gold" },
+                pendingMove: null,
+                turns: [{ type: "move", from: "b4", to: "b1", capturedSquares: [] }]
+            }
+        );
+        sendGameCommandRequestMock.mockResolvedValue({ game: createSession({ version: 2 }) });
+        const store = createAppStore({ game: { session: current }, ui: { selectedSquare: "b1" } });
+
+        expect(sendGameCommandRequestMock).not.toHaveBeenCalled();
+        await store.dispatch(completeTurn());
+
+        expect(sendGameCommandRequestMock).toHaveBeenCalledWith(current, {
+            type: "respond-capture", square: "b1"
+        });
+    });
+
+    test("completeTurn submits a normal move while a capture response is pending", async () => {
+        const current = createSession(
+            { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+            {
+                phase: "move",
+                ruleConfigurationId: "sherwood-rules",
+                activeSide: "dragons",
+                board: { b1: "raven", c1: "dragon", c5: "dragon", g7: "gold" },
+                pendingMove: null,
+                turns: [{ type: "move", from: "b4", to: "b1", capturedSquares: [] }]
+            }
+        );
+        sendGameCommandRequestMock.mockResolvedValue({ game: createSession(
+            { version: 2, explicitCaptures: true, selectedRuleConfigurationId: "sherwood-rules" },
+            { activeSide: "dragons", turns: [{
+                type: "move", from: "b4", to: "b1", capturedSquares: ["c5"], captureResponse: "declined"
+            }] }
+        ) });
+        const store = createAppStore({
+            game: { session: current },
+            ui: { provisionalTurn: { origin: "c1", destination: "c2", capturedSquares: [] } }
+        });
+
+        await store.dispatch(completeTurn());
+
+        expect(sendGameCommandRequestMock).toHaveBeenCalledWith(current, {
+            type: "move-piece", origin: "c1", destination: "c2", capturedSquares: []
+        });
+        expect(store.getState().ui.shownDeclineVersion).toBe(2);
+    });
+
+    test("zero-mark response move completes without a decline popup", async () => {
+        const current = createSession(
+            { version: 1, explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+            {
+                phase: "move", activeSide: "dragons", ruleConfigurationId: "sherwood-rules",
+                board: { b1: "raven", c1: "dragon", g7: "gold" },
+                turns: [{ type: "move", from: "b4", to: "b1", capturedSquares: [] }]
+            }
+        );
+        const completed = createSession(
+            { version: 2, explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+            {
+                phase: "move", activeSide: "ravens", ruleConfigurationId: "sherwood-rules",
+                turns: [
+                    { type: "move", from: "b4", to: "b1", capturedSquares: [] },
+                    { type: "move", from: "c1", to: "c2", capturedSquares: [] }
+                ]
+            }
+        );
+        sendGameCommandRequestMock.mockResolvedValue({ game: completed });
+        const store = createAppStore({
+            game: { session: current },
+            ui: { provisionalTurn: { origin: "c1", destination: "c2", capturedSquares: [] } }
+        });
+
+        await store.dispatch(completeTurn());
+
+        expect(store.getState().game.session?.snapshot.activeSide).toBe("ravens");
+        expect(store.getState().ui.shownDeclineVersion).toBeNull();
     });
 
     test("completeTurn does nothing for an immediate Sherwood game", async () => {
         const current = createSession(
             {
                 id: "game-911",
-                explicitTurns: false,
+                explicitCaptures: false,
                 lifecycle: "active",
                 selectedRuleConfigurationId: "sherwood-rules"
             },

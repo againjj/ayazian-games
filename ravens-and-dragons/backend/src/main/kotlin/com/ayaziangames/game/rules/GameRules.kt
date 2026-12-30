@@ -60,6 +60,44 @@ object GameRules {
         return configuration.ruleSet.applyMove(snapshot, origin, destination, piece)
     }
 
+    fun movePieceWithExplicitCaptures(
+        snapshot: GameSnapshot,
+        origin: String,
+        destination: String,
+        capturedSquares: List<String>
+    ): GameSnapshot {
+        require(origin != destination) { "Origin and destination must be different." }
+        val piece = snapshot.board[origin] ?: throw IllegalArgumentException("No piece exists at $origin.")
+        require(!snapshot.board.containsKey(destination)) { "Destination $destination is occupied." }
+        require(sideOwnsPiece(snapshot.activeSide, piece)) { "The active side cannot move the piece at $origin." }
+        return SherwoodRuleEngine.applyExplicitMove(snapshot, origin, destination, piece, capturedSquares)
+    }
+
+    fun capturePendingMover(snapshot: GameSnapshot, square: String): GameSnapshot =
+        SherwoodRuleEngine.capturePendingMover(snapshot, square)
+
+    fun captureExposedLastMover(snapshot: GameSnapshot, square: String): GameSnapshot =
+        SherwoodRuleEngine.captureExposedLastMover(snapshot, square)
+
+    fun exposedLastMoverSquare(snapshot: GameSnapshot): String? =
+        SherwoodRuleEngine.exposedLastMoverSquare(snapshot)
+
+    fun declinePendingCapture(
+        snapshot: GameSnapshot,
+        origin: String,
+        destination: String,
+        capturedSquares: List<String> = emptyList()
+    ): GameSnapshot = SherwoodRuleEngine.declinePendingCapture(snapshot, origin, destination, capturedSquares)
+
+    fun completePendingMoveWithoutCaptures(snapshot: GameSnapshot): GameSnapshot =
+        SherwoodRuleEngine.completePendingMoveWithoutCaptures(snapshot)
+
+    fun getExplicitLegalMoves(snapshot: GameSnapshot): List<LegalMove> =
+        if (snapshot.phase == Phase.move) SherwoodRuleEngine.getExplicitLegalMoves(snapshot) else emptyList()
+
+    fun getExplicitCapturableSquares(snapshot: GameSnapshot, origin: String, destination: String): List<String> =
+        SherwoodRuleEngine.getExplicitCapturableSquares(snapshot, origin, destination)
+
     fun getLegalMoves(snapshot: GameSnapshot): List<LegalMove> {
         if (snapshot.phase != Phase.move) {
             return emptyList()

@@ -24,19 +24,43 @@ class BotTurnRunner(
 
         while (true) {
             val botDefinition = currentBotDefinition(current.session) ?: return current
-            val legalMoves = GameRules.getLegalMoves(current.session.snapshot)
+            val responseSquare = if (current.session.snapshot.phase == Phase.response) {
+                current.session.snapshot.pendingMove?.to
+            } else if (current.session.explicitCaptures && !GameRules.isManualCapture(current.session.snapshot)) {
+                GameRules.exposedLastMoverSquare(current.session.snapshot)
+            } else null
+            if (responseSquare != null) {
+                val nextState = gameCommandService.applyCommand(
+                    current,
+                    GameCommandRequest(current.session.version, "respond-capture", square = responseSquare),
+                    actingUserId = null
+                )
+                current = persistAndBroadcast(groupBotUndoExchange(current, nextState))
+                continue
+            }
+            val legalMoves = GameRules.getLegalMoves(current.session.snapshot).ifEmpty {
+                if (current.session.explicitCaptures && !GameRules.isManualCapture(current.session.snapshot)) {
+                    GameRules.getExplicitLegalMoves(current.session.snapshot)
+                } else emptyList()
+            }
             if (legalMoves.isEmpty()) {
                 return current
             }
 
             val selectedMove = selectLegalMove(current.session.snapshot, legalMoves, botDefinition.strategy)
+            val capturedSquares = if (current.session.explicitCaptures && !GameRules.isManualCapture(current.session.snapshot)) {
+                GameRules.getExplicitCapturableSquares(current.session.snapshot, selectedMove.origin, selectedMove.destination)
+            } else {
+                emptyList()
+            }
             val nextState = gameCommandService.applyCommand(
                 current,
                 GameCommandRequest(
                     expectedVersion = current.session.version,
                     type = "move-piece",
                     origin = selectedMove.origin,
-                    destination = selectedMove.destination
+                    destination = selectedMove.destination,
+                    capturedSquares = capturedSquares
                 ),
                 actingUserId = null
             )
@@ -45,7 +69,7 @@ class BotTurnRunner(
     }
 
     internal fun currentBotDefinition(session: GameSession): BotDefinition? {
-        if (session.lifecycle != GameLifecycle.active || session.snapshot.phase != Phase.move) {
+        if (session.lifecycle != GameLifecycle.active || session.snapshot.phase !in listOf(Phase.move, Phase.response)) {
             return null
         }
 
@@ -102,7 +126,7 @@ class BotTurnRunner(
         selectedRuleConfigurationId = session.selectedRuleConfigurationId,
         selectedStartingSide = session.selectedStartingSide,
         selectedBoardSize = session.selectedBoardSize,
-        explicitTurns = session.explicitTurns,
+        explicitCaptures = session.explicitCaptures,
         dragonsPlayerUserId = session.dragonsPlayerUserId,
         ravensPlayerUserId = session.ravensPlayerUserId,
         dragonsBotId = session.dragonsBotId,

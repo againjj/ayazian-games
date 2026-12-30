@@ -11,6 +11,10 @@ import {
     selectCanViewerAct,
     selectCanViewerUndo,
     selectIsBotAssignmentSupported,
+    selectMarkedCaptureSquares,
+    selectPendingResponsePopup,
+    selectResponseCaptureSquare,
+    selectCanCompleteTurn,
     selectStatusText,
     selectTargetableSquares
 } from "../../main/frontend/features/game/gameSelectors.js";
@@ -18,6 +22,72 @@ import { uiActions } from "../../main/frontend/features/ui/uiSlice.js";
 import { createAuthSession, createSession } from "./fixtures.js";
 
 describe("game selectors", () => {
+    test.each([
+        { marked: [], expected: "Your move is waiting for the opponent's response." },
+        { marked: ["c5"], expected: "Your capture is waiting for the opponent's response." },
+        { marked: ["c5", "d5"], expected: "Your captures are waiting for the opponent's response." }
+    ])("pending status uses the right plural for $marked", ({ marked, expected }) => {
+        const store = createAppStore({
+            game: {
+                session: createSession(
+                    { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                    {
+                        phase: "response", activeSide: "dragons", ruleConfigurationId: "sherwood-rules",
+                        pendingMove: { type: "move", from: "b4", to: "b1", capturedSquares: marked }
+                    }
+                ),
+                viewerRole: "ravens"
+            }
+        });
+
+        expect(selectStatusText(store.getState())).toBe(expected);
+    });
+
+    test.each([
+        { marked: [], expected: "Randall is responding to the pending move..." },
+        { marked: ["c5"], expected: "Randall is responding to the pending capture..." },
+        { marked: ["c5", "d5"], expected: "Randall is responding to the pending captures..." }
+    ])("bot response status uses the right plural for $marked", ({ marked, expected }) => {
+        const store = createAppStore({
+            game: {
+                session: createSession(
+                    { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules",
+                        dragonsBotId: "random", dragonsPlayerUserId: null },
+                    {
+                        phase: "response", activeSide: "dragons", ruleConfigurationId: "sherwood-rules",
+                        pendingMove: { type: "move", from: "b4", to: "b1", capturedSquares: marked }
+                    }
+                ),
+                availableBots: [{ id: "random", displayName: "Randall" }]
+            }
+        });
+
+        expect(selectStatusText(store.getState())).toBe(expected);
+    });
+
+    test("a capture-free risky move is complete while the opponent may still capture its mover", () => {
+        const store = createAppStore({
+            game: {
+                session: createSession(
+                    { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                    {
+                        phase: "move",
+                        activeSide: "dragons",
+                        ruleConfigurationId: "sherwood-rules",
+                        board: { b1: "raven", c1: "dragon", g7: "gold" },
+                        turns: [{ type: "move", from: "b4", to: "b1", capturedSquares: [] }]
+                    }
+                ),
+                viewerRole: "dragons"
+            }
+        });
+
+        expect(selectPendingResponsePopup(store.getState())).toBe(false);
+        expect(selectResponseCaptureSquare(store.getState())).toBe("b1");
+        store.dispatch(uiActions.selectedSquareSet("b1"));
+        expect(selectCanCompleteTurn(store.getState())).toBe(true);
+    });
+
     test("status text prefers feedback messages over snapshot-derived text", () => {
         const store = createAppStore({
             game: {
@@ -901,5 +971,54 @@ describe("game selectors", () => {
         store.dispatch(uiActions.selectedSquareSet("a1"));
 
         expect(store.getState().ui.selectedSquare).toBe("a1");
+    });
+
+    test("same account hides pending marks after closing the popup while the response stays active", () => {
+        const store = createAppStore({
+            auth: { session: createAuthSession() },
+            game: {
+                session: createSession(
+                    { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                    {
+                        phase: "response",
+                        activeSide: "dragons",
+                        ruleConfigurationId: "sherwood-rules",
+                        board: { b1: "raven", c1: "dragon", c5: "dragon", g7: "gold" },
+                        pendingMove: { type: "move", from: "b4", to: "b1", capturedSquares: ["c5"] }
+                    }
+                ),
+                viewerRole: "dragons",
+                dragonsPlayer: { id: "player-dragons", displayName: "Player" },
+                ravensPlayer: { id: "player-dragons", displayName: "Player" }
+            }
+        });
+
+        expect(selectPendingResponsePopup(store.getState())).toBe(true);
+        expect(selectMarkedCaptureSquares(store.getState())).toEqual(["c5"]);
+        store.dispatch(uiActions.pendingResponseDismissed(1));
+        expect(selectPendingResponsePopup(store.getState())).toBe(false);
+        expect(selectMarkedCaptureSquares(store.getState())).toEqual([]);
+        store.dispatch(uiActions.selectedSquareSet("b1"));
+        expect(selectCanCompleteTurn(store.getState())).toBe(true);
+    });
+
+    test("separate players keep seeing the pending capture marks after closing the popup", () => {
+        const store = createAppStore({
+            auth: { session: createAuthSession() },
+            game: {
+                session: createSession(
+                    { lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                    {
+                        phase: "response",
+                        ruleConfigurationId: "sherwood-rules",
+                        pendingMove: { type: "move", from: "b4", to: "b1", capturedSquares: ["c5"] }
+                    }
+                ),
+                dragonsPlayer: { id: "player-dragons", displayName: "Dragons" },
+                ravensPlayer: { id: "player-ravens", displayName: "Ravens" }
+            }
+        });
+        store.dispatch(uiActions.pendingResponseDismissed(1));
+        expect(selectMarkedCaptureSquares(store.getState())).toEqual(["c5"]);
     });
 });

@@ -95,12 +95,12 @@ The canonical board is represented on the server as `Map<String, Piece>` and on 
 
 - `Piece = "dragon" | "raven" | "gold"`
 - `Side = "dragons" | "ravens"`
-- `Phase = "none" | "move" | "capture"`
+- `Phase = "none" | "move" | "capture" | "response"`
 - `TurnType = "move" | "gameOver"`
 
 `GameSnapshot` contains board state, board size, special square, phase, active side, pending move, turn history, rule configuration id, and position keys.
 
-`GameSession` wraps the snapshot with id/version/timestamps, lifecycle, undo availability, available rule configurations, selected setup metadata, the persisted explicit-turn configuration, player seat ids, bot seat ids, and creator id. Missing `explicitTurns` values in older persisted sessions deserialize as `false`.
+`GameSession` wraps the snapshot with id/version/timestamps, lifecycle, undo availability, available rule configurations, selected setup metadata, the persisted `explicitCaptures` option, player seat ids, bot seat ids, and creator id. Missing `explicitCaptures` values in older persisted sessions deserialize as `false`.
 
 Server-only undo history stores compact restore-state entries instead of full snapshots.
 
@@ -110,8 +110,9 @@ Server-only undo history stores compact restore-state entries instead of full sn
 - The create screen sends its drafted setup to `POST /api/games/ravens-and-dragons`.
 - The create screen defaults to publicly listing new games and includes the selected public/private choice in the create request.
 - Free Play always keeps piece movement and capture marks in browser-local Redux state until the acting player presses `End Turn`. One atomic `move-piece` command contains the move and any number of selected captures; an empty capture list skips capture.
-- The create screen defaults `Explicit turns` on. Sherwood honors that setting by either submitting a move immediately or keeping it provisional until `End Turn`; its automatic captures are always resolved by the server and are not listed in the command. Free Play always uses the provisional flow even for older persisted games whose `explicitTurns` value defaults to `false`.
-- During a provisional turn, the moved piece is deselected after each placement and may be selected again for retargeting. Free Play allows retargeting to any empty square, while Sherwood retains its legal row/column movement constraints. Returning the piece to its original square cancels the provisional turn and unlocks the other pieces. Any number of optional Free Play captures and all rule-required Sherwood captures are marked with reversible red X overlays; retargeting clears all marks, and required Sherwood captures must all be marked before the turn can end.
+- The create screen defaults `Explicit captures` on. Sherwood without it still moves and captures automatically. With it, Sherwood keeps a move provisional until `End Turn` and permits zero, some, or all legal captures to be marked. Only marked pieces are removed. Free Play always uses the provisional flow even for older persisted games whose `explicitCaptures` value defaults to `false`.
+- During a provisional turn, the moved piece is deselected after each placement and may be selected again for retargeting. Free Play allows retargeting to any empty square, while Sherwood retains its row/column movement constraints. Returning the piece to its original square cancels the provisional turn. Retargeting clears reversible capture marks.
+- In Explicit captures Sherwood, a moved piece may be exposed to capture. If the mover marked no captures, its turn commits immediately; the opponent may still mark that mover with a red X and end the turn to capture it, or make a normal move that stands. If the mover marked captures, the board and those marks remain pending in the persisted snapshot until the opponent responds. Capturing the mover clears the original marks. Declining discards the staged move, applies the original marks, and leaves the responder to move again. Public game reads and streams show the responder an ordinary turn without the pending capture state or marks; the first player receives their marks only through their viewer-specific view and command response. The decline popup appears only to the responder who submitted the declined move. In a both-seat game, dismissing the pending popup hides marks only in that browser until the response resolves.
 - The app shell renders Ravens and Dragons through the registered frontend game entry while using shared platform frontend contracts/helpers for auth, game-entry typing, and fullscreen wiring.
 - The create and active game screens show `Ravens and Dragons` inside the content area and use the Ravens-specific page layout class. The create screen splits its configuration and board panels evenly on wide screens, while the active game screen places its information panel left of the board and spans its rules panel below the main panels.
 - Shared browser styles now live in `app/frontend/src/main/frontend/styles/styles.css`; Ravens components continue using the shared game layout, board sizing, and board highlight classes from that app-owned bundle.

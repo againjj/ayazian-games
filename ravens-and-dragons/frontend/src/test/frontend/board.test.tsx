@@ -25,6 +25,98 @@ const TestBoardScreen = ({ boardSize = 7 }: { boardSize?: number }) => (
 );
 
 describe("Board", () => {
+    test("response capture selection uses the usual red X without revealing pending marks", async () => {
+        const user = userEvent.setup();
+        const { store } = renderWithStore(<Board />, {
+            preloadedState: {
+                game: {
+                    session: createSession(
+                        { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                        {
+                            phase: "move", activeSide: "dragons", ruleConfigurationId: "sherwood-rules",
+                            board: { b1: "raven", c1: "dragon", c5: "dragon", g7: "gold" },
+                            pendingMove: null,
+                            turns: [{ type: "move", from: "b4", to: "b1", capturedSquares: [] }]
+                        }
+                    ),
+                    viewerRole: "dragons",
+                    dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                    ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
+                    isSubmitting: false, loadState: "ready", connectionState: "open", feedbackMessage: null
+                }
+            }
+        });
+
+        const movedPiece = screen.getByRole("button", { name: "Square b1" });
+        expect(movedPiece).not.toHaveClass("capture-target");
+        expect(screen.getByRole("button", { name: "Square c5" })).not.toHaveClass("capture-marked");
+        await user.click(movedPiece);
+        expect(movedPiece).toHaveClass("capture-marked");
+        expect(store.getState().ui.selectedSquare).toBe("b1");
+        await user.click(movedPiece);
+        expect(movedPiece).not.toHaveClass("capture-marked");
+    });
+
+    test.each([
+        {
+            name: "masked opponent view",
+            responseSnapshot: {
+                phase: "move" as const,
+                pendingMove: null,
+                turns: [{ type: "move" as const, from: "b4", to: "b1", capturedSquares: [] }]
+            }
+        },
+        {
+            name: "private both-seat view",
+            responseSnapshot: {
+                phase: "response" as const,
+                pendingMove: { type: "move" as const, from: "b4", to: "b1", capturedSquares: [] },
+                turns: []
+            }
+        }
+    ])("response capture and provisional move choices stay exclusive in the $name", async ({ responseSnapshot }) => {
+        const user = userEvent.setup();
+        const { store } = renderWithStore(<Board />, {
+            preloadedState: {
+                game: {
+                    session: createSession(
+                        { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                        {
+                            activeSide: "dragons",
+                            ruleConfigurationId: "sherwood-rules",
+                            board: { b1: "raven", c1: "dragon", g7: "gold" },
+                            ...responseSnapshot
+                        }
+                    ),
+                    viewerRole: "dragons",
+                    dragonsPlayer: { id: "player-dragons", displayName: "Dragon Player" },
+                    ravensPlayer: { id: "player-ravens", displayName: "Raven Player" },
+                    isSubmitting: false,
+                    loadState: "ready",
+                    connectionState: "open",
+                    feedbackMessage: null
+                }
+            }
+        });
+
+        await user.click(screen.getByRole("button", { name: "Square b1" }));
+        expect(store.getState().ui.selectedSquare).toBe("b1");
+        expect(screen.getByRole("button", { name: "Square c1" })).not.toHaveClass("is-clickable");
+        await user.click(screen.getByRole("button", { name: "Square c1" }));
+        expect(store.getState().ui.selectedSquare).toBe("b1");
+        expect(store.getState().ui.provisionalTurn).toBeNull();
+
+        await user.click(screen.getByRole("button", { name: "Square b1" }));
+        expect(store.getState().ui.selectedSquare).toBeNull();
+        await user.click(screen.getByRole("button", { name: "Square g7" }));
+        await user.click(screen.getByRole("button", { name: "Square g6" }));
+        expect(store.getState().ui.provisionalTurn).toEqual({ origin: "g7", destination: "g6", capturedSquares: [] });
+        expect(screen.getByRole("button", { name: "Square b1" })).not.toHaveClass("is-clickable");
+        await user.click(screen.getByRole("button", { name: "Square b1" }));
+        expect(store.getState().ui.provisionalTurn).toEqual({ origin: "g7", destination: "g6", capturedSquares: [] });
+        expect(store.getState().ui.selectedSquare).toBeNull();
+        expect(screen.getByRole("button", { name: "Square b1" })).not.toHaveClass("capture-marked");
+    });
     test("shows 7x7 row and column labels while square names stay letter-number", () => {
         renderWithStore(<TestBoardScreen />, {
             preloadedState: {
@@ -217,7 +309,7 @@ describe("Board", () => {
         expect(store.getState().ui.selectedSquare).toBeNull();
     });
 
-    test("marks capturable squares during capture phase", () => {
+    test("does not ring capturable pieces during capture phase", () => {
         renderWithStore(<Board />, {
             preloadedState: {
                 auth: {
@@ -247,7 +339,8 @@ describe("Board", () => {
             }
         });
 
-        expect(screen.getByRole("button", { name: "Square b2" })).toHaveClass("capture-target");
+        expect(screen.getByRole("button", { name: "Square b2" })).not.toHaveClass("capture-target");
+        expect(screen.getByRole("button", { name: "Square b2" })).toHaveClass("is-clickable");
         expect(screen.getByRole("button", { name: "Square a1" })).not.toHaveClass("capture-target");
     });
 
@@ -374,7 +467,7 @@ describe("Board", () => {
                 auth: { session: createAuthSession() },
                 game: {
                     session: createSession(
-                        { explicitTurns: false, lifecycle: "active" },
+                        { explicitCaptures: false, lifecycle: "active" },
                         {
                             phase: "move",
                             activeSide: "dragons",
@@ -404,6 +497,7 @@ describe("Board", () => {
         expect(store.getState().ui.selectedSquare).toBeNull();
         expect(screen.getByRole("button", { name: "Square a1" })).not.toHaveTextContent("D");
         expect(screen.getByRole("button", { name: "Square a2" })).toHaveTextContent("D");
+        expect(screen.getByRole("button", { name: "Square b2" })).not.toHaveClass("capture-target");
 
         await user.click(screen.getByRole("button", { name: "Square c1" }));
         expect(store.getState().ui.selectedSquare).toBeNull();
@@ -411,6 +505,7 @@ describe("Board", () => {
         await user.click(screen.getByRole("button", { name: "Square b2" }));
         expect(store.getState().ui.provisionalTurn?.capturedSquares).toEqual(["b2"]);
         expect(screen.getByRole("button", { name: "Square b2" })).toHaveClass("capture-marked");
+        expect(screen.getByRole("button", { name: "Square b2" })).not.toHaveClass("capture-target");
 
         await user.click(screen.getByRole("button", { name: "Square b3" }));
         expect(store.getState().ui.provisionalTurn?.capturedSquares).toEqual(["b2", "b3"]);

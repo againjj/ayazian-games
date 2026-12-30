@@ -218,7 +218,11 @@ class GameSessionService(
         }
     }
 
-    private fun persistAndBroadcast(gameId: String, game: GameRecord, broadcastPublicState: JsonNode = game.publicState): GameRecord {
+    private fun persistAndBroadcast(
+        gameId: String,
+        game: GameRecord,
+        broadcastPublicState: JsonNode = publicStateForClient(game)
+    ): GameRecord {
         putWithVersionCheck(gameId, game)
         afterCommit { broadcast(gameId, broadcastPublicState) }
         return game
@@ -255,7 +259,7 @@ class GameSessionService(
     private fun persistAndBroadcastCommitted(
         gameId: String,
         game: GameRecord,
-        broadcastPublicState: JsonNode = game.publicState
+        broadcastPublicState: JsonNode = publicStateForClient(game)
     ): GameRecord {
         putWithVersionCheck(gameId, game)
         broadcast(gameId, broadcastPublicState)
@@ -265,13 +269,13 @@ class GameSessionService(
     private fun putWithVersionCheck(gameId: String, game: GameRecord) {
         val latest = gameStore.get(gameId) ?: throw GameNotFoundException(gameId)
         if (latest.version != game.version - 1) {
-            throw VersionConflictException(latest.publicState)
+            throw VersionConflictException(publicStateForClient(latest))
         }
         try {
             gameStore.put(game)
         } catch (_: ConcurrentGameUpdateException) {
             val updated = gameStore.get(gameId) ?: throw GameNotFoundException(gameId)
-            throw VersionConflictException(updated.publicState)
+            throw VersionConflictException(publicStateForClient(updated))
         }
     }
 

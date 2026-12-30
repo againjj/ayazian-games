@@ -6,7 +6,9 @@ import {
     selectCanViewerAct,
     selectCapturableSquares,
     selectDisplayedSnapshot,
+    selectMarkedCaptureSquares,
     selectProvisionalTurn,
+    selectResponseCaptureSquare,
     selectSelectedSquare,
     selectTargetableSquares,
     selectUsesProvisionalTurn
@@ -42,7 +44,18 @@ export interface BoardViewProps {
     canMarkCapture?: boolean;
     markedCaptureSquares?: string[];
     lockedMoveSquare?: string | null;
+    responseCaptureSquare?: string | null;
 }
+
+const isBlockedByResponseChoice = (
+    square: string,
+    selectedSquare: string | null,
+    lockedMoveSquare: string | null,
+    responseCaptureSquare: string | null
+): boolean =>
+    responseCaptureSquare !== null &&
+    ((selectedSquare === responseCaptureSquare && square !== responseCaptureSquare) ||
+        (lockedMoveSquare !== null && square === responseCaptureSquare));
 
 const getSquareClassName = (
     squareName: string,
@@ -56,6 +69,7 @@ const getSquareClassName = (
         canMarkCapture: boolean;
         markedCaptureSquares: Set<string>;
         lockedMoveSquare: string | null;
+        responseCaptureSquare: string | null;
     }
 ): string => {
     const classNames = ["square"];
@@ -70,14 +84,19 @@ const getSquareClassName = (
                 : options.snapshot.phase === "capture"
                   ? options.capturableSquares.has(squareName)
                   : options.snapshot.phase === "move"
-                    ? (options.canMarkCapture && options.capturableSquares.has(squareName)) ||
+                    ? squareName === options.responseCaptureSquare ||
+                      (options.canMarkCapture && options.capturableSquares.has(squareName)) ||
                       options.targetableSquares.has(squareName) ||
                       (!!currentPiece &&
                           sideOwnsPiece(options.snapshot.activeSide, currentPiece) &&
                           (!options.lockedMoveSquare || squareName === options.lockedMoveSquare))
-                    : false;
+                    : options.snapshot.phase === "response"
+                      ? squareName === options.responseCaptureSquare || options.targetableSquares.has(squareName) ||
+                        (!!currentPiece && sideOwnsPiece(options.snapshot.activeSide, currentPiece) &&
+                            (!options.lockedMoveSquare || squareName === options.lockedMoveSquare))
+                      : false;
 
-    if (options.selectedSquare === squareName) {
+    if (options.selectedSquare === squareName && squareName !== options.responseCaptureSquare) {
         classNames.push("selected");
     }
 
@@ -89,16 +108,14 @@ const getSquareClassName = (
         classNames.push("is-inactive");
     }
 
-    if (isClickable) {
+    if (isClickable && !isBlockedByResponseChoice(
+        squareName, options.selectedSquare, options.lockedMoveSquare, options.responseCaptureSquare
+    )) {
         classNames.push("is-clickable");
     }
 
     if (options.targetableSquares.has(squareName)) {
         classNames.push("targetable");
-    }
-
-    if ((options.snapshot?.phase === "capture" || options.canMarkCapture) && options.capturableSquares.has(squareName)) {
-        classNames.push("capture-target");
     }
 
     if (options.markedCaptureSquares.has(squareName)) {
@@ -117,7 +134,8 @@ const getBoardClickAction = (
     canViewerAct: boolean,
     isDraftEditable: boolean,
     canMarkCapture: boolean,
-    lockedMoveSquare: string | null
+    lockedMoveSquare: string | null,
+    responseCaptureSquare: string | null
 ): BoardClickAction => {
     if (!canViewerAct) {
         return { type: "none" };
@@ -133,6 +151,17 @@ const getBoardClickAction = (
 
     if (snapshot.phase === "capture") {
         return capturableSquares.includes(square) ? { type: "mark-capture", square } : { type: "none" };
+    }
+
+    if (isBlockedByResponseChoice(square, selectedSquare, lockedMoveSquare, responseCaptureSquare)) {
+        return { type: "none" };
+    }
+
+    if (square === responseCaptureSquare) {
+        if (canMarkCapture && capturableSquares.includes(square)) {
+            return { type: "mark-capture", square };
+        }
+        return { type: "select", square: selectedSquare === square ? null : square };
     }
 
     if (canMarkCapture && capturableSquares.includes(square)) {
@@ -176,10 +205,15 @@ export const BoardView = ({
     onMovePiece,
     canMarkCapture = false,
     markedCaptureSquares = [],
-    lockedMoveSquare = null
+    lockedMoveSquare = null,
+    responseCaptureSquare = null
 }: BoardViewProps) => {
     const isDraftEditable = !!onCycleSetupSquare;
-    const normalizedSelectedSquare = snapshot && canViewerAct ? normalizeSelectedSquare(snapshot, selectedSquare) : null;
+    const normalizedSelectedSquare = snapshot && canViewerAct
+        ? selectedSquare === responseCaptureSquare
+            ? selectedSquare
+            : normalizeSelectedSquare({ ...snapshot, phase: "move" }, selectedSquare)
+        : null;
     const capturableSquareSet = new Set(canViewerAct ? capturableSquares : []);
     const targetableSquareSet = new Set(canViewerAct ? targetableSquares : []);
     const markedCaptureSquareSet = new Set(markedCaptureSquares);
@@ -201,7 +235,8 @@ export const BoardView = ({
             canViewerAct,
             isDraftEditable,
             canMarkCapture,
-            lockedMoveSquare
+            lockedMoveSquare,
+            responseCaptureSquare
         );
         switch (action.type) {
             case "edit-draft":
@@ -247,7 +282,8 @@ export const BoardView = ({
                                     isDraftEditable,
                                     canMarkCapture,
                                     markedCaptureSquares: markedCaptureSquareSet,
-                                    lockedMoveSquare
+                                    lockedMoveSquare,
+                                    responseCaptureSquare
                                 })}
                                 data-square={squareName}
                                 aria-label={`Square ${squareName}`}
@@ -275,6 +311,8 @@ export const Board = () => {
     const targetableSquares = useRavensAndDragonsSelector(selectTargetableSquares);
     const usesProvisionalTurn = useRavensAndDragonsSelector(selectUsesProvisionalTurn);
     const provisionalTurn = useRavensAndDragonsSelector(selectProvisionalTurn);
+    const markedCaptureSquares = useRavensAndDragonsSelector(selectMarkedCaptureSquares);
+    const responseCaptureSquare = useRavensAndDragonsSelector(selectResponseCaptureSquare);
 
     return (
         <BoardView
@@ -283,9 +321,11 @@ export const Board = () => {
             canViewerAct={canViewerAct}
             capturableSquares={capturableSquares}
             targetableSquares={targetableSquares}
-            canMarkCapture={usesProvisionalTurn && provisionalTurn != null}
-            markedCaptureSquares={provisionalTurn?.capturedSquares}
+            canMarkCapture={usesProvisionalTurn && provisionalTurn != null &&
+                (snapshot?.phase === "move" || snapshot?.phase === "response")}
+            markedCaptureSquares={markedCaptureSquares}
             lockedMoveSquare={provisionalTurn?.destination}
+            responseCaptureSquare={responseCaptureSquare}
             onCapturePiece={(square) => {
                 dispatch(uiActions.provisionalCaptureToggled(square));
             }}

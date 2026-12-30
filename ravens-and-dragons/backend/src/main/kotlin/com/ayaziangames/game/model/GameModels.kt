@@ -20,7 +20,13 @@ enum class Side {
 enum class Phase {
     none,
     move,
-    capture
+    capture,
+    response
+}
+
+enum class CaptureResponse {
+    captured,
+    declined
 }
 
 enum class TurnType {
@@ -58,6 +64,7 @@ data class TurnRecord(
     val from: String? = null,
     val to: String? = null,
     val capturedSquares: List<String> = emptyList(),
+    val captureResponse: CaptureResponse? = null,
     val outcome: String? = null
 )
 
@@ -102,7 +109,7 @@ data class GameSession(
     val selectedRuleConfigurationId: String,
     val selectedStartingSide: Side,
     val selectedBoardSize: Int,
-    val explicitTurns: Boolean = false,
+    val explicitCaptures: Boolean = false,
     val dragonsPlayerUserId: String? = null,
     val ravensPlayerUserId: String? = null,
     val dragonsBotId: String? = null,
@@ -115,7 +122,7 @@ data class CreateGameRequest(
     val startingSide: Side? = null,
     val boardSize: Int? = null,
     val board: Map<String, Piece>? = null,
-    val explicitTurns: Boolean = true
+    val explicitCaptures: Boolean = true
 )
 
 data class CreateGameResponse(

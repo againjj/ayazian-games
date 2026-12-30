@@ -3,6 +3,9 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 export interface UiState {
     selectedSquare: string | null;
     provisionalTurn: ProvisionalTurn | null;
+    dismissedPendingResponseVersion: number | null;
+    dismissedDeclineVersion: number | null;
+    shownDeclineVersion: number | null;
 }
 
 export interface ProvisionalTurn {
@@ -13,7 +16,10 @@ export interface ProvisionalTurn {
 
 export const initialUiState: UiState = {
     selectedSquare: null,
-    provisionalTurn: null
+    provisionalTurn: null,
+    dismissedPendingResponseVersion: null,
+    dismissedDeclineVersion: null,
+    shownDeclineVersion: null
 };
 
 const uiSlice = createSlice({
@@ -38,6 +44,20 @@ const uiSlice = createSlice({
         provisionalTurnCleared(state) {
             state.provisionalTurn = null;
             state.selectedSquare = null;
+        },
+        pendingResponseDismissed(state, action: PayloadAction<number>) {
+            state.dismissedPendingResponseVersion = action.payload;
+        },
+        declineDismissed(state, action: PayloadAction<number>) {
+            state.dismissedDeclineVersion = action.payload;
+        },
+        declineShown(state, action: PayloadAction<number>) {
+            state.shownDeclineVersion = action.payload;
+        },
+        responseDialogsReset(state) {
+            state.dismissedPendingResponseVersion = null;
+            state.dismissedDeclineVersion = null;
+            state.shownDeclineVersion = null;
         }
     }
 });

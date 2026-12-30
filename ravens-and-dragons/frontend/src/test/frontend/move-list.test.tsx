@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import { MoveList } from "../../main/frontend/components/MoveList.js";
@@ -54,6 +54,45 @@ describe("MoveList", () => {
 
         expect(screen.getByText("Moves will appear here once play begins.")).toBeInTheDocument();
         expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    });
+
+    test("keeps a pending move visible without captures until the response resolves", () => {
+        const move = { type: "move" as const, from: "b4", to: "b1" };
+        const { store } = renderWithStore(<MoveList />, {
+            preloadedState: {
+                game: {
+                    session: createSession({ version: 1 }, {
+                        phase: "move", turns: [{ ...move, capturedSquares: [] }]
+                    })
+                }
+            }
+        });
+
+        expect(screen.getByText("b4-b1")).toBeInTheDocument();
+        act(() => {
+            store.dispatch({
+                type: "game/sessionUpdated",
+                payload: createSession({ version: 1 }, {
+                    phase: "response",
+                    turns: [],
+                    pendingMove: { ...move, capturedSquares: ["c5"] }
+                })
+            });
+        });
+        expect(screen.getByText("b4-b1")).toBeInTheDocument();
+        expect(screen.queryByText("b4-b1xc5")).toBeNull();
+
+        act(() => {
+            store.dispatch({
+                type: "game/sessionUpdated",
+                payload: createSession({ version: 2 }, {
+                    phase: "move",
+                    turns: [{ ...move, capturedSquares: ["c5"], captureResponse: "declined" }],
+                    pendingMove: null
+                })
+            });
+        });
+        expect(screen.getByText("b4-b1xc5")).toBeInTheDocument();
     });
 
     test("renders game over without a turn number", () => {

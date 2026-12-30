@@ -73,7 +73,7 @@ abstract class AbstractGameControllerTestSupport {
         ravensPlayerUserId: String? = defaultTestUserId,
         dragonsBotId: String? = null,
         ravensBotId: String? = null,
-        explicitTurns: Boolean = false,
+        explicitCaptures: Boolean = false,
         createdByUserId: String? = defaultTestUserId
     ): GameSession {
         val storedGame = GameSessionFactory.createStoredGame(
@@ -93,7 +93,7 @@ abstract class AbstractGameControllerTestSupport {
             ravensPlayerUserId = ravensPlayerUserId,
             dragonsBotId = dragonsBotId,
             ravensBotId = ravensBotId,
-            explicitTurns = explicitTurns,
+            explicitCaptures = explicitCaptures,
             createdByUserId = createdByUserId
         )
         assertTrue(gameStore.putIfAbsent(storedGame.toGameRecord(GameJsonCodec(objectMapper))))
@@ -295,6 +295,7 @@ abstract class AbstractGameControllerTestSupport {
         }
         return when (current.snapshot.phase) {
             Phase.capture,
+            Phase.response,
             Phase.move -> when (current.snapshot.activeSide) {
                 Side.dragons -> current.dragonsPlayerUserId
                 Side.ravens -> current.ravensPlayerUserId

@@ -100,6 +100,42 @@ test("turn notation includes captures only when present and supports game over",
     );
 });
 
+test("declining a capture does not add a move-history suffix", () => {
+    assert.equal(
+        turnToNotation({
+            type: "move",
+            from: "a1",
+            to: "a2",
+            capturedSquares: ["b2"],
+            captureResponse: "declined"
+        }),
+        "a1-a2xb2"
+    );
+});
+
+test("capturing the mover uses the destination as a capture suffix", () => {
+    assert.equal(
+        turnToNotation({
+            type: "move",
+            from: "b4",
+            to: "b1",
+            capturedSquares: [],
+            captureResponse: "captured"
+        }),
+        "b4-b1xb1"
+    );
+    assert.equal(
+        turnToNotation({
+            type: "move",
+            from: "b4",
+            to: "b1",
+            capturedSquares: ["c5"],
+            captureResponse: "captured"
+        }),
+        "b4-b1xb1"
+    );
+});
+
 test("turn history rows provide render-ready labels for moves and game over", () => {
     assert.deepEqual(
         getTurnHistoryRows([

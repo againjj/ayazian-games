@@ -1,6 +1,7 @@
 import { createSelector } from "@reduxjs/toolkit";
 
 import type { RavensAndDragonsHostState } from "../../frontend-state.js";
+import { botResponseStatus, pendingResponseMessage } from "../../capture-copy.js";
 import {
     applyProvisionalMove,
     getCapturableSquares,
@@ -36,7 +37,12 @@ export const selectCanUndo = (state: RavensAndDragonsHostState) => state.game.se
 export const selectUndoOwnerSide = (state: RavensAndDragonsHostState) => state.game.session?.undoOwnerSide ?? null;
 export const selectSelectedSquare = (state: RavensAndDragonsHostState) => state.ui.selectedSquare;
 export const selectProvisionalTurn = (state: RavensAndDragonsHostState) => state.ui.provisionalTurn ?? null;
-export const selectExplicitTurns = (state: RavensAndDragonsHostState) => state.game.session?.explicitTurns ?? false;
+const selectDismissedPendingResponseVersion = (state: RavensAndDragonsHostState) =>
+    state.ui.dismissedPendingResponseVersion ?? null;
+const selectDismissedDeclineVersion = (state: RavensAndDragonsHostState) => state.ui.dismissedDeclineVersion ?? null;
+const selectShownDeclineVersion = (state: RavensAndDragonsHostState) => state.ui.shownDeclineVersion ?? null;
+const selectSessionVersion = (state: RavensAndDragonsHostState) => state.game.session?.version ?? null;
+export const selectExplicitCaptures = (state: RavensAndDragonsHostState) => state.game.session?.explicitCaptures ?? false;
 export const selectIsSubmitting = (state: RavensAndDragonsHostState) => state.game.isSubmitting;
 export const selectIsLoadingGame = (state: RavensAndDragonsHostState) => state.game.loadState === "loading";
 export const selectConnectionState = (state: RavensAndDragonsHostState) => state.game.connectionState;
@@ -52,9 +58,9 @@ export const selectCurrentRuleConfiguration = createSelector(
         ruleConfigurations.find((ruleConfiguration) => ruleConfiguration.id === selectedRuleConfigurationId) ?? null
 );
 export const selectUsesProvisionalTurn = createSelector(
-    selectExplicitTurns,
+    selectExplicitCaptures,
     selectCurrentRuleConfiguration,
-    (explicitTurns, ruleConfiguration) => explicitTurns || ruleConfiguration?.hasManualCapture === true
+    (explicitCaptures, ruleConfiguration) => explicitCaptures || ruleConfiguration?.hasManualCapture === true
 );
 
 export const selectViewerOwnsASeat = createSelector(
@@ -62,7 +68,7 @@ export const selectViewerOwnsASeat = createSelector(
     (viewerRole) => viewerRole === "dragons" || viewerRole === "ravens"
 );
 
-const selectCurrentUserOwnsBothSeats = createSelector(
+export const selectCurrentUserOwnsBothSeats = createSelector(
     selectCurrentUser,
     selectDragonsPlayer,
     selectRavensPlayer,
@@ -287,6 +293,56 @@ export const selectDisplayedSnapshot = createSelector(
             : snapshot
 );
 
+export const selectResponseCaptureSquare = createSelector(
+    selectSnapshot,
+    selectExplicitCaptures,
+    (snapshot, explicitCaptures) => {
+        if (!snapshot || !explicitCaptures || snapshot.ruleConfigurationId === "free-play") return null;
+        const proposed = snapshot.phase === "response"
+            ? snapshot.pendingMove
+            : snapshot.phase === "move" ? snapshot.turns[snapshot.turns.length - 1] : null;
+        if (!proposed?.to || proposed.captureResponse || !snapshot.board[proposed.to] ||
+            (snapshot.phase === "move" && (proposed.capturedSquares?.length ?? 0) > 0)) return null;
+        return getAutoCapturedSquaresInSherwood(snapshot.board, snapshot.activeSide, snapshot).includes(proposed.to)
+            ? proposed.to : null;
+    }
+);
+
+export const selectMarkedCaptureSquares = createSelector(
+    selectSnapshot,
+    selectProvisionalTurn,
+    selectCurrentUserOwnsBothSeats,
+    selectDismissedPendingResponseVersion,
+    selectSessionVersion,
+    selectSelectedSquare,
+    selectResponseCaptureSquare,
+    (snapshot, provisionalTurn, ownsBothSeats, dismissedVersion, sessionVersion, selectedSquare, responseSquare) => {
+        if (selectedSquare === responseSquare && responseSquare) return [responseSquare];
+        if (snapshot?.phase === "response") {
+            return ownsBothSeats && dismissedVersion === sessionVersion
+                ? emptySquares
+                : snapshot.pendingMove?.capturedSquares ?? emptySquares;
+        }
+        return provisionalTurn?.capturedSquares ?? emptySquares;
+    }
+);
+
+export const selectPendingResponsePopup = createSelector(
+    selectSnapshot,
+    selectDismissedPendingResponseVersion,
+    selectSessionVersion,
+    (snapshot, dismissedVersion, version) =>
+        snapshot?.phase === "response" && version != null && dismissedVersion !== version
+);
+
+export const selectDeclinePopup = createSelector(
+    selectShownDeclineVersion,
+    selectDismissedDeclineVersion,
+    selectSessionVersion,
+    (shownVersion, dismissedVersion, version) =>
+        version != null && shownVersion === version && dismissedVersion !== version
+);
+
 export const selectCapturableSquares = createSelector(
     selectSnapshot,
     selectDisplayedSnapshot,
@@ -311,22 +367,29 @@ export const selectTargetableSquares = createSelector(
     selectSelectedSquare,
     selectUsesProvisionalTurn,
     selectProvisionalTurn,
-    (snapshot, selectedSquare, usesProvisionalTurn, provisionalTurn) => {
+    selectExplicitCaptures,
+    (snapshot, selectedSquare, usesProvisionalTurn, provisionalTurn, explicitCaptures) => {
         if (!snapshot) {
             return emptySquares;
         }
 
+        const playSnapshot = snapshot.phase === "response"
+            ? { ...snapshot, phase: "move" as const, pendingMove: null }
+            : snapshot;
+        const ignoredCaptures = snapshot.phase === "response" ? snapshot.pendingMove?.capturedSquares ?? [] : [];
         if (usesProvisionalTurn && provisionalTurn) {
             if (selectedSquare !== provisionalTurn.destination) {
                 return emptySquares;
             }
             return [
                 provisionalTurn.origin,
-                ...getTargetableSquares(snapshot, provisionalTurn.origin)
+                ...getTargetableSquares(playSnapshot, provisionalTurn.origin, explicitCaptures, ignoredCaptures)
             ];
         }
 
-        return getTargetableSquares(snapshot, normalizeSelectedSquare(snapshot, selectedSquare));
+        return getTargetableSquares(
+            playSnapshot, normalizeSelectedSquare(playSnapshot, selectedSquare), explicitCaptures, ignoredCaptures
+        );
     }
 );
 
@@ -335,17 +398,14 @@ export const selectCanCompleteTurn = createSelector(
     selectProvisionalTurn,
     selectCanViewerAct,
     selectIsSubmitting,
-    selectCurrentRuleConfiguration,
-    selectCapturableSquares,
-    (usesProvisionalTurn, provisionalTurn, canViewerAct, isSubmitting, ruleConfiguration, capturableSquares) => {
-        if (!usesProvisionalTurn || provisionalTurn == null || !canViewerAct || isSubmitting) {
+    selectSelectedSquare,
+    selectResponseCaptureSquare,
+    (usesProvisionalTurn, provisionalTurn, canViewerAct, isSubmitting, selectedSquare, responseSquare) => {
+        if (!canViewerAct || isSubmitting) {
             return false;
         }
-        if (ruleConfiguration?.hasManualCapture) {
-            return true;
-        }
-        return provisionalTurn.capturedSquares.length === capturableSquares.length &&
-            capturableSquares.every((square) => provisionalTurn.capturedSquares.includes(square));
+        if (selectedSquare === responseSquare && responseSquare) return true;
+        return usesProvisionalTurn && provisionalTurn != null;
     }
 );
 
@@ -355,7 +415,8 @@ export const selectStatusText = createSelector(
     selectIsFinishedGame,
     selectViewerOwnsASeat,
     selectActiveBotName,
-    (gameState, snapshot, isFinishedGame, viewerOwnsASeat, activeBotName) => {
+    selectCanViewerAct,
+    (gameState, snapshot, isFinishedGame, viewerOwnsASeat, activeBotName, canViewerAct) => {
         if (gameState.feedbackMessage) {
             return gameState.feedbackMessage;
         }
@@ -383,6 +444,14 @@ export const selectStatusText = createSelector(
 
         if (snapshot.phase === "capture") {
             return `${snapshot.activeSide === "dragons" ? "Dragons" : "Ravens"} moved. Capture pieces, or skip the remaining captures.`;
+        }
+
+        if (snapshot.phase === "response") {
+            const pendingCaptureCount = snapshot.pendingMove?.capturedSquares?.length ?? 0;
+            if (activeBotName) return botResponseStatus(activeBotName, pendingCaptureCount);
+            return canViewerAct
+                ? "Capture the moved piece or make a move to decline, then press End Turn."
+                : pendingResponseMessage(pendingCaptureCount);
         }
 
         if (activeBotName) {

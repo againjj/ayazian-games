@@ -52,7 +52,7 @@ export const createSession = (
     selectedRuleConfigurationId: "free-play",
     selectedStartingSide: "dragons",
     selectedBoardSize: 7,
-    explicitTurns: false,
+    explicitCaptures: false,
     dragonsPlayerUserId: "player-dragons",
     ravensPlayerUserId: "player-ravens",
     dragonsBotId: null,

@@ -46,7 +46,7 @@ The platform owns these routes:
 - `GET /api/games/mine` and `/stream` list signed-in user games.
 
 Command persistence revalidates newly added player-seat user ids through the platform account validator before storing the state. Game and player-list SSE fanout is deferred until after the command transaction commits so stream listeners that refetch state cannot observe stale pre-commit data.
-When a game uses command-only public data, the immediate game stream event can include that transient payload while generic reads and later stream snapshots load the persisted state without it. Command responses may include viewer-private data for the acting authenticated user through `commandResponseState`; stream payloads must remain public, and stream clients should still refresh their own `/view` state in response to public stream events.
+When a game uses command-only public data, the immediate game stream event can include that transient payload while generic reads and later stream snapshots load the persisted state without it. Command responses may include viewer-private data for the acting authenticated user through `commandResponseState`; stream payloads must remain public, and stream clients should still refresh their own `/view` state in response to public stream events. The runtime also applies `publicState` to follow-up broadcasts and version-conflict responses, so a handler's public projection must exclude viewer-private details on every path.
 
 ## Shared Frontend APIs
 
