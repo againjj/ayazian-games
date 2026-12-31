@@ -1,85 +1,27 @@
 # App Code Summary
 
-## Overview
+`app/` assembles the Spring Boot service and deployed React shell from platform and game modules.
+It owns application wiring and packaging; rules and game UI remain in their game projects.
 
-`app/` owns the runnable Spring Boot application and deployed browser shell that assemble the platform project and the included game modules into one deployable service. It produces the executable jar used locally and on Railway.
+## Backend
 
-The app keeps the included-game list declarative by registering each game module through the shared platform contract and letting the game module provide its own slug-derived routes and metadata. Each game is expected to live in its own sub-project.
+- `backend/src/main/kotlin/com/ayaziangames/AyazianGamesApplication.kt` is the entrypoint. It enables scheduling,
+  provides the clock and cleanup delay, and explicitly registers game modules. MTG is enabled only by local-module configuration.
+- `backend/src/main/resources/application.properties` defines datasource, port, session, migration, and cleanup settings.
+- `backend/build.gradle.kts` packages the app frontend into `ayazian-games.jar`.
+  `local-env.gradle.kts` loads root `.env.local` for `bootRun` and verifies its parser.
 
-## Key Files
+## Frontend
 
-- `app/build.gradle.kts`
-  - Aggregates the app backend and frontend child projects.
-  - Exposes `testBackend`, `testFrontend`, `test`, `bootJar`, and `bootRun` proxy tasks.
-- `app/backend/build.gradle.kts`
-  - Applies Spring Boot and Kotlin plugins.
-  - Depends directly on `:platform:backend`, `:tic-tac-toe:backend`, `:gin-rummy:backend`, `:lunar-base:backend`, `:mtg:backend`, and `:ravens-and-dragons:backend`.
-  - Configures Java 21 for Kotlin, JavaExec, and tests.
-  - Copies the app-owned Vite frontend bundle from `:app:frontend` into Spring Boot static resources during `processResources`.
-  - Applies `app/local-env.gradle.kts` so `bootRun` works from the repository root and local env loading stays isolated.
-  - Names the executable jar `ayazian-games.jar`.
-- `app/local-env.gradle.kts`
-  - Loads standard dotenv `KEY=value` entries from root `.env.local` into the local `bootRun` process when present.
-  - Adds `testLocalEnvParser` coverage for `.env.local` parsing and runs it before `:app:backend:test`.
-- `app/backend/src/main/resources/application.properties`
-  - Owns assembled-service runtime configuration, including the `ayazian-games` Spring application name, server port, datasource defaults, session timeout, Flyway locations, stale-game threshold, and local-only game-module flag.
-- `app/frontend/build.gradle.kts`
-  - Applies the shared frontend Gradle convention.
-  - Builds and tests the deployed React shell with Gradle-managed Node/npm.
-  - Installs the frontend dependencies for the game modules imported by the shell before typechecking the deployed bundle, so clean production builds resolve each module's local package dependencies.
-  - Produces the static frontend bundle consumed by `:app:backend:processResources`.
-- `app/frontend/src/main/frontend/App.tsx`
-  - Owns the shared browser shell, auth bootstrap, lobby/profile/login routing, public game list loading, signed-in user menu/player-game stream wiring, fullscreen action, and game-entry selection for create/play screens.
-  - Replaces transient login URLs when authenticated users are redirected to their `next` target so `/login?next=...` does not remain in browser history after sign-in.
-  - Classifies shell-level async failures so expired sessions redirect to login, server/network failures show a server-unavailable dialog, and failed lobby/menu loads are not silently rendered as empty lists.
-  - Shows game-start failures on the active create page instead of deferring them to the lobby's open-game dialog.
-  - Remounts active game play screens when the current `/g/{gameId}` changes, so game packages with local play-screen state do not keep stale finished or modal state after user-menu navigation.
-  - Renders the header brand with the app-owned `AyazianGamesLogo.png` asset while keeping the accessible brand text as `Ayazian Games`.
-  - Imports the Tic-Tac-Toe, Gin Rummy, Lunar Base, local-only Magic: the Gathering, and Ravens and Dragons frontend package entries, then filters the lobby/create game list against the server's registered module list.
-- `app/frontend/src/main/frontend/styles/styles.css`
-  - Owns the bundled shared browser styles for the app shell, lobby/auth/profile surfaces, and game layout primitives. Game-specific frontend packages own their own detailed UI styling.
-  - Keeps the shared `.game-page` wrapper lightweight while game-specific page classes such as Ravens, Gin Rummy, Lunar Base, and Tic-Tac-Toe own their page-level sizing/layout overrides.
-  - Shows marked board captures with a red X overlay; possible captures have no red inset ring.
-- `app/frontend/src/main/frontend/features/playerGames/playerGamesClient.ts`
-  - Loads the signed-in user's unfinished seated games and opens the player-game SSE stream used by the header menu turn badges after the initial list load succeeds.
-  - Closes the player-game stream on errors so the browser does not keep retrying while the server is down; the stream is reopened only by a later user action or auth/session change.
-- `app/frontend/src/main/frontend/app/store.ts`
-  - Assembles the Redux store from app-owned auth state plus Ravens frontend package reducers exposed through the game package integration surface.
-- `app/frontend/src/main/frontend/features/auth/*.ts`
-  - Owns browser auth state, auth thunks, local/OAuth profile state, and selectors used by the app shell.
-- `app/backend/src/main/kotlin/com/ayaziangames/AyazianGamesApplication.kt`
-  - Spring Boot entrypoint.
-  - Enables scheduling.
-  - Provides the UTC `Clock` bean.
-  - Provides the `GameModuleRegistry` bean that currently registers `TicTacToeGameModuleDefinition`, `GinRummyGameModuleDefinition`, `LunarBaseGameModuleDefinition`, and `RavensAndDragonsGameModuleDefinition`, and adds `MtgGameModuleDefinition` only when `ayazian-games.local-game-modules` contains `mtg`.
-  - Derives `staleGameCleanupDelay` from `platform.games.stale-threshold`.
-- `app/backend/src/test/kotlin/com/ayaziangames/AyazianGamesApplicationTests.kt`
-  - Verifies the Spring application context loads.
-  - Verifies default servlet session timeout and stale cleanup delay.
-  - Verifies the assembled app registers the deployed Tic-Tac-Toe, Gin Rummy, Lunar Base, and Ravens and Dragons modules by default, and registers Magic: the Gathering when local modules are enabled.
-- `app/docs/adding-game-to-app.md`
-  - Documents app-level backend/frontend registration steps for adding a new game without reading existing game projects.
-- `:app:backend:testLocalEnvParser`
-  - Verifies the `bootRun` `.env.local` parser handles standard dotenv `KEY=value` entries, quoted values, unquoted values, comments, blank lines, missing files, and fails unsupported syntax.
+Sources live in `frontend/src/main/frontend`.
 
-## Responsibilities
+- `App.tsx` owns authentication bootstrap, login/lobby/profile routes, shared navigation, game-entry selection,
+  and shell-level error handling. Available games are filtered against the server's registered modules.
+- `app/store.ts` assembles app auth and Ravens integration reducers; `features/auth/` owns browser auth/profile state.
+- `features/playerGames/playerGamesClient.ts` loads and streams seated games for turn-aware navigation.
+- `styles/styles.css` owns shared shell and layout styles; game packages own detailed game styling.
+- `frontend/build.gradle.kts` builds the Vite bundle and prepares imported game-package dependencies.
 
-- Assemble the deployable app from platform and selected game modules.
-- Own the deployed frontend shell and static asset packaging.
-- Own top-level application beans and deployment jar packaging.
-- Keep `:app:backend:test` focused on assembled-service wiring and context behavior.
-- Keep `:app:frontend:test` focused on shell, auth, lobby, profile, and route behavior.
-- Limit app-level game wiring to registering each included game module once.
-- Leave game-specific behavior to game modules and shared infrastructure to `platform/`.
-
-## Runtime Notes
-
-- Running `./gradlew bootRun` serves the Vite-built frontend bundle plus static CSS through Spring Boot, loads standard dotenv `KEY=value` entries from `.env.local` in the repository root when present, and sets `AYAZIAN_GAMES_LOCAL_MODULES=mtg` so the Magic: the Gathering placeholder appears locally.
-- The frontend packages use Vite 8.0.16.
-- `server.port` defaults to `8080` unless overridden by `PORT`.
-- Railway deployment starts `ayazian-games.jar`.
-- The lobby can open a selected public game or a typed game id; public game rows use per-row gradients with a darker selected state, and missing typed ids report feedback without navigating away from the lobby.
-- The shared app header keeps the `Ayazian Games` logo linked back to `/lobby` after login, leaves it inert on the login page, keeps the signed-in display name as plain text, and places a hamburger menu beside the brand for profile/lobby/game/logout navigation plus live turn badges.
-- The login screen requires matching signup password confirmation, and successful local account creation leaves the browser signed out with an account-created popup so the user must sign in.
-- The browser tab title uses `Ayazian Games` for the lobby and loading states, then adds route-specific specifiers for login, profile, create flows, and live games.
-- Navigating to the lobby from the header/menu rechecks auth so stale client sessions redirect to login instead of showing an empty lobby.
+Backend tests cover assembled-service wiring; frontend tests cover shell, auth, lobby, profile, and routing.
+The parent exposes `testBackend`, `testFrontend`, `test`, `bootRun`, and `bootJar`.
+See `docs/adding-game-to-app.md` for module registration steps.
