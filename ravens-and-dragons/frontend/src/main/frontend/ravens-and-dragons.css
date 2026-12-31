@@ -1,0 +1,298 @@
+.page-content:has(> .ravens-page) {
+    padding: 0;
+}
+
+.game-page.ravens-page {
+    display: block;
+}
+
+.ravens-page .game-layout {
+    --board-area-size: 0px;
+    /* x = 3b + w + Ns = (N + 1)s because b = w = s / 4. */
+    --square-size: calc(var(--board-area-size) / (var(--board-dimension) + 1));
+    --axis-label-size: calc(var(--square-size) / 4);
+    --board-blank-space: calc(var(--square-size) / 4);
+    --board-size: calc(var(--square-size) * var(--board-dimension));
+    grid-template-columns: var(--board-area-size) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: 0;
+}
+
+.ravens-page .board-panel {
+    position: relative;
+    z-index: 0;
+    grid-column: 1;
+    grid-row: 1;
+    width: var(--board-area-size);
+    height: var(--board-area-size);
+    padding: 0;
+    display: block;
+    overflow: visible;
+}
+
+.ravens-page .board-shell {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.ravens-page .board-area {
+    --piece-inset: calc(var(--square-size) / 12);
+    --piece-radius: 50%;
+    width: var(--board-area-size);
+    height: var(--board-area-size);
+    display: grid;
+    grid-template-columns: calc(2 * var(--board-blank-space) + var(--axis-label-size)) var(--board-size);
+    grid-template-rows: var(--board-size) calc(2 * var(--board-blank-space) + var(--axis-label-size));
+    padding-top: var(--board-blank-space);
+    padding-right: var(--board-blank-space);
+}
+
+.ravens-page .board-area .board {
+    grid-column: 2;
+    grid-row: 1;
+    width: var(--board-size);
+    height: var(--board-size);
+    grid-template-rows: repeat(var(--board-dimension), minmax(0, 1fr));
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+}
+
+.ravens-page .board-area .row-labels,
+.ravens-page .board-area .column-labels {
+    padding: 0;
+    gap: 0;
+    font-size: var(--axis-label-size);
+    line-height: 1;
+    justify-self: stretch;
+    align-items: center;
+    justify-items: center;
+}
+
+.ravens-page .board-area .row-labels {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+}
+
+.ravens-page .board-area .column-labels {
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+    height: auto;
+}
+
+.ravens-page .board-panel,
+.ravens-page .board-area,
+.ravens-page .board { box-shadow: none; }
+
+.ravens-page .square {
+    --plain-square-color: rgba(255, 249, 239, 0.84);
+    background: var(--plain-square-color);
+    box-shadow: none;
+    min-height: 0;
+    border: 1px solid rgba(58, 46, 32, 0.25);
+    border-radius: 0;
+    padding: calc(var(--square-size) / 24);
+}
+
+.ravens-page .square.special-square {
+    background: var(--plain-square-color);
+}
+
+.ravens-page .square.special-square::before {
+    /* Tint the rendered plain square by 50% so each half is an exact sRGB midpoint. */
+    background:
+        linear-gradient(135deg,
+            color-mix(in srgb, var(--dragon) 50%, transparent) 50%,
+            color-mix(in srgb, var(--raven) 50%, transparent) 50%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 60%);
+}
+
+.ravens-page .square.targetable {
+    box-shadow: inset 0 0 0 calc(var(--board-size) / 280) rgba(34, 124, 90, 0.45);
+}
+
+.ravens-page .square-label {
+    font-size: calc(var(--square-size) / 8);
+    line-height: 1;
+}
+
+.ravens-page .piece { font-size: calc(var(--square-size) / 3); }
+.ravens-page .square.capture-marked::after {
+    content: "";
+    background: url("./assets/capture-marker.svg") center / 100% 100% no-repeat;
+}
+
+.ravens-page .game-information,
+.ravens-page .create-config-panel {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--page-pad-y) var(--page-pad-x);
+    padding-left: max(0px, calc(var(--page-pad-x) - var(--board-blank-space)));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    overflow-x: visible;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+.ravens-page .create-config-panel {
+    position: relative;
+    z-index: 1;
+    overflow: visible;
+}
+
+.ravens-page .create-config-panel .control-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 8px;
+}
+
+.ravens-page .create-config-panel .control-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ravens-page .wrapping-select { min-width: 0; }
+.ravens-page .select-value {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 1px solid rgba(46, 48, 78, 0.14);
+    border-radius: 16px;
+    padding: 6px 36px 6px 14px;
+    background: rgba(255, 255, 255, 0.92);
+}
+.ravens-page .wrapping-select select {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    min-width: 0;
+    opacity: 0;
+}
+.ravens-page .wrapping-select:focus-within {
+    border-radius: 16px;
+    outline: 2px solid rgba(58, 46, 32, 0.14);
+    outline-offset: 1px;
+}
+.ravens-page .wrapping-select:has(select:disabled) { opacity: 0.55; }
+
+.ravens-page .turn-toolbar,
+.ravens-page .game-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.ravens-page .turn-toolbar > .status,
+.ravens-page .game-actions {
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+.ravens-page .turn-toolbar > .status {
+    display: block;
+    overflow-wrap: anywhere;
+}
+.ravens-page .game-actions button { white-space: nowrap; }
+.ravens-page .seat-summary { margin: 0; }
+.ravens-page .seat-summary-line {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-left: 2.6rem;
+}
+.ravens-page .seat-summary-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 4px;
+    min-width: 0;
+}
+.ravens-page .seat-player-name {
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.ravens-page .seat-summary-line.dragons-first .seat-summary-item:first-child { grid-column: 2; grid-row: 1; }
+.ravens-page .seat-summary-line.dragons-first .seat-summary-item:last-child { grid-column: 1; grid-row: 1; }
+.ravens-page .turn-history { flex: 1; height: auto; display: block; }
+.ravens-page .move-list-row { grid-template-columns: 2.1rem minmax(0, 1fr) minmax(0, 1fr); }
+.ravens-page .move-list-cell { overflow-wrap: anywhere; }
+
+.ravens-page .rules-bottom-panel {
+    padding: 24px var(--page-pad-x);
+    border: 0;
+    border-top: 1px solid var(--muted);
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+.ravens-page .create-layout .rules-bottom-panel { margin-top: 0; }
+.ravens-page .create-feedback:empty { display: none; }
+
+.ravens-page .explicit-captures-control { display: flex; align-items: center; gap: 8px; }
+.ravens-page .capture-help { position: relative; }
+.ravens-page .capture-help-button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 50%;
+}
+.ravens-page .capture-help [role="tooltip"] {
+    display: none;
+    position: absolute;
+    z-index: 5;
+    top: 100%;
+    right: 0;
+    width: min(260px, 65vw);
+    padding: 12px;
+    background: var(--line);
+    color: var(--panel-strong);
+    border-radius: 8px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+.ravens-page .capture-help:hover [role="tooltip"],
+.ravens-page .capture-help:focus-within [role="tooltip"] { display: block; }
+
+@media (min-width: 501px) {
+    .ravens-page .create-layout {
+        grid-template-rows: max-content max-content;
+        align-content: start;
+    }
+    .ravens-page .create-config-panel {
+        min-height: max-content;
+        align-self: start;
+    }
+    .ravens-page .create-layout .rules-bottom-panel {
+        position: static;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-height: max-content;
+        align-self: start;
+        overflow: visible;
+    }
+}
+
+@media (max-width: 500px) {
+    .ravens-page .game-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; }
+    .ravens-page .game-information,
+    .ravens-page .create-config-panel { grid-column: 1; grid-row: 2; padding-left: var(--page-pad-x); overflow: visible; }
+    .ravens-page .rules-bottom-panel { grid-column: 1; grid-row: 3; margin-top: 16px; }
+    .ravens-page .turn-history { overflow: visible; }
+}

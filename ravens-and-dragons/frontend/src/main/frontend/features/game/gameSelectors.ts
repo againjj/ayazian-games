@@ -458,7 +458,9 @@ export const selectStatusText = createSelector(
             return `${activeBotName} is thinking...`;
         }
 
-        const moverLabel = snapshot.activeSide === "dragons" ? "Dragons" : "Ravens";
+        const moverLabel = snapshot.activeSide === "dragons"
+            ? gameState.dragonsPlayer?.displayName ?? "Dragons"
+            : gameState.ravensPlayer?.displayName ?? "Ravens";
         return `${moverLabel} to move.`;
     }
 );

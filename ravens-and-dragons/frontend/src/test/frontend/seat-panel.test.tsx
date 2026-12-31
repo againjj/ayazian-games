@@ -25,6 +25,23 @@ describe("SeatPanel", () => {
         ]);
     });
 
+    test.each(["ravens", "dragons"] as const)("aligns headers with the %s starting side", (startingSide) => {
+        const { container } = renderWithStore(
+            <SeatPanel onAssignBotOpponent={vi.fn()} onClaimDragons={vi.fn()} onClaimRavens={vi.fn()} />,
+            { preloadedState: { game: {
+                session: createSession({ selectedStartingSide: startingSide }),
+                dragonsPlayer: { id: "dragon", displayName: "Dana" },
+                ravensPlayer: { id: "raven", displayName: "Robin" }
+            } } }
+        );
+        const headers = container.querySelector(".seat-summary-line");
+        expect(headers?.classList.contains("dragons-first")).toBe(startingSide === "dragons");
+        expect(headers).toHaveTextContent("Ravens: Robin");
+        expect(headers).toHaveTextContent("Dragons: Dana");
+        expect(screen.getByText("Dana", { selector: ".seat-player-name" })).toBeInTheDocument();
+        expect(screen.getByText("Robin", { selector: ".seat-player-name" })).toBeInTheDocument();
+    });
+
     test("shows open seats as add player buttons and adds the viewer through the picker", async () => {
         const user = userEvent.setup();
         const onClaimDragons = vi.fn();

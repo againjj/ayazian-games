@@ -28,6 +28,7 @@ interface SeatPanelProps {
 }
 
 export const SeatPanel = ({ onAssignBotOpponent, onAssignPlayerSeat = () => {}, onClaimDragons, onClaimRavens }: SeatPanelProps) => {
+    const startingSide = useRavensAndDragonsSelector((state) => state.game.session?.selectedStartingSide);
     const currentUser = useRavensAndDragonsSelector(selectCurrentUser);
     const dragonsPlayer = useRavensAndDragonsSelector(selectDragonsPlayer);
     const ravensPlayer = useRavensAndDragonsSelector(selectRavensPlayer);
@@ -163,12 +164,14 @@ export const SeatPanel = ({ onAssignBotOpponent, onAssignPlayerSeat = () => {}, 
 
     return (
         <div className="seat-summary" aria-label="Seat ownership">
-            <div className="seat-summary-line">
+            <div className={`seat-summary-line${startingSide === "dragons" ? " dragons-first" : ""}`}>
                 <span className="seat-summary-item">
-                    <strong>Ravens:</strong> {renderSeatValue("ravens", ravensPlayer, ravensBot, canClaimRavens)}
+                    <strong>Ravens:</strong>{" "}
+                    <span className="seat-player-name">{renderSeatValue("ravens", ravensPlayer, ravensBot, canClaimRavens)}</span>
                 </span>
                 <span className="seat-summary-item">
-                    <strong>Dragons:</strong> {renderSeatValue("dragons", dragonsPlayer, dragonsBot, canClaimDragons)}
+                    <strong>Dragons:</strong>{" "}
+                    <span className="seat-player-name">{renderSeatValue("dragons", dragonsPlayer, dragonsBot, canClaimDragons)}</span>
                 </span>
             </div>
         </div>

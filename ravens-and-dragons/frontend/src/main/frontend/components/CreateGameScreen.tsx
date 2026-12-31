@@ -1,11 +1,11 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useState } from "react";
 import type { GameStartOptions } from "@ayaziangames/platform-frontend/game-entry";
 
-import { getBoardDimension, getColumnLetters } from "../board-geometry.js";
+import { getBoardDimension } from "../board-geometry.js";
 import { useRavensAndDragonsDispatch, useRavensAndDragonsSelector } from "../frontend-state.js";
 import { BoardView } from "./Board.js";
 import { GameSetupControls } from "./GameSetupControls.js";
-import { RulesPanel } from "./RulesPanel.js";
+import { RavensLayout } from "./RavensLayout.js";
 import {
     selectCreateGameAvailableRuleConfigurations,
     selectCreateGameCanEditBoard,
@@ -17,14 +17,13 @@ import {
 } from "../features/game/createGameSelectors.js";
 import { createGameDraftActions } from "../features/game/createGameSlice.js";
 import { selectFeedbackMessage, selectIsSubmitting } from "../features/game/gameSelectors.js";
-import { useBoardSizing } from "../hooks/useBoardSizing.js";
 
 interface CreateGameScreenProps {
     gameName: string;
     onStartGame?: (options?: GameStartOptions | boolean) => void | Promise<void>;
 }
 
-export const CreateGameScreen = ({ gameName, onStartGame }: CreateGameScreenProps) => {
+export const CreateGameScreen = ({ onStartGame }: CreateGameScreenProps) => {
     const dispatch = useRavensAndDragonsDispatch();
     const feedbackMessage = useRavensAndDragonsSelector(selectFeedbackMessage);
     const isSubmitting = useRavensAndDragonsSelector(selectIsSubmitting);
@@ -37,21 +36,27 @@ export const CreateGameScreen = ({ gameName, onStartGame }: CreateGameScreenProp
     const canEditBoard = useRavensAndDragonsSelector(selectCreateGameCanEditBoard);
     const explicitCaptures = useRavensAndDragonsSelector((state) => state.createGame.explicitCaptures);
     const [publiclyListed, setPubliclyListed] = useState(true);
-    const boardShellRef = useRef<HTMLDivElement | null>(null);
-    const boardDimension = getBoardDimension(snapshot);
-    const columnLetters = getColumnLetters(boardDimension);
-    const boardStyle = { "--board-dimension": String(boardDimension) } as CSSProperties;
-
-    useBoardSizing(boardShellRef, true);
 
     return (
-        <section className="game-page ravens-page">
-            <h1 className="content-title">Create game: {gameName}</h1>
-
-            <section className="game-layout create-layout">
-                <section className="panel side-panel top-panel create-config-panel">
+        <RavensLayout
+            mode="create"
+            boardDimension={getBoardDimension(snapshot)}
+            board={
+                <BoardView
+                    snapshot={snapshot}
+                    selectedSquare={null}
+                    canViewerAct={canEditBoard}
+                    capturableSquares={[]}
+                    targetableSquares={[]}
+                    onCycleSetupSquare={(square) => {
+                        void dispatch(createGameDraftActions.setupSquareCycled(square));
+                    }}
+                />
+            }
+            sidePanel={
+                <>
                     <div className="page-header-copy">
-                        <h2>Configuration</h2>
+                        <h2>Game configuration</h2>
                     </div>
                     <GameSetupControls
                         availableRuleConfigurations={availableRuleConfigurations}
@@ -82,37 +87,11 @@ export const CreateGameScreen = ({ gameName, onStartGame }: CreateGameScreenProp
                         onStartGame={onStartGame ? () => onStartGame(publiclyListed) : undefined}
                     />
                     <p className="create-feedback" aria-live="polite">
-                        {feedbackMessage ?? " "}
+                        {feedbackMessage}
                     </p>
-                </section>
-
-                <section className="panel board-panel">
-                    <div className="board-shell" ref={boardShellRef}>
-                        <BoardView
-                            snapshot={snapshot}
-                            selectedSquare={null}
-                            canViewerAct={canEditBoard}
-                            capturableSquares={[]}
-                            targetableSquares={[]}
-                            onCycleSetupSquare={(square) => {
-                                void dispatch(createGameDraftActions.setupSquareCycled(square));
-                            }}
-                        />
-                        <div className="board-footer">
-                            <div className="board-footer-spacer" aria-hidden="true"></div>
-                            <div className="column-labels bottom" id="column-labels-bottom" style={boardStyle}>
-                                {columnLetters.map((letter) => (
-                                    <span key={letter}>{letter}</span>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section className="panel side-panel top-panel rules-bottom-panel">
-                    <RulesPanel title="Rules" sections={currentRuleConfiguration?.descriptionSections ?? []} />
-                </section>
-            </section>
-        </section>
+                </>
+            }
+            ruleSections={currentRuleConfiguration?.descriptionSections ?? []}
+        />
     );
 };

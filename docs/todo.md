@@ -47,12 +47,6 @@ Steal Credits: If the forbid stealing credits effect is present, the auto-action
 - **Notes:** Decide later between composite builds, published artifacts, or source checkouts for external games.
 - **References:** [docs/multi-game-service-structure-plan.md](/Users/jrayazian/code/ayazian-games/docs/multi-game-service-structure-plan.md).
 
-## Fix Board Edge And Square Sizing
-
-- **Goal:** Review board layout sizing so the board edges and playable squares align cleanly at supported viewport sizes, including fullscreen.
-- **Why:** Board geometry problems are highly visible during play and can make interactions feel imprecise.
-- **Notes:** Preserve the current board visual language and responsive behavior while tightening the geometry.
-
 ## Add Game Skins
 
 - **Goal:** Allow alternate visual skins/themes for the game board and pieces without changing rules or core play flow.

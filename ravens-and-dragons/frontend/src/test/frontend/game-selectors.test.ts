@@ -648,6 +648,20 @@ describe("game selectors", () => {
         );
     });
 
+    test.each([
+        { side: "dragons" as const, player: { id: "dragon", displayName: "Dana" }, expected: "Dana to move." },
+        { side: "ravens" as const, player: { id: "raven", displayName: "Robin" }, expected: "Robin to move." },
+        { side: "dragons" as const, player: null, expected: "Dragons to move." },
+        { side: "ravens" as const, player: null, expected: "Ravens to move." }
+    ])("names the active player or open side: $expected", ({ side, player, expected }) => {
+        const store = createAppStore({ game: {
+            session: createSession({ lifecycle: "active" }, { phase: "move", activeSide: side }),
+            dragonsPlayer: side === "dragons" ? player : null,
+            ravensPlayer: side === "ravens" ? player : null
+        } });
+        expect(selectStatusText(store.getState())).toBe(expected);
+    });
+
     test("status text omits the extra gold reminder during move phase", () => {
         const store = createAppStore({
             game: {

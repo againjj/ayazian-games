@@ -14,10 +14,6 @@ vi.mock("../../main/frontend/components/Board.js", () => ({
     Board: () => <div>Board</div>
 }));
 
-vi.mock("../../main/frontend/components/ControlsPanel.js", () => ({
-    ControlsPanel: () => <div data-testid="controls-panel">Controls</div>
-}));
-
 vi.mock("../../main/frontend/components/MoveList.js", () => ({
     MoveList: () => <div data-testid="move-list">Move list</div>
 }));
@@ -31,7 +27,7 @@ vi.mock("../../main/frontend/components/RulesPanel.js", () => ({
 }));
 
 describe("GameScreen", () => {
-    test("places the seat summary in the header and the controls above the move history", () => {
+    test("places the board before game information, controls, player headers, history, and rules", () => {
         const { container } = renderWithStore(<GameScreen />, {
             preloadedState: {
                 game: {
@@ -60,27 +56,33 @@ describe("GameScreen", () => {
             }
         });
 
-        const headerPanel = container.querySelector(".game-header-panel");
-        const turnsPanel = container.querySelector(".turns-panel");
-        const turnsPanelHeader = container.querySelector(".turns-panel-header");
-        const gameLayout = container.querySelector(".game-layout");
-        const seatPanel = screen.getByTestId("seat-panel");
-        const statusLine = screen.getByText("Dragons to move.");
-
-        expect(headerPanel).not.toBeNull();
-        expect(turnsPanel).not.toBeNull();
-        expect(turnsPanelHeader).not.toBeNull();
-        expect(gameLayout).not.toBeNull();
-
-        expect(headerPanel).toContainElement(seatPanel);
-        expect(headerPanel).toContainElement(statusLine);
-        expect(seatPanel.compareDocumentPosition(statusLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(turnsPanel).toContainElement(screen.getByRole("heading", { name: "Move List" }));
-        expect(turnsPanelHeader).toContainElement(screen.getByTestId("controls-panel"));
-        expect(turnsPanel).toContainElement(screen.getByTestId("move-list"));
-        expect(gameLayout).toContainElement(screen.getByTestId("rules-panel"));
-        expect(turnsPanel).not.toContainElement(screen.getByTestId("rules-panel"));
-        expect(screen.queryByRole("heading", { name: "Seats" })).toBeNull();
+        expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+        expect((container.querySelector(".game-layout") as HTMLElement).style.getPropertyValue("--board-dimension"))
+            .toBe("7");
+        const info = screen.getByRole("region", { name: "Game information" });
+        const board = screen.getByText("Board");
+        const status = screen.getByText("Dragon Player to move.");
+        const endTurn = screen.getByRole("button", { name: "End Turn" });
+        const undo = screen.getByRole("button", { name: "Undo" });
+        const seats = screen.getByTestId("seat-panel");
+        const history = screen.getByTestId("move-list");
+        const rules = screen.getByTestId("rules-panel");
+        expect(within(info).queryByRole("heading")).toBeNull();
+        expect(info).not.toHaveTextContent("game-909");
+        const toolbar = container.querySelector(".turn-toolbar");
+        for (const element of [status, endTurn, undo]) expect(toolbar).toContainElement(element);
+        expect(status.parentElement).toBe(toolbar);
+        expect(endTurn.parentElement).toBe(undo.parentElement);
+        for (const element of [status, endTurn, undo, seats, history]) expect(info).toContainElement(element);
+        const ordered = [board, info, status, endTurn, undo, seats, history, rules];
+        for (let index = 0; index < ordered.length - 1; index++) {
+            expect(ordered[index].compareDocumentPosition(ordered[index + 1])
+                & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        }
+        expect(container.querySelector(".game-layout")).toContainElement(rules);
+        expect(info).not.toContainElement(rules);
+        expect(screen.queryByRole("heading", { name: "Move List" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
     });
 
     test("shows game feedback in a popup that can be dismissed", async () => {
@@ -125,7 +127,7 @@ describe("GameScreen", () => {
             }
         });
 
-        const status = screen.getByText("Dragons to move.");
+        const status = screen.getByText("Dragon Player to move.");
         const endTurn = screen.getByRole("button", { name: "End Turn" });
         expect(status.compareDocumentPosition(endTurn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(endTurn).toBeDisabled();
@@ -155,7 +157,7 @@ describe("GameScreen", () => {
         expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
     });
 
-    test("does not show End Turn for an immediate Sherwood game", () => {
+    test("keeps End Turn disabled for an immediate Sherwood game", () => {
         renderWithStore(<GameScreen />, {
             preloadedState: {
                 game: {
@@ -178,7 +180,7 @@ describe("GameScreen", () => {
             }
         });
 
-        expect(screen.queryByRole("button", { name: "End Turn" })).toBeNull();
+        expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
     });
 
     test.each([
@@ -243,7 +245,7 @@ describe("GameScreen", () => {
         });
 
         expect(screen.queryByRole("dialog")).toBeNull();
-        expect(screen.getByText("Dragons to move.")).toBeInTheDocument();
+        expect(screen.getByText("Dragon Player to move.")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
     });
 
@@ -287,6 +289,6 @@ describe("GameScreen", () => {
         await user.click(screen.getByRole("button", { name: "OK" }));
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(store.getState().game.session?.snapshot.activeSide).toBe("dragons");
-        expect(screen.getByText("Dragons to move.")).toBeInTheDocument();
+        expect(screen.getByText("Dragon Player to move.")).toBeInTheDocument();
     });
 });

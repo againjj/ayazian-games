@@ -7,25 +7,18 @@ import { useBoardSizing } from "../../main/frontend/hooks/useBoardSizing.js";
 const observeMock = vi.fn();
 const disconnectMock = vi.fn();
 let resizeObserverCallback: (() => void) | undefined;
-
 class ResizeObserverMock {
-    constructor(callback: () => void) {
-        resizeObserverCallback = callback;
-    }
-
+    constructor(callback: () => void) { resizeObserverCallback = callback; }
     observe = observeMock;
     disconnect = disconnectMock;
 }
 
-const HookHarness = ({ isEnabled }: { isEnabled: boolean }) => {
-    const boardShellRef = useRef<HTMLDivElement | null>(null);
-
-    useBoardSizing(boardShellRef, isEnabled);
-    return isEnabled ? (
-        <section data-testid="board-panel">
-            <div ref={boardShellRef}></div>
-        </section>
-    ) : null;
+const HookHarness = ({ isEnabled = true, showBoard = true, hasLayout = true }) => {
+    const ref = useRef<HTMLDivElement | null>(null);
+    useBoardSizing(ref, isEnabled);
+    return <section className={hasLayout ? "game-layout" : ""} data-testid="game-area">
+        <section>{showBoard ? <div ref={ref} /> : null}</section>
+    </section>;
 };
 
 describe("useBoardSizing", () => {
@@ -34,89 +27,57 @@ describe("useBoardSizing", () => {
         disconnectMock.mockReset();
         resizeObserverCallback = undefined;
         vi.stubGlobal("ResizeObserver", ResizeObserverMock);
-        vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
-            matches: false,
-            addEventListener: vi.fn(),
-            removeEventListener: vi.fn(),
-            addListener: vi.fn(),
-            removeListener: vi.fn(),
-            dispatchEvent: vi.fn()
-        }));
+        vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: false }));
     });
 
-    test("attaches sizing observers when the board becomes active after starting disabled", () => {
-        const addEventListenerSpy = vi.spyOn(window, "addEventListener");
-
-        const { rerender } = render(<HookHarness isEnabled={false} />);
-
+    test("attaches and cleans up observers when enabled", () => {
+        const remove = vi.spyOn(window, "removeEventListener");
+        const { rerender, unmount } = render(<HookHarness isEnabled={false} />);
         expect(observeMock).not.toHaveBeenCalled();
-
-        act(() => {
-            rerender(<HookHarness isEnabled={true} />);
-        });
-
+        rerender(<HookHarness />);
         expect(observeMock).toHaveBeenCalledTimes(1);
-        expect(addEventListenerSpy).toHaveBeenCalledWith("resize", expect.any(Function));
+        unmount();
+        expect(disconnectMock).toHaveBeenCalledTimes(1);
+        expect(remove).toHaveBeenCalledWith("resize", expect.any(Function));
     });
 
-    test("re-expands the board when the parent container grows after a shrink", () => {
-        let panelWidth = 420;
-        let panelHeight = 420;
-        let shellWidth = 260;
-        let shellHeight = 260;
+    test.each([{ showBoard: false }, { hasLayout: false }])("ignores missing layout or board: %j", (props) => {
+        render(<HookHarness {...props} />);
+        expect(observeMock).not.toHaveBeenCalled();
+    });
 
-        const { getByTestId } = render(<HookHarness isEnabled={true} />);
-        const boardPanel = getByTestId("board-panel");
-        const boardShell = boardPanel.firstElementChild as HTMLDivElement;
+    test.each([
+        { width: 900, height: 400, phone: false, expected: "400px" },
+        { width: 900, height: 800, phone: false, expected: "600px" },
+        { width: 390, height: 200, phone: true, expected: "390px" },
+        { width: 0, height: 0, phone: false, expected: "0px" }
+    ])("fits the game area: %j", ({ width, height, phone, expected }) => {
+        vi.mocked(window.matchMedia).mockReturnValue({ matches: phone } as MediaQueryList);
+        const { getByTestId } = render(<HookHarness />);
+        const area = getByTestId("game-area");
+        Object.defineProperty(area, "clientWidth", { value: width });
+        Object.defineProperty(area, "clientHeight", { value: height });
+        act(() => { resizeObserverCallback?.(); });
+        expect(area.style.getPropertyValue("--board-area-size")).toBe(expected);
+        const setProperty = vi.spyOn(area.style, "setProperty");
+        act(() => { resizeObserverCallback?.(); });
+        expect(setProperty).not.toHaveBeenCalled();
+    });
 
-        const getComputedStyleSpy = vi.spyOn(window, "getComputedStyle").mockImplementation((element: Element) => {
-            if (element === boardPanel) {
-                return {
-                    paddingLeft: "14px",
-                    paddingRight: "14px",
-                    paddingTop: "14px",
-                    paddingBottom: "14px",
-                    getPropertyValue: () => ""
-                } as CSSStyleDeclaration;
-            }
-
-            return {
-                getPropertyValue: (property: string) => {
-                    switch (property) {
-                        case "--label-col-width":
-                        case "--label-row-height":
-                            return "30";
-                        case "--board-label-gap":
-                            return "8";
-                        default:
-                            return "";
-                    }
-                }
-            } as CSSStyleDeclaration;
-        });
-
-        Object.defineProperty(boardPanel, "clientWidth", { get: () => panelWidth, configurable: true });
-        Object.defineProperty(boardPanel, "clientHeight", { get: () => panelHeight, configurable: true });
-        Object.defineProperty(boardShell, "clientWidth", { get: () => shellWidth, configurable: true });
-        Object.defineProperty(boardShell, "clientHeight", { get: () => shellHeight, configurable: true });
-
-        act(() => {
-            resizeObserverCallback?.();
-        });
-
-        expect(boardShell.style.getPropertyValue("--board-size")).toBe("354px");
-
-        panelWidth = 620;
-        panelHeight = 620;
-        shellWidth = 260;
-        shellHeight = 260;
-
-        act(() => {
-            window.dispatchEvent(new Event("resize"));
-        });
-
-        expect(boardShell.style.getPropertyValue("--board-size")).toBe("554px");
-
-        getComputedStyleSpy.mockRestore();
+    test("re-expands on resize and switches to phone width", () => {
+        let width = 600;
+        const { getByTestId } = render(<HookHarness />);
+        const area = getByTestId("game-area");
+        Object.defineProperty(area, "clientWidth", { get: () => width });
+        Object.defineProperty(area, "clientHeight", { value: 700 });
+        act(() => { resizeObserverCallback?.(); });
+        expect(area.style.getPropertyValue("--board-area-size")).toBe("400px");
+        width = 900;
+        act(() => { window.dispatchEvent(new Event("resize")); });
+        expect(area.style.getPropertyValue("--board-area-size")).toBe("600px");
+        width = 480;
+        vi.mocked(window.matchMedia).mockReturnValue({ matches: true } as MediaQueryList);
+        act(() => { window.dispatchEvent(new Event("resize")); });
+        expect(area.style.getPropertyValue("--board-area-size")).toBe("480px");
     });
 });

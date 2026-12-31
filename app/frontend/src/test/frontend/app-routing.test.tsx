@@ -288,7 +288,7 @@ describe("App routing", () => {
         });
         expect(fetchGameViewMock).toHaveBeenCalledWith("MPF2XHF");
         expect(replaceStateSpy).toHaveBeenCalledWith({}, "", "/g/MPF2XHF");
-        expect(screen.getByRole("heading", { name: "Ravens and Dragons" })).toBeInTheDocument();
+        expect(screen.getByRole("region", { name: "Game information" })).toBeInTheDocument();
         replaceStateSpy.mockRestore();
     });
 
@@ -465,7 +465,7 @@ describe("App routing", () => {
         await waitFor(() => {
             expect(window.location.pathname).toBe("/ravens-and-dragons/create");
         });
-        expect(await screen.findByRole("heading", { name: "Create game: Ravens and Dragons", level: 1 })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Game configuration", level: 2 })).toBeInTheDocument();
         expect(document.title).toBe("Ayazian Games: Create Ravens and Dragons");
     });
 
@@ -545,11 +545,11 @@ describe("App routing", () => {
             }
         });
 
-        expect(await screen.findByRole("heading", { name: "Create game: Ravens and Dragons", level: 1 })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Game configuration", level: 2 })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Start Game" })).toBeEnabled();
         await user.click(screen.getByRole("button", { name: "Start Game" }));
 
-        await screen.findByRole("heading", { name: "Game game-101" });
+        await screen.findByRole("region", { name: "Game information" });
         expect(createGameSessionMock).toHaveBeenCalledWith("ravens-and-dragons", {
             ruleConfigurationId: "free-play",
             startingSide: "dragons",
@@ -591,7 +591,7 @@ describe("App routing", () => {
             }
         });
 
-        expect(await screen.findByRole("heading", { name: "Create game: Ravens and Dragons", level: 1 })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Game configuration", level: 2 })).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Start Game" }));
 
         expect(window.location.pathname).toBe("/ravens-and-dragons/create");
@@ -616,7 +616,7 @@ describe("App routing", () => {
 
         const { store } = renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Create game: Ravens and Dragons", level: 1 });
+        await screen.findByRole("heading", { name: "Game configuration", level: 2 });
         expect(store.getState().createGame.isActive).toBe(true);
 
         window.history.pushState({}, "", "/lobby");
@@ -656,7 +656,7 @@ describe("App routing", () => {
         await user.type(screen.getByLabelText("Game ID"), "QRVWXC2");
         await user.click(screen.getByRole("button", { name: "Open Game" }));
 
-        await screen.findByRole("heading", { name: "Game QRVWXC2" });
+        await screen.findByRole("region", { name: "Game information" });
         expect(document.title).toBe("Ayazian Games: Ravens and Dragons (QRVWXC2)");
         expect(window.location.pathname).toBe("/g/QRVWXC2");
     });
@@ -737,7 +737,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game MPQRVWX" });
+        await screen.findByRole("region", { name: "Game information" });
         await user.click(screen.getByRole("button", { name: "Menu" }));
         await user.click(screen.getByRole("menuitem", { name: "Lobby" }));
 
@@ -762,7 +762,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game MPQRVWX" });
+        await screen.findByRole("region", { name: "Game information" });
         await user.click(screen.getByRole("link", { name: "Ayazian Games" }));
 
         await waitFor(() => {
@@ -786,7 +786,7 @@ describe("App routing", () => {
 
         const { container } = renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game MPQRVWX" });
+        await screen.findByRole("region", { name: "Game information" });
 
         const heroActions = container.querySelector(".hero-actions");
         expect(heroActions?.children.length).toBe(2);
@@ -861,7 +861,7 @@ describe("App routing", () => {
 
         const { container } = renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game MPQRVWX" });
+        await screen.findByRole("region", { name: "Game information" });
         expect(screen.getByRole("button", { name: "Menu" }).querySelector(".turn-count-badge")?.textContent).toBe("1");
 
         act(() => {
@@ -1042,7 +1042,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game MPQRVWX" });
+        await screen.findByRole("region", { name: "Game information" });
         await user.click(screen.getByRole("button", { name: "Menu" }));
         await user.click(screen.getByRole("menuitem", { name: "Lobby" }));
 
@@ -1121,7 +1121,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game MPQRVWX" });
+        await screen.findByRole("region", { name: "Game information" });
         await user.click(screen.getByRole("button", { name: "Menu" }));
         await user.click(screen.getByRole("menuitem", { name: "Log Out" }));
 
@@ -1247,7 +1247,7 @@ describe("App routing", () => {
         await waitFor(() => {
             expect(window.location.pathname).toBe("/ravens-and-dragons/create");
         });
-        expect(await screen.findByRole("heading", { name: "Create game: Ravens and Dragons", level: 1 })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Game configuration", level: 2 })).toBeInTheDocument();
     });
 
     test("selecting Tic-Tac-Toe from the lobby opens the Tic-Tac-Toe create route", async () => {
@@ -1321,7 +1321,7 @@ describe("App routing", () => {
         await user.type(screen.getByLabelText("Game ID"), "QRVWXC2");
         await user.click(screen.getByRole("button", { name: "Open Game" }));
 
-        await screen.findByRole("heading", { name: "Game QRVWXC2" });
+        await screen.findByRole("region", { name: "Game information" });
 
         window.history.back();
         window.dispatchEvent(new PopStateEvent("popstate"));
@@ -1350,7 +1350,7 @@ describe("App routing", () => {
         await screen.findByRole("heading", { name: "Game Lobby" });
         await user.type(screen.getByLabelText("Game ID"), "QRVWXC2");
         await user.click(screen.getByRole("button", { name: "Open Game" }));
-        await screen.findByRole("heading", { name: "Game QRVWXC2" });
+        await screen.findByRole("region", { name: "Game information" });
 
         window.history.back();
         window.dispatchEvent(new PopStateEvent("popstate"));

@@ -16,6 +16,7 @@ Ayazian Games is a Spring Boot and Kotlin web app for playing browser-based game
 - Reopen older persisted Ravens and Dragons games whose stored state predates the current multi-game session payload shape
 - Sign in as a guest or local user, with optional Google OAuth support
 - Claim the ravens or dragons side in a live game through the game command flow
+- Play Ravens and Dragons with a proportional board, circular pieces, desktop side panels that stack on phones, and rules below the board and controls
 - In `Free Play`, choose a 5x5, 7x7, 9x9, or 11x11 board; setup clicks cycle `raven -> dragon -> gold -> empty`, and the starting-side picker lists Ravens first and defaults to Ravens
 - In `Free Play`, stage a move and any number of optional captures, then submit them with `End Turn`; Sherwood games can enable `Explicit captures` to mark any subset of legal captures. An exposed move with no marked captures completes immediately. The opponent can capture the moved piece or make a normal move. If captures were marked, the opponent's proposed move is undone and they move again after those captures take effect.
 - In a supported preset game, use the live-game seat picker to add yourself, another existing player, or a server-driven bot to an open seat; bots can be assigned to your opposite open seat for `Sherwood Rules` or `Sherwood x 9`

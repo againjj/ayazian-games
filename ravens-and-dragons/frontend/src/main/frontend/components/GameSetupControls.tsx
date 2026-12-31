@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { supportedBoardSizes } from "../board-geometry.js";
 import type { RuleConfigurationSummary, Side } from "../game-types.js";
+import { WrappingSelect } from "./WrappingSelect.js";
 
 interface GameSetupControlsProps {
     availableRuleConfigurations: RuleConfigurationSummary[];
@@ -45,7 +46,9 @@ export const GameSetupControls = ({
                 <label className="control-label" htmlFor="rule-configuration-select">
                     Play Style
                 </label>
-                <div className="select-shell">
+                <WrappingSelect selectedLabel={availableRuleConfigurations.find(
+                    (configuration) => configuration.id === selectedRuleConfigurationId
+                )?.name ?? selectedRuleConfigurationId}>
                     <select
                         id="rule-configuration-select"
                         value={selectedRuleConfigurationId}
@@ -60,7 +63,7 @@ export const GameSetupControls = ({
                             </option>
                         ))}
                     </select>
-                </div>
+                </WrappingSelect>
             </div>
             {showSizeAndSideSelectors ? (
                 <>
@@ -68,7 +71,7 @@ export const GameSetupControls = ({
                         <label className="control-label" htmlFor="board-size-select">
                             Board Size
                         </label>
-                        <div className="select-shell">
+                        <WrappingSelect selectedLabel={`${selectedBoardSize}x${selectedBoardSize}`}>
                             <select
                                 id="board-size-select"
                                 value={String(selectedBoardSize)}
@@ -83,13 +86,13 @@ export const GameSetupControls = ({
                                     </option>
                                 ))}
                             </select>
-                        </div>
+                        </WrappingSelect>
                     </div>
                     <div className="control-row">
                         <label className="control-label" htmlFor="starting-side-select">
                             Starting Side
                         </label>
-                        <div className="select-shell">
+                        <WrappingSelect selectedLabel={selectedStartingSide === "ravens" ? "Ravens" : "Dragons"}>
                             <select
                                 id="starting-side-select"
                                 value={selectedStartingSide}
@@ -101,23 +104,34 @@ export const GameSetupControls = ({
                                 <option value="ravens">Ravens</option>
                                 <option value="dragons">Dragons</option>
                             </select>
-                        </div>
+                        </WrappingSelect>
                     </div>
                 </>
             ) : null}
             {startGameHint}
             {!showSizeAndSideSelectors ? (
-                <label className="checkbox-row">
-                    <input
-                        type="checkbox"
-                        checked={explicitCaptures}
-                        disabled={isDisabled}
-                        onChange={(event) => {
-                            onExplicitCapturesChange(event.target.checked);
-                        }}
-                    />
-                    <span>Explicit captures</span>
-                </label>
+                <div className="explicit-captures-control">
+                    <label className="checkbox-row">
+                        <input
+                            type="checkbox"
+                            checked={explicitCaptures}
+                            disabled={isDisabled}
+                            onChange={(event) => {
+                                onExplicitCapturesChange(event.target.checked);
+                            }}
+                        />
+                        <span>Explicit captures</span>
+                    </label>
+                    <span className="capture-help">
+                        <button type="button" className="capture-help-button" aria-label="About explicit captures"
+                            aria-describedby="explicit-captures-tooltip">?</button>
+                        <span id="explicit-captures-tooltip" role="tooltip">
+                            Mark captures yourself and press End Turn. Unmarked pieces remain on the board.
+                            You may expose the moved piece to capture; if exposed, your opponent can capture it
+                            or make a move to decline, then press End Turn.
+                        </span>
+                    </span>
+                </div>
             ) : null}
             <label className="checkbox-row">
                 <input

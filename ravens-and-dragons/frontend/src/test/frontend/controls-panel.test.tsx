@@ -12,7 +12,7 @@ const renderPanel = (
 ) =>
     renderWithStore(
         <ControlsPanel
-            onEndGame={vi.fn()}
+            onCompleteTurn={vi.fn()}
             onUndo={vi.fn()}
         />,
         {
@@ -42,14 +42,14 @@ const renderPanel = (
     );
 
 describe("ControlsPanel", () => {
-    test("shows no live-game controls while no game is in progress", () => {
+    test("disables controls while no game is in progress", () => {
         renderPanel(createSession());
 
         expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
-        expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
     });
 
-    test("shows end game and undo during active play", () => {
+    test("shows end turn and undo during active play", () => {
         renderPanel(
             createSession(
                 {
@@ -71,11 +71,9 @@ describe("ControlsPanel", () => {
         );
 
         const buttons = screen.getAllByRole("button");
-        expect(screen.getByRole("button", { name: "End Game" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
         expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
-        expect(buttons.indexOf(screen.getByRole("button", { name: "End Game" }))).toBeGreaterThan(
-            buttons.indexOf(screen.getByRole("button", { name: "Undo" }))
-        );
+        expect(buttons.map((button) => button.textContent?.trim())).toEqual(["End Turn", "Undo"]);
     });
 
     test("enables undo in bot games when the backend reports a grouped exchange is available", () => {
@@ -121,7 +119,7 @@ describe("ControlsPanel", () => {
         );
 
         expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
-        expect(screen.getByRole("button", { name: "End Game" })).toBeDisabled();
+        expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
     });
 
     test("lets a player who owns both sides act and undo after the other side moves", () => {
@@ -149,7 +147,7 @@ describe("ControlsPanel", () => {
             }
         );
 
-        expect(screen.getByRole("button", { name: "End Game" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
         expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
     });
 

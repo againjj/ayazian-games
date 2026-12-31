@@ -1,28 +1,12 @@
-import type { CSSProperties } from "react";
 
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
 import { Board } from "../../main/frontend/components/Board.js";
-import { getColumnLetters } from "../../main/frontend/board-geometry.js";
 import { createAuthSession } from "./fixtures.js";
 import { createSession } from "./fixtures.js";
 import { renderWithStore } from "./test-utils.js";
-
-const TestBoardScreen = ({ boardSize = 7 }: { boardSize?: number }) => (
-    <div className="board-shell" style={{ "--board-dimension": String(boardSize) } as CSSProperties}>
-        <Board />
-        <div className="board-footer">
-            <div className="board-footer-spacer" aria-hidden="true"></div>
-            <div className="column-labels bottom" id="column-labels-bottom">
-                {getColumnLetters(boardSize).map((letter) => (
-                    <span key={letter}>{letter}</span>
-                ))}
-            </div>
-        </div>
-    </div>
-);
 
 describe("Board", () => {
     test("response capture selection uses the usual red X without revealing pending marks", async () => {
@@ -118,7 +102,7 @@ describe("Board", () => {
         expect(screen.getByRole("button", { name: "Square b1" })).not.toHaveClass("capture-marked");
     });
     test("shows 7x7 row and column labels while square names stay letter-number", () => {
-        renderWithStore(<TestBoardScreen />, {
+        renderWithStore(<Board />, {
             preloadedState: {
                 game: {
                     session: createSession({}, {
@@ -149,7 +133,7 @@ describe("Board", () => {
     });
 
     test("renders row and column labels from the shared board size", () => {
-        renderWithStore(<TestBoardScreen boardSize={9} />, {
+        renderWithStore(<Board />, {
             preloadedState: {
                 game: {
                     session: createSession({}, {

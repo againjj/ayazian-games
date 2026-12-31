@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { useRavensAndDragonsDispatch, useRavensAndDragonsSelector } from "../frontend-state.js";
-import { getBoardDimension, getRowNumbers, getSquareName, isHighlightedBoardSquare } from "../board-geometry.js";
+import { getBoardDimension, getColumnLetters, getRowNumbers, getSquareName, isHighlightedBoardSquare } from "../board-geometry.js";
 import {
     selectCanViewerAct,
     selectCapturableSquares,
@@ -257,13 +257,13 @@ export const BoardView = ({
     };
 
     return (
-        <div className="board-row">
-            <div className="row-labels left" id="row-labels-left" style={boardStyle}>
+        <div className="board-area" style={boardStyle}>
+            <div className="row-labels left" id="row-labels-left">
                 {rowNumbers.map((number) => (
                     <span key={number}>{number}</span>
                 ))}
             </div>
-            <div id="board" className="board" style={boardStyle} aria-label={`${boardDimension} by ${boardDimension} game board`}>
+            <div id="board" className="board" aria-label={`${boardDimension} by ${boardDimension} game board`}>
                 {Array.from({ length: boardDimension }, (_, rowIndex) =>
                     Array.from({ length: boardDimension }, (_, colIndex) => {
                         const squareName = getSquareName(rowIndex, colIndex, boardDimension);
@@ -297,6 +297,9 @@ export const BoardView = ({
                         );
                     })
                 )}
+            </div>
+            <div className="column-labels bottom" id="column-labels-bottom">
+                {getColumnLetters(boardDimension).map((letter) => <span key={letter}>{letter}</span>)}
             </div>
         </div>
     );
