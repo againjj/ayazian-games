@@ -6,7 +6,7 @@ import { buildCreateGameRequest } from "./createGameState.js";
 import { gameActions } from "./gameSlice.js";
 import { uiActions } from "../ui/uiSlice.js";
 import { hostAuthSessionSet } from "../host/hostAuthActions.js";
-import { selectBotAssignmentModel, selectSelectedResponseCaptures } from "./gameSelectors.js";
+import { selectBotAssignmentModel, selectHasPendingLocalTurn, selectSelectedResponseCaptures } from "./gameSelectors.js";
 import {
     isServerUnavailableError,
     isUnauthorizedError,
@@ -306,8 +306,14 @@ const createCommandThunk = (
 export const endGame = (): RavensAndDragonsThunk<Promise<void>> =>
     createCommandThunk({ type: "end-game" }, { clearSelection: true });
 
-export const undoMove = (): RavensAndDragonsThunk<Promise<void>> =>
-    createCommandThunk({ type: "undo" }, { clearSelection: true });
+export const undoMove = (): RavensAndDragonsThunk<Promise<void>> => async (dispatch, getState) => {
+    if (selectHasPendingLocalTurn(getState())) {
+        dispatch(uiActions.provisionalTurnCleared());
+        return;
+    }
+
+    await dispatch(sendSelectionClearingCommand({ type: "undo" }));
+};
 
 export const movePiece = (origin: string, destination: string): RavensAndDragonsThunk<Promise<void>> =>
     createCommandThunk({ type: "move-piece", origin, destination });

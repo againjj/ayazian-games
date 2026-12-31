@@ -30,10 +30,71 @@ import {
     createGame,
     openGame,
     returnToLobby,
-    sendCommand
+    sendCommand,
+    undoMove
 } from "../../main/frontend/features/game/gameThunks.js";
 
+import { uiActions } from "../../main/frontend/features/ui/uiSlice.js";
+import { selectCanViewerUndo, selectDisplayedSnapshot } from "../../main/frontend/features/game/gameSelectors.js";
+
 describe("gameThunks", () => {
+    test.each([false, true])("undo clears local drafts before backend history (owns both seats: %s)", async (ownsBoth) => {
+        const session = createSession({
+            lifecycle: "active",
+            canUndo: ownsBoth,
+            undoOwnerSide: ownsBoth ? "ravens" : null,
+            ravensPlayerUserId: ownsBoth ? "player-dragons" : "player-ravens"
+        }, {
+            phase: "move", board: { a1: "dragon", b2: "raven" }
+        });
+        const store = createAppStore({
+            auth: { session: createAuthSession() },
+            game: {
+                session,
+                viewerRole: "dragons",
+                dragonsPlayer: { id: "player-dragons", displayName: "Player" },
+                ravensPlayer: { id: ownsBoth ? "player-dragons" : "player-ravens", displayName: "Player" }
+            }
+        });
+        const originalSession = store.getState().game.session;
+        for (const draft of ["move", "move with capture", "capture response"]) {
+            if (draft === "capture response") {
+                store.dispatch(uiActions.responseCaptureToggled("b2"));
+            } else {
+                store.dispatch(uiActions.provisionalMoveSet({ origin: "a1", destination: "a2" }));
+                if (draft === "move with capture") store.dispatch(uiActions.provisionalCaptureToggled("b2"));
+            }
+            expect(selectCanViewerUndo(store.getState())).toBe(true);
+
+            await store.dispatch(undoMove());
+
+            expect(store.getState().ui.provisionalTurn).toBeNull();
+            expect(store.getState().ui.responseCapturedSquares).toEqual([]);
+            expect(store.getState().ui.selectedSquare).toBeNull();
+            expect(store.getState().game.session).toBe(originalSession);
+            expect(selectDisplayedSnapshot(store.getState())).toBe(originalSession?.snapshot);
+            expect(selectCanViewerUndo(store.getState())).toBe(ownsBoth);
+            expect(sendGameCommandRequestMock).not.toHaveBeenCalled();
+            expect(fetchGameViewMock).not.toHaveBeenCalled();
+        }
+        if (ownsBoth) {
+            sendGameCommandRequestMock.mockResolvedValue({ game: session });
+            await store.dispatch(undoMove());
+            expect(sendGameCommandRequestMock).toHaveBeenCalledExactlyOnceWith(session, { type: "undo" });
+        }
+    });
+
+    test("undo sends the existing backend command when no local draft remains", async () => {
+        const session = createSession({ canUndo: true, undoOwnerSide: "dragons" });
+        sendGameCommandRequestMock.mockResolvedValue({ game: session });
+        const store = createAppStore({ game: { session }, ui: { selectedSquare: "a1" } });
+
+        await store.dispatch(undoMove());
+
+        expect(sendGameCommandRequestMock).toHaveBeenCalledWith(session, { type: "undo" });
+        expect(store.getState().ui.selectedSquare).toBeNull();
+    });
+
     beforeEach(() => {
         createGameSessionMock.mockReset();
         fetchGameViewMock.mockReset();

@@ -37,6 +37,7 @@ const selectRavensBotId = (state: RavensAndDragonsHostState) => state.game.sessi
 export const selectCanUndo = (state: RavensAndDragonsHostState) => state.game.session?.canUndo ?? false;
 export const selectUndoOwnerSide = (state: RavensAndDragonsHostState) => state.game.session?.undoOwnerSide ?? null;
 export const selectSelectedSquare = (state: RavensAndDragonsHostState) => state.ui.selectedSquare;
+const selectResponseCapturedSquares = (state: RavensAndDragonsHostState) => state.ui.responseCapturedSquares;
 export const selectProvisionalTurn = (state: RavensAndDragonsHostState) => state.ui.provisionalTurn ?? null;
 const selectDismissedPendingResponseVersion = (state: RavensAndDragonsHostState) =>
     state.ui.dismissedPendingResponseVersion ?? null;
@@ -162,14 +163,21 @@ export const selectCanViewerAct = createSelector(
     }
 );
 
+export const selectHasPendingLocalTurn = createSelector(
+    selectProvisionalTurn,
+    selectResponseCapturedSquares,
+    (provisionalTurn, responseCapturedSquares) => provisionalTurn != null || responseCapturedSquares.length > 0
+);
+
 export const selectCanViewerUndo = createSelector(
+    selectHasPendingLocalTurn,
     selectCanUndo,
     selectUndoOwnerSide,
     selectViewerRole,
     selectCurrentUserOwnsBothSeats,
-    (canUndo, undoOwnerSide, viewerRole, currentUserOwnsBothSeats) =>
-        canUndo &&
-        (currentUserOwnsBothSeats || (undoOwnerSide != null && viewerRole === undoOwnerSide))
+    (hasPendingLocalTurn, canUndo, undoOwnerSide, viewerRole, currentUserOwnsBothSeats) =>
+        hasPendingLocalTurn ||
+        (canUndo && (currentUserOwnsBothSeats || (undoOwnerSide != null && viewerRole === undoOwnerSide)))
 );
 
 export const selectCanClaimDragons = createSelector(
@@ -310,7 +318,7 @@ export const selectResponseCaptureSquares = createSelector(
 );
 
 export const selectSelectedResponseCaptures = createSelector(
-    (state: RavensAndDragonsHostState) => state.ui.responseCapturedSquares,
+    selectResponseCapturedSquares,
     selectResponseCaptureSquares,
     (selected, legal) => selected.filter((square) => legal.includes(square))
 );

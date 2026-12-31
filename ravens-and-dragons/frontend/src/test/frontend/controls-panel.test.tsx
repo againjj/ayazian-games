@@ -1,8 +1,9 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import { ControlsPanel } from "../../main/frontend/components/ControlsPanel.js";
 import { createAuthSession, createSession } from "./fixtures.js";
+import { uiActions } from "../../main/frontend/features/ui/uiSlice.js";
 import { renderWithStore } from "./test-utils.js";
 
 const renderPanel = (
@@ -42,6 +43,23 @@ const renderPanel = (
     );
 
 describe("ControlsPanel", () => {
+    test.each(["move", "capture response"])("enables undo for a local pending %s", (draft) => {
+        const { store } = renderPanel(createSession({}, { phase: "move" }));
+        expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+
+        act(() => {
+            if (draft === "move") {
+                store.dispatch(uiActions.provisionalMoveSet({ origin: "a1", destination: "a2" }));
+            } else {
+                store.dispatch(uiActions.responseCaptureToggled("b2"));
+            }
+        });
+
+        expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
+        act(() => store.dispatch(uiActions.provisionalTurnCleared()));
+        expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    });
+
     test("disables controls while no game is in progress", () => {
         renderPanel(createSession());
 

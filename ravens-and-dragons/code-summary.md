@@ -37,6 +37,7 @@ Sources live in `frontend/src/main/frontend`.
   and `hooks/useBoardDrag.ts` owns pointer capture, preview, and cancellation.
 - `features/game/` owns Redux game/draft state, selectors, thunks, and streaming;
   `features/ui/` owns local selection; `features/host/` adapts shared auth actions.
+  Undo clears local staged moves and capture selections before requesting backend history undo, including shared-seat play.
 - `game-client.ts` owns REST/SSE transport; wire types, geometry, rule-view helpers, move history, and hooks remain separate.
 
 Tests live under each child's `src/test`. The parent exposes `testBackend`, `testFrontend`, and `test`.
