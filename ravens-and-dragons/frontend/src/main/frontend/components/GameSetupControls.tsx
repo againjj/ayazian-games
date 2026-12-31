@@ -127,7 +127,7 @@ export const GameSetupControls = ({
                             aria-describedby="explicit-captures-tooltip">?</button>
                         <span id="explicit-captures-tooltip" role="tooltip">
                             Mark captures yourself and press End Turn. Unmarked pieces remain on the board.
-                            You may expose the moved piece to capture; if exposed, your opponent can capture it
+                            You may expose any of your pieces to capture; your opponent can capture one or more of them
                             or make a move to decline, then press End Turn.
                         </span>
                     </span>

@@ -119,8 +119,8 @@ describe("board drag and drop", () => {
     test.each([
         { snapshot: null }, { canViewerAct: false }, { snapshot: { ...snapshot, phase: "none" as const } },
         { snapshot: { ...snapshot, phase: "capture" as const } }, { onCycleSetupSquare: vi.fn() },
-        { lockedMoveSquare: "g7" }, { responseCaptureSquare: "a1" },
-        { responseCaptureSquare: "c1", selectedSquare: "c1" }
+        { lockedMoveSquare: "g7" }, { responseCaptureSquares: ["a1"] },
+        { responseCaptureSquares: ["c1"], selectedSquare: "c1" }
     ])("does not drag blocked pieces: %j", (overrides) => {
         const { onMovePiece, onSelectSquare } = renderBoard(overrides);
         startDrag();

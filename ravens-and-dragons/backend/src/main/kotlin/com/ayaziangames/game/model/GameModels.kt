@@ -65,6 +65,7 @@ data class TurnRecord(
     val to: String? = null,
     val capturedSquares: List<String> = emptyList(),
     val captureResponse: CaptureResponse? = null,
+    val captureResponseSquares: List<String> = emptyList(),
     val outcome: String? = null
 )
 

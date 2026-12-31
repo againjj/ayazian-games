@@ -6,7 +6,7 @@ import { buildCreateGameRequest } from "./createGameState.js";
 import { gameActions } from "./gameSlice.js";
 import { uiActions } from "../ui/uiSlice.js";
 import { hostAuthSessionSet } from "../host/hostAuthActions.js";
-import { selectBotAssignmentModel, selectResponseCaptureSquare } from "./gameSelectors.js";
+import { selectBotAssignmentModel, selectSelectedResponseCaptures } from "./gameSelectors.js";
 import {
     isServerUnavailableError,
     isUnauthorizedError,
@@ -115,7 +115,10 @@ const syncSelectedSquare = (): RavensAndDragonsThunk => (dispatch, getState) => 
         return;
     }
 
-    dispatch(uiActions.selectedSquareSet(normalizeSelectedSquare(snapshot, getState().ui.selectedSquare)));
+    const selectedResponseCaptures = selectSelectedResponseCaptures(getState());
+    dispatch(uiActions.selectedSquareSet(
+        selectedResponseCaptures[0] ?? normalizeSelectedSquare(snapshot, getState().ui.selectedSquare)
+    ));
 };
 
 const sendSelectionClearingCommand = (
@@ -312,9 +315,9 @@ export const movePiece = (origin: string, destination: string): RavensAndDragons
 export const completeTurn = (): RavensAndDragonsThunk<Promise<void>> => async (dispatch, getState) => {
     const provisionalTurn = getState().ui.provisionalTurn;
     const session = getState().game.session;
-    const responseCaptureSquare = selectResponseCaptureSquare(getState());
-    if (responseCaptureSquare && getState().ui.selectedSquare === responseCaptureSquare) {
-        await dispatch(sendCommand({ type: "respond-capture", square: responseCaptureSquare }));
+    const responseCaptures = selectSelectedResponseCaptures(getState());
+    if (responseCaptures.length > 0) {
+        await dispatch(sendCommand({ type: "respond-capture", capturedSquares: responseCaptures }));
         return;
     }
     const ruleConfiguration = session?.availableRuleConfigurations.find(

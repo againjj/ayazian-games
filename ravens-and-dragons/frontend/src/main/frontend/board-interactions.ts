@@ -12,11 +12,10 @@ export const isBlockedByResponseChoice = (
     square: string,
     selectedSquare: string | null,
     lockedMoveSquare: string | null,
-    responseCaptureSquare: string | null
+    responseCaptureSquares: string[]
 ): boolean =>
-    responseCaptureSquare !== null &&
-    ((selectedSquare === responseCaptureSquare && square !== responseCaptureSquare) ||
-        (lockedMoveSquare !== null && square === responseCaptureSquare));
+    (selectedSquare !== null && responseCaptureSquares.includes(selectedSquare) && !responseCaptureSquares.includes(square)) ||
+    (lockedMoveSquare !== null && responseCaptureSquares.includes(square));
 
 export const getBoardClickAction = (
     square: string,
@@ -28,7 +27,7 @@ export const getBoardClickAction = (
     isDraftEditable: boolean,
     canMarkCapture: boolean,
     lockedMoveSquare: string | null,
-    responseCaptureSquare: string | null
+    responseCaptureSquares: string[]
 ): BoardClickAction => {
     if (!canViewerAct) {
         return { type: "none" };
@@ -46,11 +45,11 @@ export const getBoardClickAction = (
         return capturableSquares.includes(square) ? { type: "mark-capture", square } : { type: "none" };
     }
 
-    if (isBlockedByResponseChoice(square, selectedSquare, lockedMoveSquare, responseCaptureSquare)) {
+    if (isBlockedByResponseChoice(square, selectedSquare, lockedMoveSquare, responseCaptureSquares)) {
         return { type: "none" };
     }
 
-    if (square === responseCaptureSquare) {
+    if (responseCaptureSquares.includes(square)) {
         if (canMarkCapture && capturableSquares.includes(square)) {
             return { type: "mark-capture", square };
         }
@@ -94,14 +93,14 @@ export const canDragBoardPiece = (
         canViewerAct: boolean;
         selectedSquare: string | null;
         lockedMoveSquare: string | null;
-        responseCaptureSquare: string | null;
+        responseCaptureSquares: string[];
     }
 ): boolean =>
     !!snapshot && !options.isDraftEditable && options.canViewerAct &&
     (snapshot.phase === "move" || snapshot.phase === "response") &&
-    square !== options.responseCaptureSquare &&
+    !options.responseCaptureSquares.includes(square) &&
     !isBlockedByResponseChoice(
-        square, options.selectedSquare, options.lockedMoveSquare, options.responseCaptureSquare
+        square, options.selectedSquare, options.lockedMoveSquare, options.responseCaptureSquares
     ) &&
     !!snapshot.board[square] && sideOwnsPiece(snapshot.activeSide, snapshot.board[square]) &&
     (!options.lockedMoveSquare || square === options.lockedMoveSquare);

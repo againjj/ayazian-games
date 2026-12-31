@@ -37,9 +37,8 @@ export const turnToNotation = (turn: TurnRecord): string => {
         return getGameOverHistoryLabel(turn.outcome);
     }
 
-    const captures = turn.captureResponse === "captured"
-        ? `x${turn.to}`
-        : (turn.capturedSquares ?? []).map((square) => `x${square}`).join("");
+    const capturedSquares = turn.captureResponse === "captured" ? turn.captureResponseSquares : turn.capturedSquares;
+    const captures = (capturedSquares ?? []).map((square) => `x${square}`).join("");
     return `${turn.from}-${turn.to}${captures}`;
 };
 

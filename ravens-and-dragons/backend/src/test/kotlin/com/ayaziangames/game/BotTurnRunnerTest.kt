@@ -18,6 +18,23 @@ import java.time.ZoneOffset
 class BotTurnRunnerTest {
 
     @Test
+    fun `bot responds by capturing both the moved piece and another exposed piece`() {
+        val initial = storedGame(
+            snapshot = GameRules.startGame("sherwood-rules").copy(
+                board = mapOf("d4" to Piece.gold, "d3" to Piece.dragon, "d2" to Piece.raven,
+                    "e3" to Piece.raven, "e5" to Piece.raven, "f4" to Piece.raven),
+                activeSide = Side.dragons, positionKeys = emptyList()
+            ), dragonsPlayerUserId = "player-one", ravensBotId = BotRegistry.randomBotId, explicitCaptures = true
+        )
+        val moved = GameCommandService(fixedClock()).applyCommand(initial,
+            GameCommandRequest(0, "move-piece", origin = "d4", destination = "e4"), "player-one")
+        val resolved = createRunner().runBotTurns(moved) { it }
+        assertEquals(listOf("d3", "e4"), resolved.session.snapshot.turns.first().captureResponseSquares)
+        assertEquals(GameLifecycle.finished, resolved.session.lifecycle)
+        assertEquals("Ravens win", resolved.session.snapshot.turns.last().outcome)
+    }
+
+    @Test
     fun `bot captures exposed mover after a capture-free turn then takes its normal turn`() {
         val initial = storedGame(
             snapshot = GameRules.startGame("sherwood-rules").copy(

@@ -3,6 +3,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 export interface UiState {
     selectedSquare: string | null;
     provisionalTurn: ProvisionalTurn | null;
+    responseCapturedSquares: string[];
     dismissedPendingResponseVersion: number | null;
     dismissedDeclineVersion: number | null;
     shownDeclineVersion: number | null;
@@ -17,6 +18,7 @@ export interface ProvisionalTurn {
 export const initialUiState: UiState = {
     selectedSquare: null,
     provisionalTurn: null,
+    responseCapturedSquares: [],
     dismissedPendingResponseVersion: null,
     dismissedDeclineVersion: null,
     shownDeclineVersion: null
@@ -28,6 +30,12 @@ const uiSlice = createSlice({
     reducers: {
         selectedSquareSet(state, action: PayloadAction<string | null>) {
             state.selectedSquare = action.payload;
+        },
+        responseCaptureToggled(state, action: PayloadAction<string>) {
+            state.responseCapturedSquares = state.responseCapturedSquares.includes(action.payload)
+                ? state.responseCapturedSquares.filter((square) => square !== action.payload)
+                : [...state.responseCapturedSquares, action.payload];
+            state.selectedSquare = state.responseCapturedSquares[0] ?? null;
         },
         provisionalMoveSet(state, action: PayloadAction<{ origin: string; destination: string } | null>) {
             state.provisionalTurn = action.payload
@@ -43,6 +51,7 @@ const uiSlice = createSlice({
         },
         provisionalTurnCleared(state) {
             state.provisionalTurn = null;
+            state.responseCapturedSquares = [];
             state.selectedSquare = null;
         },
         pendingResponseDismissed(state, action: PayloadAction<number>) {

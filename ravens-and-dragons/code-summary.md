@@ -18,8 +18,10 @@ Sources live in `backend/src/main/kotlin/com/ayaziangames/game`.
   bundled artifacts live under `backend/src/main/resources/bots/machine-trained`.
 
 Free Play stages moves and optional captures until `End Turn`. Sherwood supports automatic or explicit captures;
-explicit captures can enter a persisted opponent-response phase. Seats gate actions, and viewer-specific projections
-control private response details. Bot replies run after the human command commits; undo groups human/bot exchanges.
+explicit captures allow exposing friendly pieces and can enter a persisted opponent-response phase.
+Responses may capture multiple exposed pieces, recorded in turn history, while keeping the responder's turn.
+Seats gate actions, and viewer-specific projections control private response details.
+Bot replies run after the human command commits; undo groups human/bot exchanges.
 
 ## Frontend
 

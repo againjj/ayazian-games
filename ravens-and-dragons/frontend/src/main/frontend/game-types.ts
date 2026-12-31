@@ -38,6 +38,7 @@ export interface TurnRecord {
     to?: string;
     capturedSquares?: string[];
     captureResponse?: CaptureResponse | null;
+    captureResponseSquares?: string[];
     outcome?: string;
 }
 

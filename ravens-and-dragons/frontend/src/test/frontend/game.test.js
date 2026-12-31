@@ -113,14 +113,15 @@ test("declining a capture does not add a move-history suffix", () => {
     );
 });
 
-test("capturing the mover uses the destination as a capture suffix", () => {
+test("capturing the mover lists its recorded capture square", () => {
     assert.equal(
         turnToNotation({
             type: "move",
             from: "b4",
             to: "b1",
             capturedSquares: [],
-            captureResponse: "captured"
+            captureResponse: "captured",
+            captureResponseSquares: ["b1"]
         }),
         "b4-b1xb1"
     );
@@ -130,7 +131,8 @@ test("capturing the mover uses the destination as a capture suffix", () => {
             from: "b4",
             to: "b1",
             capturedSquares: ["c5"],
-            captureResponse: "captured"
+            captureResponse: "captured",
+            captureResponseSquares: ["b1"]
         }),
         "b4-b1xb1"
     );
@@ -189,4 +191,11 @@ test("move history rows group two moves under one visible turn number", () => {
             }
         ]
     );
+});
+
+test("capture response notation lists every captured square", () => {
+    assert.equal(turnToNotation({ type: "move", from: "d4", to: "e4", captureResponse: "captured",
+        captureResponseSquares: ["d3", "e4"] }), "d4-e4xd3xe4");
+    assert.equal(turnToNotation({ type: "move", from: "d4", to: "e4", captureResponse: "captured",
+        captureResponseSquares: ["d3"] }), "d4-e4xd3");
 });

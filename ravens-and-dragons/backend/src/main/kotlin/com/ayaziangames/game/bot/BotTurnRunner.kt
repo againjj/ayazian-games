@@ -24,15 +24,13 @@ class BotTurnRunner(
 
         while (true) {
             val botDefinition = currentBotDefinition(current.session) ?: return current
-            val responseSquare = if (current.session.snapshot.phase == Phase.response) {
-                current.session.snapshot.pendingMove?.to
-            } else if (current.session.explicitCaptures && !GameRules.isManualCapture(current.session.snapshot)) {
-                GameRules.exposedLastMoverSquare(current.session.snapshot)
-            } else null
-            if (responseSquare != null) {
+            val responseSquares = if (current.session.explicitCaptures && !GameRules.isManualCapture(current.session.snapshot)) {
+                GameRules.captureResponseSquares(current.session.snapshot)
+            } else emptyList()
+            if (responseSquares.isNotEmpty()) {
                 val nextState = gameCommandService.applyCommand(
                     current,
-                    GameCommandRequest(current.session.version, "respond-capture", square = responseSquare),
+                    GameCommandRequest(current.session.version, "respond-capture", capturedSquares = responseSquares),
                     actingUserId = null
                 )
                 current = persistAndBroadcast(groupBotUndoExchange(current, nextState))

@@ -219,7 +219,7 @@ describe("GameScreen", () => {
         await user.click(screen.getByRole("button", { name: "OK" }));
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
-        act(() => { store.dispatch({ type: "ui/selectedSquareSet", payload: "b1" }); });
+        act(() => { store.dispatch({ type: "ui/responseCaptureToggled", payload: "b1" }); });
         expect(screen.getByRole("button", { name: "End Turn" })).toBeEnabled();
     });
 
@@ -283,7 +283,7 @@ describe("GameScreen", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
         act(() => { store.dispatch({ type: "ui/declineShown", payload: 3 }); });
         expect(screen.getByRole("dialog", { name: "Capture declined" })).toBeInTheDocument();
-        expect(screen.getByText(`You declined to capture your opponent's piece. Your move was undone because your opponent ${phrase}. It's still your turn.`)).toBeInTheDocument();
+        expect(screen.getByText(`You declined the capture response. Your move was undone because your opponent ${phrase}. It's still your turn.`)).toBeInTheDocument();
         await user.click(document.querySelector(".modal-backdrop")!);
         expect(screen.getByRole("dialog", { name: "Capture declined" })).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "OK" }));

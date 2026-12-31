@@ -201,9 +201,7 @@ const wouldCauseFriendlyCaptureInSherwood = (
     snapshot: ServerGameSnapshot,
     origin: string,
     destination: string,
-    piece: Piece,
-    allowMovedPieceCapture = false,
-    ignoredPendingCaptures: string[] = []
+    piece: Piece
 ): boolean => {
     const movedBoard = { ...snapshot.board };
     delete movedBoard[origin];
@@ -211,11 +209,9 @@ const wouldCauseFriendlyCaptureInSherwood = (
     const opposingSide = snapshot.activeSide === "dragons" ? "ravens" : "dragons";
     const alreadyCaptured = getAutoCapturedSquaresInSherwood(snapshot.board, opposingSide, snapshot);
 
-    if (!allowMovedPieceCapture && (
-        piece === "gold"
-            ? isGoldCapturedInSherwood(movedBoard, destination, snapshot)
-            : isRegularPieceCapturedInSherwood(movedBoard, destination, opposingSide, snapshot)
-    )) {
+    if (piece === "gold"
+        ? isGoldCapturedInSherwood(movedBoard, destination, snapshot)
+        : isRegularPieceCapturedInSherwood(movedBoard, destination, opposingSide, snapshot)) {
         return true;
     }
 
@@ -226,7 +222,7 @@ const wouldCauseFriendlyCaptureInSherwood = (
     return Object.entries(movedBoard)
         .filter(([, remainingPiece]) => sideOwnsPiece(snapshot.activeSide, remainingPiece))
         .filter(([square]) => square !== destination &&
-            !ignoredPendingCaptures.includes(square) && !alreadyCaptured.includes(square))
+            !alreadyCaptured.includes(square))
         .some(([square, remainingPiece]) =>
             remainingPiece === "gold"
                 ? isGoldCapturedInSherwood(movedBoard, square, snapshot)
@@ -239,8 +235,7 @@ const isIllegalSherwoodDestination = (
     origin: string,
     piece: Piece,
     destination: string,
-    explicitCaptures: boolean,
-    ignoredPendingCaptures: string[]
+    explicitCaptures: boolean
 ): boolean => {
     if (isSherwoodRuleConfiguration(snapshot.ruleConfigurationId) && piece === "gold" && !isSingleOrthogonalStep(origin, destination, snapshot.boardSize)) {
         return true;
@@ -256,16 +251,15 @@ const isIllegalSherwoodDestination = (
 
     return (!explicitCaptures && getOppositePairs(destination, snapshot.boardSize).some(
         ([first, second]) => isEnemyPiece(snapshot.board[first], piece) && isEnemyPiece(snapshot.board[second], piece)
-    )) || wouldCauseFriendlyCaptureInSherwood(
-        snapshot, origin, destination, piece, explicitCaptures, ignoredPendingCaptures
-    );
+    )) || (!explicitCaptures && wouldCauseFriendlyCaptureInSherwood(
+        snapshot, origin, destination, piece
+    ));
 };
 
 export const getTargetableSquares = (
     snapshot: ServerGameSnapshot,
     selectedSquare: string | null,
-    explicitCaptures = false,
-    ignoredPendingCaptures: string[] = []
+    explicitCaptures = false
 ): string[] => {
     if (snapshot.phase !== "move" || !selectedSquare) {
         return [];
@@ -291,7 +285,7 @@ export const getTargetableSquares = (
         }
 
         return !isIllegalSherwoodDestination(
-            snapshot, selectedSquare, selectedPiece, square, explicitCaptures, ignoredPendingCaptures
+            snapshot, selectedSquare, selectedPiece, square, explicitCaptures
         );
     });
 };

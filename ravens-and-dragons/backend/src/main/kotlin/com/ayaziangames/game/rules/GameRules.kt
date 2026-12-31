@@ -73,14 +73,11 @@ object GameRules {
         return SherwoodRuleEngine.applyExplicitMove(snapshot, origin, destination, piece, capturedSquares)
     }
 
-    fun capturePendingMover(snapshot: GameSnapshot, square: String): GameSnapshot =
-        SherwoodRuleEngine.capturePendingMover(snapshot, square)
+    fun captureResponseSquares(snapshot: GameSnapshot): List<String> =
+        SherwoodRuleEngine.captureResponseSquares(snapshot)
 
-    fun captureExposedLastMover(snapshot: GameSnapshot, square: String): GameSnapshot =
-        SherwoodRuleEngine.captureExposedLastMover(snapshot, square)
-
-    fun exposedLastMoverSquare(snapshot: GameSnapshot): String? =
-        SherwoodRuleEngine.exposedLastMoverSquare(snapshot)
+    fun applyCaptureResponse(snapshot: GameSnapshot, squares: List<String>): GameSnapshot =
+        SherwoodRuleEngine.applyCaptureResponse(snapshot, squares)
 
     fun declinePendingCapture(
         snapshot: GameSnapshot,
@@ -88,9 +85,6 @@ object GameRules {
         destination: String,
         capturedSquares: List<String> = emptyList()
     ): GameSnapshot = SherwoodRuleEngine.declinePendingCapture(snapshot, origin, destination, capturedSquares)
-
-    fun completePendingMoveWithoutCaptures(snapshot: GameSnapshot): GameSnapshot =
-        SherwoodRuleEngine.completePendingMoveWithoutCaptures(snapshot)
 
     fun getExplicitLegalMoves(snapshot: GameSnapshot): List<LegalMove> =
         if (snapshot.phase == Phase.move) SherwoodRuleEngine.getExplicitLegalMoves(snapshot) else emptyList()

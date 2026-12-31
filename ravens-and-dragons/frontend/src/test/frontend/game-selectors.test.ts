@@ -13,7 +13,7 @@ import {
     selectIsBotAssignmentSupported,
     selectMarkedCaptureSquares,
     selectPendingResponsePopup,
-    selectResponseCaptureSquare,
+    selectResponseCaptureSquares,
     selectCanCompleteTurn,
     selectStatusText,
     selectTargetableSquares
@@ -83,8 +83,8 @@ describe("game selectors", () => {
         });
 
         expect(selectPendingResponsePopup(store.getState())).toBe(false);
-        expect(selectResponseCaptureSquare(store.getState())).toBe("b1");
-        store.dispatch(uiActions.selectedSquareSet("b1"));
+        expect(selectResponseCaptureSquares(store.getState())).toEqual(["b1"]);
+        store.dispatch(uiActions.responseCaptureToggled("b1"));
         expect(selectCanCompleteTurn(store.getState())).toBe(true);
     });
 
@@ -814,6 +814,23 @@ describe("game selectors", () => {
         expect(targetableSquares).not.toContain("d3");
     });
 
+    test.each([false, true])("friendly exposure is allowed only with explicit captures=%s", (explicitCaptures) => {
+        for (const board of [
+            { d4: "gold", d3: "dragon", d2: "raven", e4: "dragon" },
+            { d4: "gold", d3: "dragon", d2: "raven", e3: "raven", e5: "raven", f4: "raven" }
+        ] as const) {
+            const store = createAppStore({
+                game: { session: createSession(
+                    { explicitCaptures, selectedRuleConfigurationId: "sherwood-rules" },
+                    { phase: "move", ruleConfigurationId: "sherwood-rules", activeSide: "dragons", board }
+                ) },
+                ui: { selectedSquare: "d4" }
+            });
+            const destination = "e4" in board ? "c4" : "e4";
+            expect(selectTargetableSquares(store.getState()).includes(destination)).toBe(explicitCaptures);
+        }
+    });
+
     test("sherwood targetable squares exclude moves that expose other friendly pieces to capture", () => {
         const store = createAppStore({
             game: {
@@ -1012,7 +1029,7 @@ describe("game selectors", () => {
         store.dispatch(uiActions.pendingResponseDismissed(1));
         expect(selectPendingResponsePopup(store.getState())).toBe(false);
         expect(selectMarkedCaptureSquares(store.getState())).toEqual([]);
-        store.dispatch(uiActions.selectedSquareSet("b1"));
+        store.dispatch(uiActions.responseCaptureToggled("b1"));
         expect(selectCanCompleteTurn(store.getState())).toBe(true);
     });
 

@@ -7,7 +7,8 @@ import {
     getCapturableSquares,
     getAutoCapturedSquaresInSherwood,
     getTargetableSquares,
-    normalizeSelectedSquare
+    normalizeSelectedSquare,
+    sideOwnsPiece
 } from "../../game-rules-client.js";
 import type { BotSummary, RuleConfigurationSummary, Side } from "../../game-types.js";
 import { getGameOverStatusText, getLatestGameOverTurn } from "../../move-history.js";
@@ -293,19 +294,25 @@ export const selectDisplayedSnapshot = createSelector(
             : snapshot
 );
 
-export const selectResponseCaptureSquare = createSelector(
+export const selectResponseCaptureSquares = createSelector(
     selectSnapshot,
     selectExplicitCaptures,
     (snapshot, explicitCaptures) => {
-        if (!snapshot || !explicitCaptures || snapshot.ruleConfigurationId === "free-play") return null;
+        if (!snapshot || !explicitCaptures || snapshot.ruleConfigurationId === "free-play") return emptySquares;
         const proposed = snapshot.phase === "response"
             ? snapshot.pendingMove
             : snapshot.phase === "move" ? snapshot.turns[snapshot.turns.length - 1] : null;
-        if (!proposed?.to || proposed.captureResponse || !snapshot.board[proposed.to] ||
-            (snapshot.phase === "move" && (proposed.capturedSquares?.length ?? 0) > 0)) return null;
-        return getAutoCapturedSquaresInSherwood(snapshot.board, snapshot.activeSide, snapshot).includes(proposed.to)
-            ? proposed.to : null;
+        if (proposed?.type !== "move" || !proposed.to || proposed.captureResponse || !snapshot.board[proposed.to] ||
+            (snapshot.phase === "move" && (proposed.capturedSquares?.length ?? 0) > 0)) return emptySquares;
+        if (sideOwnsPiece(snapshot.activeSide, snapshot.board[proposed.to])) return emptySquares;
+        return getAutoCapturedSquaresInSherwood(snapshot.board, snapshot.activeSide, snapshot);
     }
+);
+
+export const selectSelectedResponseCaptures = createSelector(
+    (state: RavensAndDragonsHostState) => state.ui.responseCapturedSquares,
+    selectResponseCaptureSquares,
+    (selected, legal) => selected.filter((square) => legal.includes(square))
 );
 
 export const selectMarkedCaptureSquares = createSelector(
@@ -314,10 +321,9 @@ export const selectMarkedCaptureSquares = createSelector(
     selectCurrentUserOwnsBothSeats,
     selectDismissedPendingResponseVersion,
     selectSessionVersion,
-    selectSelectedSquare,
-    selectResponseCaptureSquare,
-    (snapshot, provisionalTurn, ownsBothSeats, dismissedVersion, sessionVersion, selectedSquare, responseSquare) => {
-        if (selectedSquare === responseSquare && responseSquare) return [responseSquare];
+    selectSelectedResponseCaptures,
+    (snapshot, provisionalTurn, ownsBothSeats, dismissedVersion, sessionVersion, responseSquares) => {
+        if (responseSquares.length > 0) return responseSquares;
         if (snapshot?.phase === "response") {
             return ownsBothSeats && dismissedVersion === sessionVersion
                 ? emptySquares
@@ -349,7 +355,8 @@ export const selectCapturableSquares = createSelector(
     selectCurrentRuleConfiguration,
     selectUsesProvisionalTurn,
     selectProvisionalTurn,
-    (snapshot, displayedSnapshot, ruleConfiguration, usesProvisionalTurn, provisionalTurn) => {
+    selectResponseCaptureSquares,
+    (snapshot, displayedSnapshot, ruleConfiguration, usesProvisionalTurn, provisionalTurn, responseSquares) => {
         if (!snapshot || !displayedSnapshot) {
             return emptySquares;
         }
@@ -358,7 +365,7 @@ export const selectCapturableSquares = createSelector(
                 ? getCapturableSquares(displayedSnapshot)
                 : getAutoCapturedSquaresInSherwood(displayedSnapshot.board, displayedSnapshot.activeSide, displayedSnapshot);
         }
-        return snapshot.phase === "capture" ? getCapturableSquares(snapshot) : emptySquares;
+        return snapshot.phase === "capture" ? getCapturableSquares(snapshot) : responseSquares;
     }
 );
 
@@ -376,19 +383,18 @@ export const selectTargetableSquares = createSelector(
         const playSnapshot = snapshot.phase === "response"
             ? { ...snapshot, phase: "move" as const, pendingMove: null }
             : snapshot;
-        const ignoredCaptures = snapshot.phase === "response" ? snapshot.pendingMove?.capturedSquares ?? [] : [];
         if (usesProvisionalTurn && provisionalTurn) {
             if (selectedSquare !== provisionalTurn.destination) {
                 return emptySquares;
             }
             return [
                 provisionalTurn.origin,
-                ...getTargetableSquares(playSnapshot, provisionalTurn.origin, explicitCaptures, ignoredCaptures)
+                ...getTargetableSquares(playSnapshot, provisionalTurn.origin, explicitCaptures)
             ];
         }
 
         return getTargetableSquares(
-            playSnapshot, normalizeSelectedSquare(playSnapshot, selectedSquare), explicitCaptures, ignoredCaptures
+            playSnapshot, normalizeSelectedSquare(playSnapshot, selectedSquare), explicitCaptures
         );
     }
 );
@@ -398,13 +404,12 @@ export const selectCanCompleteTurn = createSelector(
     selectProvisionalTurn,
     selectCanViewerAct,
     selectIsSubmitting,
-    selectSelectedSquare,
-    selectResponseCaptureSquare,
-    (usesProvisionalTurn, provisionalTurn, canViewerAct, isSubmitting, selectedSquare, responseSquare) => {
+    selectSelectedResponseCaptures,
+    (usesProvisionalTurn, provisionalTurn, canViewerAct, isSubmitting, responseSquares) => {
         if (!canViewerAct || isSubmitting) {
             return false;
         }
-        if (selectedSquare === responseSquare && responseSquare) return true;
+        if (responseSquares.length > 0) return true;
         return usesProvisionalTurn && provisionalTurn != null;
     }
 );
@@ -450,7 +455,7 @@ export const selectStatusText = createSelector(
             const pendingCaptureCount = snapshot.pendingMove?.capturedSquares?.length ?? 0;
             if (activeBotName) return botResponseStatus(activeBotName, pendingCaptureCount);
             return canViewerAct
-                ? "Capture the moved piece or make a move to decline, then press End Turn."
+                ? "Mark exposed pieces for capture or make a move to decline, then press End Turn."
                 : pendingResponseMessage(pendingCaptureCount);
         }
 

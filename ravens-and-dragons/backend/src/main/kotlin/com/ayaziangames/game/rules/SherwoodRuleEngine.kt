@@ -14,7 +14,7 @@ internal object SherwoodRuleEngine : RuleSet {
         legalMoveSequence(snapshot).count()
 
     fun getExplicitLegalMoves(snapshot: GameSnapshot): List<LegalMove> =
-        legalMoveSequence(snapshot, allowMovedPieceCapture = true)
+        legalMoveSequence(snapshot, allowFriendlyExposure = true)
             .sortedWith(compareBy(LegalMove::origin, LegalMove::destination))
             .toList()
 
@@ -25,7 +25,7 @@ internal object SherwoodRuleEngine : RuleSet {
     }
 
     override fun validateMove(snapshot: GameSnapshot, origin: String, destination: String, piece: Piece) {
-        validateMove(snapshot, origin, destination, piece, allowMovedPieceCapture = false)
+        validateMove(snapshot, origin, destination, piece, allowFriendlyExposure = false)
     }
 
     private fun validateMove(
@@ -33,8 +33,7 @@ internal object SherwoodRuleEngine : RuleSet {
         origin: String,
         destination: String,
         piece: Piece,
-        allowMovedPieceCapture: Boolean,
-        ignoredPendingCaptures: Set<String> = emptySet()
+        allowFriendlyExposure: Boolean
     ) {
         val path = BoardCoordinates.pathBetween(origin, destination, snapshot.boardSize)
         require(path.isNotEmpty() || origin[0] == destination[0] || origin.drop(1) == destination.drop(1)) {
@@ -54,11 +53,11 @@ internal object SherwoodRuleEngine : RuleSet {
         require(piece == Piece.gold || !BoardCoordinates.isCorner(destination, snapshot.boardSize)) {
             "Only the gold may land on a corner square."
         }
-        require(allowMovedPieceCapture || !isIllegalEnemySandwich(snapshot, destination, piece)) {
+        require(allowFriendlyExposure || !isIllegalEnemySandwich(snapshot, destination, piece)) {
             "It is illegal to move a piece between two enemy pieces."
         }
-        require(!wouldExposeFriendlyPieceToCapture(
-            snapshot, origin, destination, piece, allowMovedPieceCapture, ignoredPendingCaptures
+        require(allowFriendlyExposure || !wouldExposeFriendlyPieceToCapture(
+            snapshot, origin, destination, piece
         )) {
             "You may not move so that your piece is captured."
         }
@@ -71,7 +70,7 @@ internal object SherwoodRuleEngine : RuleSet {
         piece: Piece,
         capturedSquares: List<String>
     ): GameSnapshot {
-        validateMove(snapshot, origin, destination, piece, allowMovedPieceCapture = true)
+        validateMove(snapshot, origin, destination, piece, allowFriendlyExposure = true)
         val moved = RuleEngineSupport.createMovedSnapshot(snapshot, origin, destination, piece)
         val legalCaptures = getAutomaticallyCapturedSquares(moved, snapshot.activeSide).toSet()
         require(capturedSquares.size == capturedSquares.toSet().size && capturedSquares.all(legalCaptures::contains)) {
@@ -80,14 +79,9 @@ internal object SherwoodRuleEngine : RuleSet {
         val board = LinkedHashMap(moved.board)
         capturedSquares.forEach(board::remove)
         val afterCaptures = moved.copy(board = board)
-        require(!otherFriendlyPieceWouldBeCaptured(
-            afterCaptures, destination, snapshot.activeSide, alreadyCapturedFriendlySquares(snapshot)
-        )) {
-            "You may not move so that another friendly piece is captured."
-        }
         val pendingMove = moved.pendingMove!!.copy(capturedSquares = capturedSquares)
         return if (capturedSquares.isNotEmpty() &&
-            isCaptured(moved, destination, RuleEngineSupport.oppositeSide(snapshot.activeSide))) {
+            getAutomaticallyCapturedSquares(moved, RuleEngineSupport.oppositeSide(snapshot.activeSide)).isNotEmpty()) {
             moved.copy(
                 phase = Phase.response,
                 activeSide = RuleEngineSupport.oppositeSide(snapshot.activeSide),
@@ -98,45 +92,39 @@ internal object SherwoodRuleEngine : RuleSet {
         }
     }
 
-    fun capturePendingMover(snapshot: GameSnapshot, square: String): GameSnapshot {
-        val pending = requirePendingResponse(snapshot)
-        require(square == pending.to) { "Only the moved piece may be captured in the response." }
-        val board = LinkedHashMap(snapshot.board)
-        board.remove(square)
-        return finishExplicitTurn(
-            snapshot.copy(
-                board = board,
-                pendingMove = pending.copy(capturedSquares = emptyList(), captureResponse = CaptureResponse.captured)
-            ),
-            switchSide = false
-        )
+    fun captureResponseSquares(snapshot: GameSnapshot): List<String> {
+        val proposed = when (snapshot.phase) {
+            Phase.response -> snapshot.pendingMove
+            Phase.move -> snapshot.turns.lastOrNull()?.takeIf { it.capturedSquares.isEmpty() }
+            else -> null
+        } ?: return emptyList()
+        val movedPiece = snapshot.board[proposed.to] ?: return emptyList()
+        if (proposed.type != TurnType.move || proposed.captureResponse != null ||
+            GameRules.sideOwnsPiece(snapshot.activeSide, movedPiece)) return emptyList()
+        return getAutomaticallyCapturedSquares(snapshot, snapshot.activeSide)
     }
 
-    fun captureExposedLastMover(snapshot: GameSnapshot, square: String): GameSnapshot {
-        require(exposedLastMoverSquare(snapshot) == square) {
-            "The last moved piece cannot be captured."
+    fun applyCaptureResponse(snapshot: GameSnapshot, squares: List<String>): GameSnapshot {
+        val legalCaptures = captureResponseSquares(snapshot).toSet()
+        require(squares.isNotEmpty() && squares.distinct().size == squares.size && squares.all(legalCaptures::contains)) {
+            "Every response capture must be distinct and legal."
         }
-        val last = snapshot.turns.last()
         val board = LinkedHashMap(snapshot.board)
-        board.remove(square)
+        squares.forEach(board::remove)
+        val proposed = if (snapshot.phase == Phase.response) requirePendingResponse(snapshot) else snapshot.turns.last()
+        val resolved = proposed.copy(
+            capturedSquares = emptyList(), captureResponse = CaptureResponse.captured, captureResponseSquares = squares
+        )
+        if (snapshot.phase == Phase.response) {
+            return finishExplicitTurn(snapshot.copy(board = board, pendingMove = resolved), switchSide = false)
+        }
         val captured = snapshot.copy(
             board = board,
-            turns = snapshot.turns.dropLast(1) + last.copy(captureResponse = CaptureResponse.captured),
+            turns = snapshot.turns.dropLast(1) + resolved,
             positionKeys = snapshot.positionKeys.dropLast(1)
         )
-        val outcome = determineSherwoodOutcome(captured, square)
+        val outcome = determineSherwoodOutcome(captured, proposed.to!!)
         return if (outcome != null) GameRules.endGame(captured, outcome) else finishExplicitCommittedTurn(captured)
-    }
-
-    fun exposedLastMoverSquare(snapshot: GameSnapshot): String? {
-        if (snapshot.phase != Phase.move || snapshot.pendingMove != null) return null
-        val last = snapshot.turns.lastOrNull() ?: return null
-        val square = last.to ?: return null
-        val piece = snapshot.board[square] ?: return null
-        return square.takeIf {
-            last.type == TurnType.move && last.capturedSquares.isEmpty() && last.captureResponse == null &&
-                !GameRules.sideOwnsPiece(snapshot.activeSide, piece) && isCaptured(snapshot, square, snapshot.activeSide)
-        }
     }
 
     fun declinePendingCapture(
@@ -146,8 +134,8 @@ internal object SherwoodRuleEngine : RuleSet {
         capturedSquares: List<String> = emptyList()
     ): GameSnapshot {
         val pending = requirePendingResponse(snapshot)
-        require(!capturedSquares.contains(pending.to)) {
-            "The moved piece cannot be captured while making a response move."
+        require(capturedSquares.none(captureResponseSquares(snapshot)::contains)) {
+            "Exposed pieces cannot be captured while making a response move."
         }
         require(origin != destination) { "Origin and destination must be different." }
         val piece = snapshot.board[origin] ?: throw IllegalArgumentException("No piece exists at $origin.")
@@ -155,25 +143,13 @@ internal object SherwoodRuleEngine : RuleSet {
         require(GameRules.sideOwnsPiece(snapshot.activeSide, piece)) {
             "The responding side cannot move the piece at $origin."
         }
-        validateMove(snapshot, origin, destination, piece, allowMovedPieceCapture = true,
-            ignoredPendingCaptures = pending.capturedSquares.toSet())
-        if (pending.capturedSquares.isEmpty()) {
-            val completed = completePendingMoveWithoutCaptures(snapshot)
-            require(completed.phase == Phase.move) { "The game ended before the response move." }
-            return applyExplicitMove(completed, origin, destination, piece, capturedSquares)
-        }
+        validateMove(snapshot, origin, destination, piece, allowFriendlyExposure = true)
         val board = LinkedHashMap(snapshot.board)
         pending.capturedSquares.forEach(board::remove)
         return finishExplicitTurn(
             snapshot.copy(board = board, pendingMove = pending.copy(captureResponse = CaptureResponse.declined)),
             switchSide = false
         )
-    }
-
-    fun completePendingMoveWithoutCaptures(snapshot: GameSnapshot): GameSnapshot {
-        val pending = requirePendingResponse(snapshot)
-        require(pending.capturedSquares.isEmpty()) { "The pending move still requires a response." }
-        return finishExplicitTurn(snapshot, switchSide = false)
     }
 
     private fun requirePendingResponse(snapshot: GameSnapshot): TurnRecord {
@@ -200,8 +176,8 @@ internal object SherwoodRuleEngine : RuleSet {
         val repeated = snapshot.positionKeys.contains(key)
         val withHistory = snapshot.copy(positionKeys = snapshot.positionKeys + key)
         if (repeated) return GameRules.endGame(withHistory, "Draw by repetition")
-        return if (legalMoveSequence(withHistory, allowMovedPieceCapture = true).none() &&
-            exposedLastMoverSquare(withHistory) == null) {
+        return if (legalMoveSequence(withHistory, allowFriendlyExposure = true).none() &&
+            captureResponseSquares(withHistory).isEmpty()) {
             GameRules.endGame(withHistory, "Draw by no legal move")
         } else withHistory
     }
@@ -244,7 +220,7 @@ internal object SherwoodRuleEngine : RuleSet {
     private fun isSingleOrthogonalStep(origin: String, destination: String, boardSize: Int): Boolean =
         BoardCoordinates.isOrthogonallyAdjacent(origin, destination, boardSize)
 
-    private fun legalMoveSequence(snapshot: GameSnapshot, allowMovedPieceCapture: Boolean = false): Sequence<LegalMove> =
+    private fun legalMoveSequence(snapshot: GameSnapshot, allowFriendlyExposure: Boolean = false): Sequence<LegalMove> =
         snapshot.board.entries
             .asSequence()
             .filter { (_, piece) -> GameRules.sideOwnsPiece(snapshot.activeSide, piece) }
@@ -261,7 +237,7 @@ internal object SherwoodRuleEngine : RuleSet {
 
                 candidateDestinations.mapNotNull { destination ->
                     try {
-                        validateMove(snapshot, origin, destination, piece, allowMovedPieceCapture)
+                        validateMove(snapshot, origin, destination, piece, allowFriendlyExposure)
                         LegalMove(origin, destination)
                     } catch (_: IllegalArgumentException) {
                         null
@@ -275,17 +251,15 @@ internal object SherwoodRuleEngine : RuleSet {
         snapshot: GameSnapshot,
         origin: String,
         destination: String,
-        piece: Piece,
-        allowMovedPieceCapture: Boolean,
-        ignoredPendingCaptures: Set<String>
+        piece: Piece
     ): Boolean {
         val movedSnapshot = RuleEngineSupport.createMovedSnapshot(snapshot, origin, destination, piece)
         val opposingSide = RuleEngineSupport.oppositeSide(snapshot.activeSide)
-        if (!allowMovedPieceCapture && piece == Piece.gold) {
+        if (piece == Piece.gold) {
             if (isGoldCaptured(movedSnapshot, destination)) {
                 return true
             }
-        } else if (!allowMovedPieceCapture && isRegularPieceCaptured(movedSnapshot, destination, opposingSide)) {
+        } else if (isRegularPieceCaptured(movedSnapshot, destination, opposingSide)) {
             return true
         }
         val capturedByMover = getAutomaticallyCapturedSquares(movedSnapshot, snapshot.activeSide)
@@ -294,7 +268,7 @@ internal object SherwoodRuleEngine : RuleSet {
         val alreadyCaptured = alreadyCapturedFriendlySquares(snapshot)
         return boardAfterMoverCaptures.entries
             .filter { (_, remainingPiece) -> GameRules.sideOwnsPiece(snapshot.activeSide, remainingPiece) }
-            .filter { (square, _) -> square != destination && square !in ignoredPendingCaptures && square !in alreadyCaptured }
+            .filter { (square, _) -> square != destination && square !in alreadyCaptured }
             .any { (square, remainingPiece) ->
                 if (remainingPiece == Piece.gold) {
                     isGoldCaptured(movedSnapshot.copy(board = boardAfterMoverCaptures), square)
@@ -313,17 +287,6 @@ internal object SherwoodRuleEngine : RuleSet {
             .filter { (_, piece) -> GameRules.sideOwnsPiece(snapshot.activeSide, piece) }
             .filter { (square, _) -> isCaptured(snapshot, square, RuleEngineSupport.oppositeSide(snapshot.activeSide)) }
             .mapTo(mutableSetOf()) { it.key }
-
-    private fun otherFriendlyPieceWouldBeCaptured(
-        snapshot: GameSnapshot,
-        movedSquare: String,
-        movingSide: Side,
-        alreadyCaptured: Set<String>
-    ): Boolean =
-        snapshot.board.entries.any { (square, piece) ->
-            square != movedSquare && square !in alreadyCaptured && GameRules.sideOwnsPiece(movingSide, piece) &&
-                isCaptured(snapshot, square, RuleEngineSupport.oppositeSide(movingSide))
-        }
 
     private fun determineSherwoodOutcome(snapshot: GameSnapshot, destination: String): String? {
         if (snapshot.board[destination] == Piece.gold && BoardCoordinates.isCorner(destination, snapshot.boardSize)) {

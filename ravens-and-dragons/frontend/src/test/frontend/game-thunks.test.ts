@@ -601,14 +601,34 @@ describe("gameThunks", () => {
             }
         );
         sendGameCommandRequestMock.mockResolvedValue({ game: createSession({ version: 2 }) });
-        const store = createAppStore({ game: { session: current }, ui: { selectedSquare: "b1" } });
+        const store = createAppStore({ game: { session: current }, ui: { selectedSquare: "b1", responseCapturedSquares: ["b1"] } });
 
         expect(sendGameCommandRequestMock).not.toHaveBeenCalled();
         await store.dispatch(completeTurn());
 
         expect(sendGameCommandRequestMock).toHaveBeenCalledWith(current, {
-            type: "respond-capture", square: "b1"
+            type: "respond-capture", capturedSquares: ["b1"]
         });
+    });
+
+    test("completeTurn submits multiple response captures together and clears the selection", async () => {
+        const current = createSession(
+            { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+            { phase: "move", ruleConfigurationId: "sherwood-rules", activeSide: "ravens",
+                board: { d3: "dragon", d2: "raven", e4: "gold", e3: "raven", e5: "raven", f4: "raven" },
+                turns: [{ type: "move", from: "d4", to: "e4", capturedSquares: [] }] }
+        );
+        sendGameCommandRequestMock.mockResolvedValue({ game: createSession({ version: current.version + 1 }) });
+        const store = createAppStore({ game: { session: current },
+            ui: { selectedSquare: "d3", responseCapturedSquares: ["d3", "e4"] } });
+        await store.dispatch(applyServerSessionFromStream(current));
+        expect(store.getState().ui.selectedSquare).toBe("d3");
+        expect(store.getState().ui.responseCapturedSquares).toEqual(["d3", "e4"]);
+        await store.dispatch(completeTurn());
+        expect(sendGameCommandRequestMock).toHaveBeenCalledWith(current, {
+            type: "respond-capture", capturedSquares: ["d3", "e4"]
+        });
+        expect(store.getState().ui.responseCapturedSquares).toEqual([]);
     });
 
     test("completeTurn submits a normal move while a capture response is pending", async () => {

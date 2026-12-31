@@ -27,7 +27,7 @@ const sherwoodStyleMoveParagraphs = [
     "Ravens move first.",
     "Ravens and dragons move any distance orthogonally without jumping. The gold is moved by the dragons and may move only one square orthogonally at a time.",
     "No piece may land on the center square after the gold leaves it, and only the gold may land on the corner squares.",
-    "Normally, you may not expose one of your pieces to capture with a move. With Explicit captures, the moved piece may be exposed and the opponent responds before play continues."
+    "Normally, you may not expose one of your pieces to capture with a move. With Explicit captures, you may expose any of your pieces. The opponent may mark one or more exposed pieces for capture or respond with a move."
 ];
 
 interface PresetRuleConfigurationDefinition {
@@ -67,7 +67,7 @@ const createSherwoodSummary = (
             heading: "Captures",
             paragraphs: [
                 "Ravens and dragons are captured by being sandwiched orthogonally by enemies, by an enemy plus the empty center, or by an enemy plus a corner. The gold is captured by four ravens in the center, by three ravens when beside the center, and otherwise like another piece.",
-                "With Explicit captures, mark each legal piece you want to capture and press End Turn. Unmarked pieces remain on the board. If the moved piece is exposed, the opponent may mark it for capture or make a move, then press End Turn. A move with nothing marked for capture completes immediately. A response move is undone only if the original player marked something for capture."
+                "With Explicit captures, mark each legal piece you want to capture and press End Turn. Unmarked pieces remain on the board. If any of your pieces are exposed, the opponent may mark one or more of them for capture or make a move, then press End Turn. A move with nothing marked for capture completes immediately. A response move is undone only if the original player marked something for capture."
             ]
         },
         {

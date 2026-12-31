@@ -9,6 +9,35 @@ import { createSession } from "./fixtures.js";
 import { renderWithStore } from "./test-utils.js";
 
 describe("Board", () => {
+    test.each(["move", "response"] as const)(
+        "a risky move response in phase %s can mark and unmark multiple exposed pieces", async (phase) => {
+        const user = userEvent.setup();
+        const { store } = renderWithStore(<Board />, { preloadedState: {
+            game: {
+                session: createSession(
+                    { explicitCaptures: true, lifecycle: "active", selectedRuleConfigurationId: "sherwood-rules" },
+                    { phase, activeSide: "ravens", ruleConfigurationId: "sherwood-rules",
+                        pendingMove: phase === "response" ? { type: "move", from: "d4", to: "e4", capturedSquares: [] } : null,
+                        board: { d3: "dragon", d2: "raven", e4: "gold", e3: "raven", e5: "raven", f4: "raven" },
+                        turns: [{ type: "move", from: "d4", to: "e4", capturedSquares: [] }] }
+                ), viewerRole: "ravens",
+                ravensPlayer: { id: "player-ravens", displayName: "Raven Player" }
+            }
+        } });
+        const dragon = screen.getByRole("button", { name: "Square d3" });
+        const gold = screen.getByRole("button", { name: "Square e4" });
+        await user.click(dragon);
+        await user.click(gold);
+        expect(dragon).toHaveClass("capture-marked");
+        expect(gold).toHaveClass("capture-marked");
+        await user.click(dragon);
+        expect(dragon).not.toHaveClass("capture-marked");
+        expect(gold).toHaveClass("capture-marked");
+        await user.click(gold);
+        expect(store.getState().ui.selectedSquare).toBeNull();
+        expect(gold).not.toHaveClass("capture-marked");
+    });
+
     test("response capture selection uses the usual red X without revealing pending marks", async () => {
         const user = userEvent.setup();
         const { store } = renderWithStore(<Board />, {
