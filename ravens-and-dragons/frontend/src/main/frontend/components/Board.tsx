@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 
+import { canDragBoardPiece, getBoardClickAction, isBlockedByResponseChoice } from "../board-interactions.js";
+import { useBoardDrag } from "../hooks/useBoardDrag.js";
 import { useRavensAndDragonsDispatch, useRavensAndDragonsSelector } from "../frontend-state.js";
 import { getBoardDimension, getColumnLetters, getRowNumbers, getSquareName, isHighlightedBoardSquare } from "../board-geometry.js";
 import {
@@ -17,13 +19,6 @@ import { movePiece } from "../features/game/gameThunks.js";
 import { uiActions } from "../features/ui/uiSlice.js";
 import { getPieceAtSquare, normalizeSelectedSquare, sideOwnsPiece } from "../game-rules-client.js";
 import type { ServerGameSnapshot, Piece } from "../game-types.js";
-
-type BoardClickAction =
-    | { type: "none" }
-    | { type: "edit-draft"; square: string }
-    | { type: "mark-capture"; square: string }
-    | { type: "select"; square: string | null }
-    | { type: "move-piece"; origin: string; destination: string };
 
 const pieceGlyph: Record<Piece, string> = {
     dragon: "D",
@@ -46,16 +41,6 @@ export interface BoardViewProps {
     lockedMoveSquare?: string | null;
     responseCaptureSquare?: string | null;
 }
-
-const isBlockedByResponseChoice = (
-    square: string,
-    selectedSquare: string | null,
-    lockedMoveSquare: string | null,
-    responseCaptureSquare: string | null
-): boolean =>
-    responseCaptureSquare !== null &&
-    ((selectedSquare === responseCaptureSquare && square !== responseCaptureSquare) ||
-        (lockedMoveSquare !== null && square === responseCaptureSquare));
 
 const getSquareClassName = (
     squareName: string,
@@ -125,74 +110,6 @@ const getSquareClassName = (
     return classNames.join(" ");
 };
 
-const getBoardClickAction = (
-    square: string,
-    snapshot: ServerGameSnapshot,
-    selectedSquare: string | null,
-    capturableSquares: string[],
-    targetableSquares: string[],
-    canViewerAct: boolean,
-    isDraftEditable: boolean,
-    canMarkCapture: boolean,
-    lockedMoveSquare: string | null,
-    responseCaptureSquare: string | null
-): BoardClickAction => {
-    if (!canViewerAct) {
-        return { type: "none" };
-    }
-
-    if (snapshot.phase === "none") {
-        return { type: "none" };
-    }
-
-    if (isDraftEditable) {
-        return { type: "edit-draft", square };
-    }
-
-    if (snapshot.phase === "capture") {
-        return capturableSquares.includes(square) ? { type: "mark-capture", square } : { type: "none" };
-    }
-
-    if (isBlockedByResponseChoice(square, selectedSquare, lockedMoveSquare, responseCaptureSquare)) {
-        return { type: "none" };
-    }
-
-    if (square === responseCaptureSquare) {
-        if (canMarkCapture && capturableSquares.includes(square)) {
-            return { type: "mark-capture", square };
-        }
-        return { type: "select", square: selectedSquare === square ? null : square };
-    }
-
-    if (canMarkCapture && capturableSquares.includes(square)) {
-        return { type: "mark-capture", square };
-    }
-
-    const currentPiece = getPieceAtSquare(snapshot, square);
-    if (!selectedSquare) {
-        return currentPiece &&
-            sideOwnsPiece(snapshot.activeSide, currentPiece) &&
-            (!lockedMoveSquare || square === lockedMoveSquare)
-            ? { type: "select", square }
-            : { type: "none" };
-    }
-
-    if (selectedSquare === square) {
-        return { type: "select", square: null };
-    }
-
-    if (currentPiece && sideOwnsPiece(snapshot.activeSide, currentPiece)) {
-        if (lockedMoveSquare && square !== lockedMoveSquare) {
-            return { type: "none" };
-        }
-        return { type: "select", square };
-    }
-
-    return targetableSquares.includes(square)
-        ? { type: "move-piece", origin: selectedSquare, destination: square }
-        : { type: "none" };
-};
-
 export const BoardView = ({
     snapshot,
     selectedSquare,
@@ -220,6 +137,25 @@ export const BoardView = ({
     const boardDimension = getBoardDimension(snapshot);
     const rowNumbers = getRowNumbers(boardDimension);
     const boardStyle = { "--board-dimension": String(boardDimension) } as CSSProperties;
+
+    const canDragSquare = (square: string): boolean => canDragBoardPiece(square, snapshot, {
+        isDraftEditable, canViewerAct, selectedSquare, lockedMoveSquare, responseCaptureSquare
+    });
+
+    const drag = useBoardDrag({
+        snapshot,
+        canViewerAct,
+        canDragSquare,
+        onStart: (square) => onSelectSquare?.(square),
+        onDrop: (origin, destination) => {
+            if (!canDragSquare(origin)) return;
+            const action = getBoardClickAction(
+                destination, snapshot!, origin, capturableSquares, targetableSquares,
+                canViewerAct, false, canMarkCapture, lockedMoveSquare, responseCaptureSquare
+            );
+            if (action.type === "move-piece") onMovePiece?.(action.origin, action.destination);
+        }
+    });
 
     const handleSquareClick = (square: string): void => {
         if (!snapshot) {
@@ -286,13 +222,31 @@ export const BoardView = ({
                                     responseCaptureSquare
                                 })}
                                 data-square={squareName}
+                                data-draggable={canDragSquare(squareName) || undefined}
+                                data-dragging={drag.preview?.origin === squareName || undefined}
+                                onPointerDown={(event) => drag.onPointerDown(event, squareName)}
+                                onPointerMove={drag.onPointerMove}
+                                onPointerUp={drag.onPointerUp}
+                                onPointerCancel={drag.onPointerCancel}
+                                onLostPointerCapture={drag.onPointerCancel}
+                                onDragStart={(event) => event.preventDefault()}
                                 aria-label={`Square ${squareName}`}
-                                onClick={() => {
+                                onClick={(event) => {
+                                    if (drag.shouldSuppressClick(event.detail)) return;
                                     handleSquareClick(squareName);
                                 }}
                             >
                                 <span className="square-label">{squareName}</span>
-                                {piece ? <div className={`piece ${piece}`}>{pieceGlyph[piece]}</div> : null}
+                                {piece ? (
+                                    <div
+                                        className={`piece ${piece}`}
+                                        style={drag.preview?.origin === squareName
+                                            ? { transform: `translate(${drag.preview.dx}px, ${drag.preview.dy}px)` }
+                                            : undefined}
+                                    >
+                                        {pieceGlyph[piece]}
+                                    </div>
+                                ) : null}
                             </button>
                         );
                     })

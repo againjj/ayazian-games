@@ -296,3 +296,20 @@
     .ravens-page .rules-bottom-panel { grid-column: 1; grid-row: 3; margin-top: 16px; }
     .ravens-page .turn-history { overflow: visible; }
 }
+
+.ravens-page .square[data-draggable] {
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+}
+
+.ravens-page .square[data-dragging] {
+    overflow: visible;
+    z-index: 4;
+    cursor: grabbing;
+}
+
+.ravens-page .square[data-dragging] .piece {
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}

@@ -31,6 +31,8 @@ Sources live in `frontend/src/main/frontend`.
   board sizing, side-panel, and rules containers; create/play modes retain their distinct height and scrolling behavior.
   Screens supply game-specific content and actions. `ravens-and-dragons.css` owns proportional board and responsive styling.
   Seat headers follow the starting side to align with paired move-history columns.
+  Gameplay supports click moves and pointer drag and drop; `board-interactions.ts` shares interaction guards,
+  and `hooks/useBoardDrag.ts` owns pointer capture, preview, and cancellation.
 - `features/game/` owns Redux game/draft state, selectors, thunks, and streaming;
   `features/ui/` owns local selection; `features/host/` adapts shared auth actions.
 - `game-client.ts` owns REST/SSE transport; wire types, geometry, rule-view helpers, move history, and hooks remain separate.
