@@ -32,6 +32,7 @@ Sources live in `frontend/src/main/frontend`.
 - `components/` renders setup, board, controls, seats, rules, and history. `RavensLayout.tsx` shares the page,
   board sizing, side-panel, and rules containers; create/play modes retain their distinct height and scrolling behavior.
   Screens supply game-specific content and actions. `ravens-and-dragons.css` owns proportional board and responsive styling.
+  `assets/capture-marker.svg` renders capture indicators with thick red strokes and a white outline.
   Seat headers follow the starting side to align with paired move-history columns.
   Gameplay supports click moves and pointer drag and drop; `board-interactions.ts` shares interaction guards,
   and `hooks/useBoardDrag.ts` owns pointer capture, preview, and cancellation.
