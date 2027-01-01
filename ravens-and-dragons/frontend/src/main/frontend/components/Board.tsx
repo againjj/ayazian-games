@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 
+import { getBoardAppearance } from "../board-appearance.js";
 import { canDragBoardPiece, getBoardClickAction, isBlockedByResponseChoice } from "../board-interactions.js";
 import { useBoardDrag } from "../hooks/useBoardDrag.js";
 import { useRavensAndDragonsDispatch, useRavensAndDragonsSelector } from "../frontend-state.js";
@@ -137,6 +138,7 @@ export const BoardView = ({
     const targetableSquareSet = new Set(canViewerAct ? targetableSquares : []);
     const markedCaptureSquareSet = new Set(markedCaptureSquares);
     const boardDimension = getBoardDimension(snapshot);
+    const appearance = getBoardAppearance(snapshot);
     const rowNumbers = getRowNumbers(boardDimension);
     const boardStyle = { "--board-dimension": String(boardDimension) } as CSSProperties;
 
@@ -195,13 +197,14 @@ export const BoardView = ({
     };
 
     return (
-        <div className="board-area" style={boardStyle}>
+        <div className="board-area" style={boardStyle} data-board-appearance={appearance?.id ?? "classic"}>
             <div className="row-labels left" id="row-labels-left">
                 {rowNumbers.map((number) => (
                     <span key={number}>{number}</span>
                 ))}
             </div>
-            <div id="board" className="board" aria-label={`${boardDimension} by ${boardDimension} game board`}>
+            <div id="board" className="board" aria-label={`${boardDimension} by ${boardDimension} game board`}
+                style={appearance ? { backgroundImage: `url("${appearance.board}")` } : undefined}>
                 {Array.from({ length: boardDimension }, (_, rowIndex) =>
                     Array.from({ length: boardDimension }, (_, colIndex) => {
                         const squareName = getSquareName(rowIndex, colIndex, boardDimension);
@@ -246,7 +249,9 @@ export const BoardView = ({
                                             ? { transform: `translate(${drag.preview.dx}px, ${drag.preview.dy}px)` }
                                             : undefined}
                                     >
-                                        {pieceGlyph[piece]}
+                                        {appearance
+                                            ? <img src={appearance.pieces[piece]} alt={piece} draggable={false} />
+                                            : pieceGlyph[piece]}
                                     </div>
                                 ) : null}
                             </button>

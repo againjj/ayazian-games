@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
@@ -13,6 +13,25 @@ vi.mock("../../main/frontend/hooks/useBoardSizing.js", () => ({
 }));
 
 describe("CreateGameScreen", () => {
+    test("switches board artwork with the selected play style", async () => {
+        const user = userEvent.setup();
+        const store = createAppStore();
+        store.dispatch(createGameDraftActions.createModeEntered());
+        const { container } = renderWithStore(<CreateGameScreen gameName="Ravens and Dragons" />, { store });
+
+        await user.selectOptions(screen.getByLabelText("Play Style"), "sherwood-rules");
+        expect(container.querySelector(".board-area")).toHaveAttribute("data-board-appearance", "standard");
+        expect(screen.getAllByRole("img", { name: "raven" })).toHaveLength(8);
+        expect(screen.getAllByRole("img", { name: "dragon" })).toHaveLength(4);
+        expect(screen.getAllByRole("img", { name: "gold" })).toHaveLength(1);
+
+        for (const style of ["sherwood-x-9", "free-play"]) {
+            await user.selectOptions(screen.getByLabelText("Play Style"), style);
+            expect(container.querySelector(".board-area")).toHaveAttribute("data-board-appearance", "classic");
+            expect(screen.queryByRole("img", { name: "gold" })).toBeNull();
+        }
+    });
+
     test("shows the draft board, configuration controls, and rules panel", () => {
         const store = createAppStore();
         store.dispatch(createGameDraftActions.createModeEntered());
@@ -139,6 +158,7 @@ describe("CreateGameScreen", () => {
             .toBe("Players choose which pieces to capture, and self-capturing moves are allowed.");
         expect(screen.getByText("Ravens are trying to steal the dragons' gold! The dragons need to hide it in a corner to protect it.")).toBeInTheDocument();
         expect(screen.queryByText("Place the pieces before starting the game.")).toBeNull();
-        expect(screen.getByRole("button", { name: "Square d4" })).toHaveTextContent("G");
+        expect(within(screen.getByRole("button", { name: "Square d4" }))
+            .getByRole("img", { name: "gold" })).toBeInTheDocument();
     });
 });

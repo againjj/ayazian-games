@@ -65,6 +65,17 @@ afterEach(() => {
 });
 
 describe("board drag and drop", () => {
+    test("drags a Sherwood image with the piece preview and submits the destination", () => {
+        const { onMovePiece } = renderBoard({ snapshot: { ...snapshot, ruleConfigurationId: "sherwood-rules" } });
+        const image = screen.getByRole("img", { name: "dragon" });
+        fireEvent.pointerDown(image, pointer);
+        fireEvent.pointerMove(square("a1"), move);
+        expect(image.parentElement).toHaveStyle({ transform: "translate(60px, 0px)" });
+        fireEvent.pointerUp(square("a1"), move);
+        expect(onMovePiece).toHaveBeenCalledExactlyOnceWith("a1", "b1");
+        expect(image.parentElement?.style.transform).toBe("");
+    });
+
     test.each(["mouse", "touch", "pen"])("moves with a %s pointer and suppresses the following click", (pointerType) => {
         const { onMovePiece, onSelectSquare } = renderBoard();
         startDrag("a1", { pointerType });
