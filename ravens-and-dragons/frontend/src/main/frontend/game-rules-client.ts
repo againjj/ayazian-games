@@ -15,7 +15,7 @@ export const sideOwnsPiece = (side: Side, piece: Piece): boolean => {
     return side === "dragons" ? piece === "dragon" : piece === "raven";
 };
 
-export const canCapturePiece = (side: Side, piece: Piece): boolean =>
+const canCapturePiece = (side: Side, piece: Piece): boolean =>
     side === "dragons" ? piece === "raven" : piece === "dragon" || piece === "gold";
 
 export const getCapturableSquares = (snapshot: ServerGameSnapshot): string[] =>

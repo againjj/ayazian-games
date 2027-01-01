@@ -1,16 +1,16 @@
 import { createElement, Fragment, useEffect, useMemo, useState, type ReactElement } from "react";
 import type { AuthUserSummary } from "./auth-types";
 
-export interface PlayerPickerOption {
+interface PlayerPickerOption {
     id: string;
     displayName: string;
 }
 
-export interface PlayerPickerSeatedPlayer {
+interface PlayerPickerSeatedPlayer {
     id: string;
 }
 
-export interface PlayerPickerProps {
+interface PlayerPickerProps {
     players: AuthUserSummary[];
     bots: PlayerPickerOption[];
     seatedPlayers?: PlayerPickerSeatedPlayer[];

@@ -2,10 +2,10 @@ import type { AuthUserSummary } from "@ayaziangames/platform-frontend/auth-types
 
 export type Piece = "dragon" | "raven" | "gold";
 export type Side = "dragons" | "ravens";
-export type Phase = "none" | "move" | "capture" | "response";
-export type CaptureResponse = "captured" | "declined";
-export type TurnType = "move" | "gameOver";
-export type GameLifecycle = "new" | "active" | "finished";
+type Phase = "none" | "move" | "capture" | "response";
+type CaptureResponse = "captured" | "declined";
+type TurnType = "move" | "gameOver";
+type GameLifecycle = "new" | "active" | "finished";
 export type ViewerRole = "anonymous" | "spectator" | "dragons" | "ravens";
 
 export interface RuleDescriptionSection {
@@ -119,7 +119,6 @@ export interface CreateGameResponse {
     game: ServerGameSession;
 }
 
-export const generatedGameIdPattern = /^[23456789CFGHJMPQRVWX]{7}$/;
 
 export interface GameCommandRequest {
     expectedVersion: number;

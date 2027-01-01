@@ -6,6 +6,7 @@ import { getGroupedMoveHistoryRows, getGameOverHistoryLabel, getLatestGameOverTu
 
 export const MoveList = () => {
     const snapshot = useRavensAndDragonsSelector(selectSnapshot);
+    const startingSide = useRavensAndDragonsSelector((state) => state.game.session?.selectedStartingSide);
     const turns = snapshot?.turns ?? [];
     const visibleTurns = snapshot?.phase === "response" && snapshot.pendingMove
         ? [...turns, { ...snapshot.pendingMove, capturedSquares: [] }]
@@ -42,10 +43,14 @@ export const MoveList = () => {
                         </li>
                     ))}
                 </ol>
-            ) : (
+            ) : !hasHistory ? (
                 <p className="turns-empty">Moves will appear here once play begins.</p>
-            )}
-            {gameOverRow ? <div id="game-over-entry">{gameOverRow}</div> : null}
+            ) : null}
+            {gameOverRow ? (
+                <div id="game-over-entry" className={`game-over-row${startingSide === "dragons" ? " dragons-first" : ""}`}>
+                    <span className="game-over-label">{gameOverRow}</span>
+                </div>
+            ) : null}
             <div className={`turns-spacer${hasHistory ? "" : " is-empty"}`} aria-hidden="true"></div>
         </div>
     );

@@ -8,17 +8,11 @@ import type {
     UpdateProfileRequest
 } from "./auth-types";
 
-export interface ErrorMessage {
+interface ErrorMessage {
     message?: string;
 }
 
-export interface ApiResult<T> {
-    data?: T;
-    errorMessage?: string;
-    status?: number;
-}
-
-export interface EventSourceLike {
+interface EventSourceLike {
     addEventListener(type: string, listener: (event: Event) => void): void;
     close(): void;
     onopen: ((event: Event) => void) | null;

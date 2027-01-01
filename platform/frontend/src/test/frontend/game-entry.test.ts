@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { buildGameCreatePath } from "../../main/frontend/game-entry";
+import { describe, expect, test } from "vitest";
 
-describe("platform game entry helpers", () => {
-    it("builds slug-derived create paths", () => {
-        expect(buildGameCreatePath("tic-tac-toe")).toBe("/tic-tac-toe/create");
-        expect(buildGameCreatePath("ravens-and-dragons")).toBe("/ravens-and-dragons/create");
+import { buildGamePlayPath } from "../../main/frontend/game-entry.js";
+
+describe("buildGamePlayPath", () => {
+    test.each([
+        ["CFGHJMP", "/g/CFGHJMP"],
+        [" CFGHJMP ", "/g/CFGHJMP"],
+        ["A/B ?#%", "/g/A%2FB%20%3F%23%25"],
+        ["", "/g/"]
+    ])("builds the shared play path for %j", (gameId, expectedPath) => {
+        expect(buildGamePlayPath(gameId)).toBe(expectedPath);
     });
 });

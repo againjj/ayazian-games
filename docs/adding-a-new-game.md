@@ -134,18 +134,12 @@ The frontend package should export the game entry from `package.json`:
 }
 ```
 
-Use a slug-derived route pattern in the entry:
+The shell owns create/play routing and uses the shared `buildGamePlayPath(gameId)` helper from
+`@ayaziangames/platform-frontend/game-entry` to construct game URLs. Entries supply screens and lifecycle functions:
 
 ```ts
-const playRoutePattern = /^\/g\/([^/]+)$/;
-
 export const yourGameEntry: GameEntry = {
     identity: { slug: "your-game", displayName: "Your Game" },
-    routes: {
-        createPath: buildGameCreatePath("your-game"),
-        buildPlayPath: (gameId) => "/g/" + encodeURIComponent(gameId.trim()),
-        matchPlayPath: (pathname) => pathname.match(playRoutePattern)?.[1] ?? null
-    },
     components: { CreateScreen, PlayScreen },
     lifecycle: {
         useSession: emptyLifecycle,

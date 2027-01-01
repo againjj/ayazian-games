@@ -216,7 +216,8 @@
 }
 .ravens-page .game-actions button { white-space: nowrap; }
 .ravens-page .seat-summary { margin: 0; }
-.ravens-page .seat-summary-line {
+.ravens-page .seat-summary-line,
+.ravens-page .game-over-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -237,6 +238,8 @@
 }
 .ravens-page .seat-summary-line.dragons-first .seat-summary-item:first-child { order: 2; }
 .ravens-page .seat-summary-line.dragons-first .seat-summary-item:last-child { order: 1; }
+.ravens-page .game-over-label { grid-column: 1; }
+.ravens-page .game-over-row.dragons-first .game-over-label { grid-column: 2; }
 .ravens-page .turn-history { flex: 1; height: auto; display: block; }
 .ravens-page .move-list-row { grid-template-columns: 2.1rem minmax(0, 1fr) minmax(0, 1fr); }
 .ravens-page .move-list-cell { overflow-wrap: anywhere; }

@@ -15,6 +15,7 @@ const renderPanel = (
         <ControlsPanel
             onCompleteTurn={vi.fn()}
             onUndo={vi.fn()}
+            onEndGame={vi.fn()}
         />,
         {
             preloadedState: {
@@ -43,6 +44,28 @@ const renderPanel = (
     );
 
 describe("ControlsPanel", () => {
+    test.each([
+        ["active player", "dragons", false, true],
+        ["other player", "ravens", false, false],
+        ["spectator", "spectator", false, false],
+        ["submitting", "dragons", true, false]
+    ])("gates manual ending for %s", (_label, viewerRole, isSubmitting, enabled) => {
+        renderPanel(createSession({ lifecycle: "active" }, { phase: "move" }), { viewerRole, isSubmitting });
+        const button = screen.getByRole("button", { name: "End Game" });
+        if (enabled) expect(button).toBeEnabled();
+        else expect(button).toBeDisabled();
+    });
+
+    test("hides manual ending without a loaded game", () => {
+        renderPanel(createSession(), { session: null });
+        expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
+    });
+
+    test("hides manual ending without rule metadata", () => {
+        renderPanel(createSession({ lifecycle: "active", availableRuleConfigurations: [] }, { phase: "move" }));
+        expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
+    });
+
     test.each(["move", "capture response"])("enables undo for a local pending %s", (draft) => {
         const { store } = renderPanel(createSession({}, { phase: "move" }));
         expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
@@ -67,7 +90,7 @@ describe("ControlsPanel", () => {
         expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
     });
 
-    test("shows end turn and undo during active play", () => {
+    test("shows end turn, undo, and manual end game during active Free Play", () => {
         renderPanel(
             createSession(
                 {
@@ -91,7 +114,7 @@ describe("ControlsPanel", () => {
         const buttons = screen.getAllByRole("button");
         expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
         expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
-        expect(buttons.map((button) => button.textContent?.trim())).toEqual(["End Turn", "Undo"]);
+        expect(buttons.map((button) => button.textContent?.trim())).toEqual(["End Turn", "Undo", "End Game"]);
     });
 
     test("enables undo in bot games when the backend reports a grouped exchange is available", () => {
@@ -137,7 +160,7 @@ describe("ControlsPanel", () => {
         );
 
         expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
-        expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
+        expect(screen.getByRole("button", { name: "End Game" })).toBeDisabled();
     });
 
     test("lets a player who owns both sides act and undo after the other side moves", () => {

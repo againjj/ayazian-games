@@ -7,7 +7,7 @@ import { Hand } from "./Hand";
 import { FinishedGinRummyLayout, RoundResultBoard, RulesReference } from "./RoundResultBoard";
 import { fetchGinRummyGame, readGameIdFromLocation } from "./gin-rummy-client";
 import { arrangementLabel, canDiscardCardToPile, discardPileInteractionState, elementCenter, endActionButtonState, findArrangements, findBestDeadwood, handInsertionPoint, lastHandCardPoint, pointLabel, seatDisplayName } from "./gin-rummy-rules";
-import type { Card, DragSource, EndAction, FlyingCard, FlyDestination, GinRummyGame, KnockChoice } from "./gin-rummy-types";
+import type { Card, EndAction, FlyingCard, FlyDestination, GinRummyGame, KnockChoice } from "./gin-rummy-types";
 import {
     clearDragState,
     clearFlyingCardByKey,

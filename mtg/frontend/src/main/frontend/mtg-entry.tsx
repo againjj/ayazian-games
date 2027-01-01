@@ -9,7 +9,7 @@ import {
     serverUnavailableMessage,
     sessionExpiredMessage
 } from "@ayaziangames/platform-frontend/api-client";
-import { buildGameCreatePath, type GameEntry, type GameStartOptions } from "@ayaziangames/platform-frontend/game-entry";
+import type { GameEntry, GameStartOptions } from "@ayaziangames/platform-frontend/game-entry";
 
 interface MtgGameState {
     id: string;
@@ -197,11 +197,6 @@ export const mtgGameEntry: GameEntry = {
     identity: {
         slug: "mtg",
         displayName: "Magic: the Gathering"
-    },
-    routes: {
-        createPath: buildGameCreatePath("mtg"),
-        buildPlayPath: (gameId) => `/g/${encodeURIComponent(gameId.trim())}`,
-        matchPlayPath: (pathname) => pathname.match(playRoutePattern)?.[1] ?? null
     },
     components: {
         CreateScreen: CreateMtgScreen,

@@ -126,16 +126,6 @@
     background: transparent;
 }
 
-.lunar-player-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.lunar-player-actions button {
-    flex: 1 1 130px;
-}
-
 .lunar-modal-backdrop {
     position: fixed;
     inset: 0;
@@ -161,15 +151,6 @@
 .lunar-modal ul {
     margin: 0;
     padding-left: 18px;
-}
-
-.lunar-modal-actions {
-    display: flex;
-    gap: 10px;
-}
-
-.lunar-modal-actions button {
-    flex: 1 1 0;
 }
 
 .lunar-table-port {
@@ -476,7 +457,6 @@
 .lunar-card {
     --lunar-card-orb-diameter: 21px;
     --lunar-card-cost-diameter: calc(var(--lunar-card-orb-diameter) / 3);
-    --lunar-card-side-connector-top: 38px;
     --lunar-card-side-connector-bottom: 136px;
     position: relative;
     width: 84px;
@@ -1073,10 +1053,6 @@
         gap: 8px;
         border-top: 1px solid rgba(15, 23, 42, 0.16);
         border-bottom: 1px solid rgba(15, 23, 42, 0.16);
-    }
-
-    .lunar-player-actions {
-        gap: 10px;
     }
 
     .lunar-table-port {

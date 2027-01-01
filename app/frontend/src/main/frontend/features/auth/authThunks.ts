@@ -29,8 +29,10 @@ const getRequestErrorMessage = (error: unknown, fallbackMessage: string): string
             ? error.message
             : fallbackMessage;
 
-export const loadAuthSession = (): AppThunk<Promise<void>> => async (dispatch) => {
-    dispatch(authActions.authLoadStarted());
+export const loadAuthSession = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
+    if (getState().auth.loadState !== "ready") {
+        dispatch(authActions.authLoadStarted());
+    }
 
     try {
         const session = await fetchAuthSession();
@@ -42,7 +44,7 @@ export const loadAuthSession = (): AppThunk<Promise<void>> => async (dispatch) =
     }
 };
 
-export const continueAsGuest = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
+export const continueAsGuest = (): AppThunk<Promise<void>> => async (dispatch) => {
     dispatch(authActions.authRequestStarted());
 
     try {

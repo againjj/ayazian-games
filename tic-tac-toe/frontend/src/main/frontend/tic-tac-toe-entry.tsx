@@ -9,7 +9,7 @@ import {
     serverUnavailableMessage,
     sessionExpiredMessage
 } from "@ayaziangames/platform-frontend/api-client";
-import { buildGameCreatePath, type GameEntry, type GameStartOptions } from "@ayaziangames/platform-frontend/game-entry";
+import type { GameEntry, GameStartOptions } from "@ayaziangames/platform-frontend/game-entry";
 
 type TicTacToeMark = "X" | "O";
 
@@ -250,11 +250,6 @@ export const ticTacToeGameEntry: GameEntry = {
     identity: {
         slug: "tic-tac-toe",
         displayName: "Tic-Tac-Toe"
-    },
-    routes: {
-        createPath: buildGameCreatePath("tic-tac-toe"),
-        buildPlayPath: (gameId) => `/g/${encodeURIComponent(gameId.trim())}`,
-        matchPlayPath: (pathname) => pathname.match(playRoutePattern)?.[1] ?? null
     },
     components: {
         CreateScreen: CreateTicTacToeScreen,

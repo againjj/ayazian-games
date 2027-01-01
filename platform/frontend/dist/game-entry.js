@@ -1,1 +1,1 @@
-export const buildGameCreatePath = (gameSlug) => `/${gameSlug}/create`;
+export const buildGamePlayPath = (gameId) => `/g/${encodeURIComponent(gameId.trim())}`;

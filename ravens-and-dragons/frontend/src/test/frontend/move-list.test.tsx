@@ -6,6 +6,23 @@ import { createSession } from "./fixtures.js";
 import { renderWithStore } from "./test-utils.js";
 
 describe("MoveList", () => {
+    test.each(["ravens", "dragons"] as const)("aligns game over with the Ravens column when %s starts", (startingSide) => {
+        renderWithStore(<MoveList />, {
+            preloadedState: {
+                game: {
+                    session: createSession({ lifecycle: "finished", selectedStartingSide: startingSide }, {
+                        turns: [{ type: "gameOver", outcome: "Game ended" }]
+                    })
+                }
+            }
+        });
+
+        const label = screen.getByText("Game Over");
+        expect(label).toHaveClass("game-over-label");
+        expect(label.parentElement).toHaveClass("game-over-row");
+        expect(label.parentElement?.classList.contains("dragons-first")).toBe(startingSide === "dragons");
+    });
+
     test("scrolls the move list container to the end when history changes", () => {
         const scrollIntoView = vi.fn();
         const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
@@ -121,7 +138,7 @@ describe("MoveList", () => {
         expect(items[0]).toHaveTextContent("a1-a2xb2xc2");
         expect(items).toHaveLength(1);
         expect(screen.getByText("Game Over: Dragons win")).toBeInTheDocument();
-        expect(screen.getByText("Game Over: Dragons win").tagName).toBe("DIV");
+        expect(screen.getByText("Game Over: Dragons win").closest("ol")).toBeNull();
     });
 
     test("renders move rows in two columns with one turn number per pair", () => {
@@ -196,13 +213,13 @@ describe("MoveList", () => {
         expect(within(items[1]).queryByText("e4-e3")).toBeNull();
     });
 
-    test("renders a manual free play ending as plain game over", () => {
+    test.each([false, true])("renders a manual Free Play ending without the empty-state prompt (has moves: %s)", (hasMoves) => {
         renderWithStore(<MoveList />, {
             preloadedState: {
                 game: {
-                    session: createSession({}, {
+                    session: createSession({ lifecycle: "finished" }, {
                         turns: [
-                            { type: "move", from: "a1", to: "a2" },
+                            ...(hasMoves ? [{ type: "move" as const, from: "a1", to: "a2" }] : []),
                             { type: "gameOver", outcome: "Game ended" }
                         ]
                     }),
@@ -219,5 +236,7 @@ describe("MoveList", () => {
 
         expect(screen.getByText("Game Over")).toBeInTheDocument();
         expect(screen.queryByText("Game Over: Game ended")).toBeNull();
+        expect(screen.queryByText("Moves will appear here once play begins.")).toBeNull();
+        expect(screen.queryAllByRole("listitem")).toHaveLength(hasMoves ? 1 : 0);
     });
 });

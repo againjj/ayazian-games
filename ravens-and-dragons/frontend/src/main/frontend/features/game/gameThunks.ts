@@ -177,7 +177,7 @@ export const returnToLobby = (): RavensAndDragonsThunk => (dispatch) => {
     dispatch(gameActions.returnedToLobby());
 };
 
-export const applyServerSession = (session: ServerGameSession): RavensAndDragonsThunk => (dispatch, getState) => {
+const applyServerSession = (session: ServerGameSession): RavensAndDragonsThunk => (dispatch, getState) => {
     const previousSession = getState().game.session;
     if (previousSession && previousSession.version !== session.version) {
         dispatch(uiActions.provisionalTurnCleared());

@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAppDispatch, useAppSelector } from "./app/hooks.js";
-import ayazianGamesLogoUrl from "./assets/AyazianGamesLogo.png";
 import { AuthPanel } from "./components/AuthPanel.js";
 import { LobbyScreen, type PublicGameListing } from "./components/LobbyScreen.js";
 import { ProfileScreen } from "./components/ProfileScreen.js";
-import { GameLinkCopyButton } from "./components/GameLinkCopyButton.js";
+import { AppHeader } from "./components/AppHeader.js";
+import { AppFooter } from "./components/AppFooter.js";
 import { StatusBanner } from "./components/StatusBanner.js";
 import {
     gameActions,
@@ -19,7 +19,6 @@ import type { AppDispatch } from "./app/store.js";
 import { useGameRoute } from "./hooks/useGameRoute.js";
 import { selectCurrentUser, selectIsAuthenticated, selectOAuthProviders } from "./features/auth/authSelectors.js";
 import { authActions } from "./features/auth/authSlice.js";
-import { comparePlayerGames } from "./features/playerGames/playerGameOrder.js";
 import { fetchPlayerGames, openPlayerGamesStream, type PlayerGameListing } from "./features/playerGames/playerGamesClient.js";
 import { ravensAndDragonsGameEntry } from "ravens-and-dragons-frontend";
 import { ticTacToeGameEntry } from "tic-tac-toe-frontend";
@@ -57,12 +56,6 @@ const registeredGameEntries: GameEntry<AppDispatch>[] = [
 ];
 const defaultVisibleGameEntries = registeredGameEntries.filter((entry) => !localOnlyGameSlugs.has(entry.identity.slug));
 const appTitle = "Ayazian Games";
-
-const HeaderLogo = () => (
-    <span className="header-logo-clip">
-        <img className="header-logo" src={ayazianGamesLogoUrl} alt={appTitle} />
-    </span>
-);
 
 const fetchPublicGames = async (): Promise<PublicGameListing[]> => {
     const response = await fetch("/api/games/public");
@@ -107,14 +100,12 @@ export const App = ({ gameEntries }: AppProps) => {
     const feedbackMessage = useAppSelector(selectFeedbackMessage);
     const isLoadingGame = useAppSelector(selectIsLoadingGame);
     const pageRef = useRef<HTMLElement | null>(null);
-    const userMenuRef = useRef<HTMLDivElement | null>(null);
     const { isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen(pageRef);
     const [activeGameSlug, setActiveGameSlug] = useState<string | null>(null);
     const [selectedLobbyGameSlug, setSelectedLobbyGameSlug] = useState(visibleGameEntries[0]?.identity.slug ?? "");
     const [publicGames, setPublicGames] = useState<PublicGameListing[]>([]);
     const [playerGames, setPlayerGames] = useState<PlayerGameListing[]>([]);
     const [isPlayerGamesStreamPaused, setIsPlayerGamesStreamPaused] = useState(false);
-    const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const [lobbyOpenErrorMessage, setLobbyOpenErrorMessage] = useState<string | null>(null);
     const [createGameErrorMessage, setCreateGameErrorMessage] = useState<string | null>(null);
     const [serverErrorMessage, setServerErrorMessage] = useState<string | null>(null);
@@ -126,7 +117,6 @@ export const App = ({ gameEntries }: AppProps) => {
 
     const PlayScreen = activeGameEntry?.components.PlayScreen ?? null;
     const handleAuthExpired = useCallback(() => {
-        setIsUserMenuOpen(false);
         setPlayerGames([]);
         setLobbyOpenErrorMessage(null);
         setServerErrorMessage(null);
@@ -142,34 +132,7 @@ export const App = ({ gameEntries }: AppProps) => {
         activeGameEntry,
         setActiveGameSlug
     );
-    useEffect(() => {
-        setIsUserMenuOpen(false);
-    }, [locationPath]);
-
-    useEffect(() => {
-        const closeMenu = () => setIsUserMenuOpen(false);
-        window.addEventListener("popstate", closeMenu);
-        window.addEventListener("hashchange", closeMenu);
-        return () => {
-            window.removeEventListener("popstate", closeMenu);
-            window.removeEventListener("hashchange", closeMenu);
-        };
-    }, []);
-
-    const menuGames = [...playerGames];
-    if (page === "game" && currentGameId && activeGameEntry
-        && !menuGames.some((game) => game.gameId === currentGameId)) {
-        menuGames.push({
-            gameId: currentGameId,
-            gameSlug: activeGameEntry.identity.slug,
-            gameName: activeGameEntry.identity.displayName,
-            isCurrentUserTurn: false
-        });
-    }
-    menuGames.sort(comparePlayerGames);
-    const showProfileLink = isAuthenticated && (currentUser?.authType === "local" || currentUser?.authType === "oauth");
     const currentUserId = currentUser?.id ?? null;
-    const userTurnCount = playerGames.filter((game) => game.isCurrentUserTurn).length;
     useGameSessionLifecycles(visibleGameEntries);
 
     const currentCreateGameEntry = createGameSlug ? gameEntriesBySlug.get(createGameSlug) ?? null : null;
@@ -253,7 +216,6 @@ export const App = ({ gameEntries }: AppProps) => {
     useEffect(() => {
         if (!isAuthenticated || !currentUserId) {
             setPlayerGames([]);
-            setIsUserMenuOpen(false);
             setIsPlayerGamesStreamPaused(false);
             return;
         }
@@ -307,25 +269,6 @@ export const App = ({ gameEntries }: AppProps) => {
     }, [currentCreateGameEntry]);
 
     useEffect(() => {
-        if (!isUserMenuOpen) {
-            return;
-        }
-
-        const closeOnOutsidePointerDown = (event: PointerEvent) => {
-            const target = event.target;
-            if (target instanceof Node && userMenuRef.current?.contains(target)) {
-                return;
-            }
-            setIsUserMenuOpen(false);
-        };
-
-        document.addEventListener("pointerdown", closeOnOutsidePointerDown);
-        return () => {
-            document.removeEventListener("pointerdown", closeOnOutsidePointerDown);
-        };
-    }, [isUserMenuOpen]);
-
-    useEffect(() => {
         if (page === "create" && createGameSlug && !currentCreateGameEntry) {
             navigateToLobby("replace");
         }
@@ -353,18 +296,21 @@ export const App = ({ gameEntries }: AppProps) => {
         }
     }, [loadPublicGames, page]);
 
-    const handleFullscreen = (): void => {
+    const handleFullscreen = useCallback((): void => {
         void toggleFullscreen().then(({ message }) => {
             if (message) {
                 dispatch(gameActions.feedbackMessageSet(message));
             }
         });
-    };
+    }, [dispatch, toggleFullscreen]);
 
-    const handleLogout = () => {
-        setIsUserMenuOpen(false);
+    const handleLogout = useCallback(() => {
         void dispatch(logout());
-    };
+    }, [dispatch]);
+
+    const handleResumePlayerGames = useCallback(() => {
+        setIsPlayerGamesStreamPaused(false);
+    }, []);
 
     const normalizeStartOptions = (options?: GameStartOptions | boolean): GameStartOptions => {
         if (typeof options === "boolean") {
@@ -402,256 +348,116 @@ export const App = ({ gameEntries }: AppProps) => {
 
     return (
         <main className="page" ref={pageRef}>
-            <header className="hero app-header">
-                <div className="hero-header">
-                    <div className="hero-copy">
-                        <div className="brand-row">
-                            {isAuthenticated && currentUser ? (
-                                <div className="user-menu-shell" ref={userMenuRef}>
-                                    <button
-                                        type="button"
-                                        className="icon-button user-menu-trigger"
-                                        aria-label="Menu"
-                                        aria-haspopup="menu"
-                                        aria-expanded={isUserMenuOpen}
-                                        onClick={() => {
-                                            if (isPlayerGamesStreamPaused) {
-                                                setIsPlayerGamesStreamPaused(false);
-                                            }
-                                            setIsUserMenuOpen((open) => !open);
-                                        }}
-                                    >
-                                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                                            <path d="M4 6h16M4 12h16M4 18h16" />
-                                        </svg>
-                                        {userTurnCount > 0 ? (
-                                            <span className="turn-count-badge" aria-hidden="true">{userTurnCount}</span>
-                                        ) : null}
-                                    </button>
-                                    {isUserMenuOpen ? (
-                                        <div className="user-menu-panel" role="menu">
-                                            {showProfileLink ? (
-                                                page === "profile" ? (
-                                                    <span className="is-current-page" role="menuitem" aria-current="page">Profile</span>
-                                                ) : (
-                                                    <a
-                                                        href="/profile"
-                                                        role="menuitem"
-                                                        onClick={(event) => {
-                                                            event.preventDefault();
-                                                            setIsUserMenuOpen(false);
-                                                            navigateToProfile();
-                                                        }}
-                                                    >
-                                                        Profile
-                                                    </a>
-                                                )
-                                            ) : null}
-                                            {page === "lobby" ? (
-                                                <span className="is-current-page" role="menuitem" aria-current="page">Lobby</span>
-                                            ) : (
-                                                <a
-                                                    href="/lobby"
-                                                    role="menuitem"
-                                                    onClick={(event) => {
-                                                        event.preventDefault();
-                                                        setIsUserMenuOpen(false);
-                                                        navigateToLobby();
-                                                    }}
-                                                >
-                                                    Lobby
-                                                </a>
-                                            )}
-                                            <div className="user-menu-separator" role="separator" />
-                                            {menuGames.map((game) => {
-                                                const isCurrentGame = page === "game" && currentGameId === game.gameId;
-                                                const menuItemContent = (
-                                                    <>
-                                                        {game.isCurrentUserTurn ? (
-                                                            <span className="your-turn-badge">
-                                                                <span>Your</span>
-                                                                <span>Turn</span>
-                                                            </span>
-                                                        ) : null}
-                                                        <span>{game.gameName}: {game.gameId}</span>
-                                                    </>
-                                                );
-                                                return (
-                                                    <div className="user-menu-game" key={game.gameId}>
-                                                        {isCurrentGame ? (
-                                                            <span
-                                                                className="is-current-page"
-                                                                role="menuitem"
-                                                                aria-current="page"
-                                                            >
-                                                                {menuItemContent}
-                                                            </span>
-                                                        ) : (
-                                                            <a
-                                                                href={`/g/${encodeURIComponent(game.gameId)}`}
-                                                                role="menuitem"
-                                                                onClick={(event) => {
-                                                                    event.preventDefault();
-                                                                    setIsUserMenuOpen(false);
-                                                                    void openGameFromLobby(game.gameId);
-                                                                }}
-                                                            >
-                                                                {menuItemContent}
-                                                            </a>
-                                                        )}
-                                                        <GameLinkCopyButton gameId={game.gameId} gameName={game.gameName} />
-                                                    </div>
-                                                );
-                                            })}
-                                            {menuGames.length > 0 ? <div className="user-menu-separator" role="separator" /> : null}
-                                            <button
-                                                type="button"
-                                                role="menuitem"
-                                                className="user-menu-action"
-                                                onClick={handleLogout}
-                                            >
-                                                Log Out
-                                            </button>
-                                        </div>
-                                    ) : null}
-                                </div>
-                            ) : null}
-                            <h1>
-                                {page === "login" ? (
-                                    <span className="header-home-link">
-                                        <HeaderLogo />
-                                    </span>
-                                ) : (
-                                    <a
-                                        className="header-home-link"
-                                        href="/lobby"
-                                        onClick={(event) => {
-                                            event.preventDefault();
-                                            navigateToLobby();
-                                        }}
-                                    >
-                                        <HeaderLogo />
-                                    </a>
-                                )}
-                            </h1>
-                        </div>
-                    </div>
-                    <div className="hero-actions">
-                        {isAuthenticated && currentUser ? (
-                            <span className="user-display-name" title={currentUser.displayName}>{currentUser.displayName}</span>
-                        ) : null}
-                        {isFullscreenSupported ? (
-                            <button
-                                id="fullscreen-button"
-                                className="icon-button"
-                                type="button"
-                                title="Full screen"
-                                aria-label="Full screen"
-                                onClick={handleFullscreen}
-                            >
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-                                </svg>
-                            </button>
-                        ) : null}
-                    </div>
-                </div>
-            </header>
+            <AppHeader
+                page={page}
+                locationPath={locationPath}
+                currentUser={isAuthenticated ? currentUser : null}
+                currentGameId={currentGameId}
+                activeGame={activeGameEntry?.identity ?? null}
+                playerGames={playerGames}
+                isFullscreenSupported={isFullscreenSupported}
+                navigateToLobby={navigateToLobby}
+                navigateToProfile={navigateToProfile}
+                openGameFromLobby={openGameFromLobby}
+                handleLogout={handleLogout}
+                handleFullscreen={handleFullscreen}
+                onResumePlayerGames={handleResumePlayerGames}
+            />
 
             <section className="page-content">
-                {page === "loading" ? (
-                    <section className="panel">
-                        <StatusBanner text="Loading..." />
-                    </section>
-                ) : page === "login" ? (
-                    <AuthPanel
-                        onContinueAsGuest={() => {
-                            void dispatch(continueAsGuest());
-                        }}
-                        onLogin={(request) => {
-                            void dispatch(login(request));
-                        }}
-                        onSignup={(request) => {
-                            void dispatch(signup(request));
-                        }}
-                        onLogout={handleLogout}
-                    />
-                ) : page === "lobby" ? (
-                    <LobbyScreen
-                        games={visibleGameEntries.map((entry) => entry.identity)}
-                        publicGames={publicGames}
-                        selectedGameSlug={selectedLobbyGameEntry?.identity.slug ?? ""}
-                        feedbackMessage={feedbackMessage}
-                        openErrorMessage={lobbyOpenErrorMessage}
-                        isLoading={isLoadingGame}
-                        onCreateGame={(gameSlug) => {
-                            setLobbyOpenErrorMessage(null);
-                            setCreateGameErrorMessage(null);
-                            setSelectedLobbyGameSlug(gameSlug);
-                            navigateToCreate(gameSlug);
-                        }}
-                        onDismissOpenError={() => {
-                            setLobbyOpenErrorMessage(null);
-                        }}
-                        onOpenGame={(gameId) => {
-                            void openGameFromLobby(gameId).then((result) => {
-                                setLobbyOpenErrorMessage(result.errorMessage ?? null);
-                            });
-                        }}
-                        onSelectGame={(gameSlug) => {
-                            setSelectedLobbyGameSlug(gameSlug);
-                        }}
-                    />
-                ) : page === "create" ? (
-                    currentCreateGameEntry && CurrentCreateScreen ? (
-                        <>
-                            <CurrentCreateScreen
-                                gameName={currentCreateGameEntry.identity.displayName}
-                                onStartGame={(options: GameStartOptions | boolean | undefined) => {
-                                    handleStartGameFromCreate(currentCreateGameEntry.identity.slug, options);
-                                }}
-                            />
-                            {createGameErrorMessage ? (
-                                <div
-                                    className="modal-backdrop"
-                                    role="presentation"
-                                    onClick={() => setCreateGameErrorMessage(null)}
-                                >
-                                    <section
-                                        className="panel modal-dialog"
-                                        role="dialog"
-                                        aria-modal="true"
-                                        aria-labelledby="create-game-error-title"
-                                        onClick={(event) => event.stopPropagation()}
+                <Fragment key={createGameSlug ?? activeGameSlug ?? "app"}>
+                    {page === "loading" ? (
+                        <section className="panel">
+                            <StatusBanner text="Loading..." />
+                        </section>
+                    ) : page === "login" ? (
+                        <AuthPanel
+                            onContinueAsGuest={() => {
+                                void dispatch(continueAsGuest());
+                            }}
+                            onLogin={(request) => {
+                                void dispatch(login(request));
+                            }}
+                            onSignup={(request) => {
+                                void dispatch(signup(request));
+                            }}
+                            onLogout={handleLogout}
+                        />
+                    ) : page === "lobby" ? (
+                        <LobbyScreen
+                            games={visibleGameEntries.map((entry) => entry.identity)}
+                            publicGames={publicGames}
+                            selectedGameSlug={selectedLobbyGameEntry?.identity.slug ?? ""}
+                            feedbackMessage={feedbackMessage}
+                            openErrorMessage={lobbyOpenErrorMessage}
+                            isLoading={isLoadingGame}
+                            onCreateGame={(gameSlug) => {
+                                setLobbyOpenErrorMessage(null);
+                                setCreateGameErrorMessage(null);
+                                setSelectedLobbyGameSlug(gameSlug);
+                                navigateToCreate(gameSlug);
+                            }}
+                            onDismissOpenError={() => {
+                                setLobbyOpenErrorMessage(null);
+                            }}
+                            onOpenGame={(gameId) => {
+                                void openGameFromLobby(gameId).then((result) => {
+                                    setLobbyOpenErrorMessage(result.errorMessage ?? null);
+                                });
+                            }}
+                            onSelectGame={(gameSlug) => {
+                                setSelectedLobbyGameSlug(gameSlug);
+                            }}
+                        />
+                    ) : page === "create" ? (
+                        currentCreateGameEntry && CurrentCreateScreen ? (
+                            <>
+                                <CurrentCreateScreen
+                                    gameName={currentCreateGameEntry.identity.displayName}
+                                    onStartGame={(options: GameStartOptions | boolean | undefined) => {
+                                        handleStartGameFromCreate(currentCreateGameEntry.identity.slug, options);
+                                    }}
+                                />
+                                {createGameErrorMessage ? (
+                                    <div
+                                        className="modal-backdrop"
+                                        role="presentation"
+                                        onClick={() => setCreateGameErrorMessage(null)}
                                     >
-                                        <h2 id="create-game-error-title">Start Game Error</h2>
-                                        <p>{createGameErrorMessage}</p>
-                                        <button type="button" onClick={() => setCreateGameErrorMessage(null)}>OK</button>
-                                    </section>
-                                </div>
-                            ) : null}
-                        </>
+                                        <section
+                                            className="panel modal-dialog"
+                                            role="dialog"
+                                            aria-modal="true"
+                                            aria-labelledby="create-game-error-title"
+                                            onClick={(event) => event.stopPropagation()}
+                                        >
+                                            <h2 id="create-game-error-title">Start Game Error</h2>
+                                            <p>{createGameErrorMessage}</p>
+                                            <button type="button" onClick={() => setCreateGameErrorMessage(null)}>OK</button>
+                                        </section>
+                                    </div>
+                                ) : null}
+                            </>
+                        ) : (
+                            <section className="panel">
+                                <StatusBanner text="Loading..." />
+                            </section>
+                        )
+                    ) : page === "profile" ? (
+                        <section className="auth-layout">
+                            <ProfileScreen />
+                        </section>
+                    ) : PlayScreen ? (
+                        <PlayScreen key={currentGameId ?? activeGameSlug ?? "active-game"} />
                     ) : (
                         <section className="panel">
                             <StatusBanner text="Loading..." />
                         </section>
-                    )
-                ) : page === "profile" ? (
-                    <section className="auth-layout">
-                        <ProfileScreen />
-                    </section>
-                ) : PlayScreen ? (
-                    <PlayScreen key={currentGameId ?? activeGameSlug ?? "active-game"} />
-                ) : (
-                    <section className="panel">
-                        <StatusBanner text="Loading..." />
-                    </section>
-                )}
+                    )}
+                </Fragment>
             </section>
 
-            <footer className="app-footer">
-                <small>&copy; 2026 Johnathon Ayazian</small>
-            </footer>
+            <AppFooter />
             {serverErrorMessage ? (
                 <div
                     className="modal-backdrop"

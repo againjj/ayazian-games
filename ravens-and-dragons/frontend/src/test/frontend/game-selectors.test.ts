@@ -574,7 +574,7 @@ describe("game selectors", () => {
         );
     });
 
-    test("status text uses manual-end wording after a free-play game ends", () => {
+    test("status text reports that a Free Play game was ended", () => {
         const store = createAppStore({
             game: {
                 session: createSession(
@@ -595,7 +595,7 @@ describe("game selectors", () => {
             }
         });
 
-        expect(selectStatusText(store.getState())).toBe("This game was ended manually. Go back to the lobby to create a new game.");
+        expect(selectStatusText(store.getState())).toBe("The game was ended. Go back to the lobby to create a new game.");
     });
 
     test("status text uses winner messaging when dragons win", () => {

@@ -15,12 +15,18 @@ It owns application wiring and packaging; rules and game UI remain in their game
 
 Sources live in `frontend/src/main/frontend`.
 
-- `App.tsx` owns authentication bootstrap, login/lobby/profile routes, shared navigation, game-entry selection,
-  and shell-level error handling. Available games are filtered against the server's registered modules.
-  The menu sorts seated games and the current viewed game together by name then ID, and collapses on URL changes.
+- `App.tsx` owns authentication bootstrap, login/lobby/profile routes, game-entry selection, and shell-level errors.
+  Available games are filtered against the server's registered modules. Game-owned screens live in a content boundary
+  keyed by game slug; switching game areas during same-document navigation resets their local state without remounting
+  the shared shell.
+- `components/AppHeader.tsx` and `AppFooter.tsx` provide persistent, memoized shell components. The header owns menu
+  interaction state, sorts seated/current games by name then ID, and collapses the menu on URL changes.
+  Its logo retains the same DOM nodes across login/logout, while menu/authentication details update independently.
   `GameLinkCopyButton` and `helpers/copyGameLink.ts` copy game links as rich text with a labeled plain-text fallback.
+  Navigation, menu links, and copied links use platform's shared `buildGamePlayPath` URL builder.
 - `hooks/useGameRoute.ts` coordinates URL changes and game loading. Play screens mount with their final game ID
-  after loading settles; superseded navigation requests cannot activate a destination.
+  after loading settles; superseded navigation requests cannot activate a destination. Navigation callbacks are stable,
+  and revisiting the current destination preserves its content. Lobby session refreshes keep ready content mounted.
 - `app/store.ts` assembles app auth and Ravens integration reducers; `features/auth/` owns browser auth/profile state.
 - `features/playerGames/playerGamesClient.ts` loads and streams seated games for turn-aware navigation.
 - `styles/styles.css` owns shared shell/layout styles: fluid rem-based spacing/headings, container-aware forms,

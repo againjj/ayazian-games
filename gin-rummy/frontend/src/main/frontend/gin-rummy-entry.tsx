@@ -1,7 +1,7 @@
-import { buildGameCreatePath, type GameEntry } from "@ayaziangames/platform-frontend/game-entry";
+import type { GameEntry } from "@ayaziangames/platform-frontend/game-entry";
 import { CreateGinRummyScreen } from "./CreateGinRummyScreen";
 import { GinRummyPlayScreen } from "./GinRummyPlayScreen";
-import { createGinRummyGame, playRoutePattern } from "./gin-rummy-client";
+import { createGinRummyGame } from "./gin-rummy-client";
 import { GinRummyReduxProvider } from "./gin-rummy-store";
 import "./gin-rummy.css";
 
@@ -19,11 +19,6 @@ const ReduxGinRummyPlayScreen = () => (
 
 export const ginRummyGameEntry: GameEntry = {
     identity: { slug: "gin-rummy", displayName: "Gin Rummy" },
-    routes: {
-        createPath: buildGameCreatePath("gin-rummy"),
-        buildPlayPath: (gameId) => "/g/" + encodeURIComponent(gameId.trim()),
-        matchPlayPath: (pathname) => pathname.match(playRoutePattern)?.[1] ?? null
-    },
     components: { CreateScreen: ReduxCreateGinRummyScreen, PlayScreen: ReduxGinRummyPlayScreen },
     lifecycle: {
         useSession: emptyLifecycle,

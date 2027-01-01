@@ -2,14 +2,8 @@ import type { LunarBaseCard, LunarBaseGame, LunarBasePlayer, LunarBaseResourceCo
 
 const lunarBaseResourceColorNames = ["red", "blue", "yellow", "gray"] as const;
 
-export const isLunarBaseResourceColor = (color: string): color is LunarBaseResourceColorName =>
+const isLunarBaseResourceColor = (color: string): color is LunarBaseResourceColorName =>
     lunarBaseResourceColorNames.includes(color as LunarBaseResourceColorName);
-
-export const isDiscardableFromHand = (card: LunarBaseCard | null | undefined): card is LunarBaseCard =>
-    card?.type === "influence";
-
-export const isPlayableAgentFromHand = (card: LunarBaseCard | null | undefined): card is LunarBaseCard =>
-    card?.type === "agent";
 
 export const stationOppositeSideCard = (card: LunarBaseCard): LunarBaseCard => {
     if (card.type !== "station") return card;
@@ -25,7 +19,7 @@ export const stationOppositeSideCard = (card: LunarBaseCard): LunarBaseCard => {
     };
 };
 
-export const creditCost = (card: LunarBaseCard, orbs: LunarBasePlayer["orbs"]): number => {
+const creditCost = (card: LunarBaseCard, orbs: LunarBasePlayer["orbs"]): number => {
     const counts: Record<LunarBaseResourceColorName, number> = { red: 0, blue: 0, yellow: 0, gray: 0 };
     (card.cardCost ?? []).forEach((color) => {
         if (isLunarBaseResourceColor(color)) counts[color] += 1;
@@ -47,7 +41,7 @@ export const displayPlayerOrder = (game: LunarBaseGame, viewerSeat: number | nul
     return [...playerIndexes.slice(viewerSeat), ...playerIndexes.slice(0, viewerSeat)];
 };
 
-export interface DragAutoScrollEdgeState {
+interface DragAutoScrollEdgeState {
     left: boolean;
     right: boolean;
     top: boolean;
@@ -58,7 +52,7 @@ export interface DragAutoScrollState {
     armed: DragAutoScrollEdgeState;
 }
 
-export interface DragAutoScrollBox {
+interface DragAutoScrollBox {
     left: number;
     right: number;
     top: number;

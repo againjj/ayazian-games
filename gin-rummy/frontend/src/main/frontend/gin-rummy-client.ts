@@ -1,7 +1,7 @@
 import { createResponseError } from "@ayaziangames/platform-frontend/api-client";
 import type { GameStartOptions } from "@ayaziangames/platform-frontend/game-entry";
 import type { CreateGameResponse, GinRummyGame } from "./gin-rummy-types";
-export const playRoutePattern = /^\/g\/([^/]+)$/;
+const playRoutePattern = /^\/g\/([^/]+)$/;
 export const readGameIdFromLocation = (): string | null => { const routeGameId = window.location.pathname.match(playRoutePattern)?.[1] ?? null; return routeGameId ? decodeURIComponent(routeGameId) : null; };
 export const fetchGinRummyGame = async (gameId: string): Promise<GinRummyGame> => {
     const response = await fetch(`/api/games/${encodeURIComponent(gameId)}/view`);

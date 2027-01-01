@@ -19,7 +19,7 @@ export type LunarCardInteractionDecision = {
     clearsSelection: boolean;
 };
 
-export type LunarCardInteractionContext = {
+type LunarCardInteractionContext = {
     game: LunarBaseGame;
     viewerSeat: number | null;
     canPlayAgents: boolean;

@@ -11,7 +11,7 @@ import {
     sessionExpiredMessage
 } from "@ayaziangames/platform-frontend/api-client";
 import type { AuthUserSummary } from "@ayaziangames/platform-frontend/auth-types";
-import { buildGameCreatePath, type GameEntry, type GameStartOptions } from "@ayaziangames/platform-frontend/game-entry";
+import type { GameEntry, GameStartOptions } from "@ayaziangames/platform-frontend/game-entry";
 import { PlayerPicker } from "@ayaziangames/platform-frontend/player-picker";
 import { CardView } from "./LunarBaseCard";
 import { PlayerBoard, setScaledDragImage, type DragImageMetrics, type PlayerBoardHandle } from "./LunarBasePlayerBoard";
@@ -2252,11 +2252,6 @@ const handleAsyncError = (error: unknown, setMessage: (message: string) => void,
 
 export const lunarBaseGameEntry: GameEntry = {
     identity: { slug: "lunar-base", displayName: "Lunar Base" },
-    routes: {
-        createPath: buildGameCreatePath("lunar-base"),
-        buildPlayPath: (gameId) => "/g/" + encodeURIComponent(gameId.trim()),
-        matchPlayPath: (pathname) => pathname.match(playRoutePattern)?.[1] ?? null
-    },
     components: { CreateScreen: CreateLunarBaseScreen, PlayScreen: LunarBasePlayScreen },
     lifecycle: {
         useSession: emptyLifecycle,

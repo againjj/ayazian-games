@@ -7,8 +7,7 @@ import {
     getBoardDimension,
     getColumnLetters,
     getRowNumbers,
-    getSquareName,
-    rowNumbers
+    getSquareName
 } from "../../../build/generated/frontend-test/board-geometry.js";
 import { getCapturableSquares, getPieceAtSquare, getTargetableSquares, normalizeSelectedSquare } from "../../../build/generated/frontend-test/game-rules-client.js";
 import {
@@ -51,7 +50,7 @@ test("targetable squares are all empty squares except the selected one during mo
 test("square names follow column letters and row numbers in letter-number order", () => {
     assert.equal(boardDimension, 7);
     assert.deepEqual(columnLetters, ["a", "b", "c", "d", "e", "f", "g"]);
-    assert.deepEqual(rowNumbers, ["7", "6", "5", "4", "3", "2", "1"]);
+    assert.deepEqual(getRowNumbers(7), ["7", "6", "5", "4", "3", "2", "1"]);
     assert.equal(getSquareName(0, 0), "a7");
     assert.equal(getSquareName(3, 3), "d4");
     assert.equal(getSquareName(6, 0), "a1");
@@ -96,7 +95,7 @@ test("turn notation includes captures only when present and supports game over",
     );
     assert.equal(
         getGameOverStatusText("Game ended"),
-        "This game was ended manually. Go back to the lobby to create a new game."
+        "The game was ended. Go back to the lobby to create a new game."
     );
 });
 

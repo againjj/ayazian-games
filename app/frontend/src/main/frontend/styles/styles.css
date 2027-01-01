@@ -9,7 +9,6 @@
     --forest: #2f6556;
     --dragon: #c44536;
     --raven: #263238;
-    --gold: #d5a021;
     --shadow: 0 18px 40px rgba(45, 28, 14, 0.16);
     --app-background:
         radial-gradient(circle at top, rgba(213, 160, 33, 0.26), transparent 30%),
@@ -279,12 +278,6 @@ body {
     right: -6px;
 }
 
-.game-id-banner {
-    margin: 0;
-    color: var(--muted);
-    font-weight: 700;
-}
-
 h1,
 h2,
 h3 {
@@ -401,11 +394,6 @@ h3 {
     background:
         linear-gradient(135deg, rgba(255, 250, 242, 0.96), rgba(244, 228, 202, 0.9)),
         var(--panel-strong);
-}
-
-.game-header-panel {
-    display: grid;
-    gap: var(--panel-gap);
 }
 
 .page-header-copy {
@@ -588,27 +576,6 @@ h3 {
     overflow: hidden;
 }
 
-.board-row {
-    min-height: 0;
-    display: grid;
-    grid-template-columns: var(--label-col-width) var(--board-size);
-    gap: var(--board-label-gap);
-    align-items: stretch;
-    align-self: start;
-}
-
-.board-footer {
-    display: grid;
-    grid-template-columns: var(--label-col-width) var(--board-size);
-    gap: var(--board-label-gap);
-    align-items: start;
-    align-self: start;
-}
-
-.board-footer-spacer {
-    width: var(--label-col-width);
-}
-
 .column-labels,
 .row-labels {
     display: grid;
@@ -754,16 +721,6 @@ h3 {
     min-width: 0;
 }
 
-.layout-info-panel {
-    grid-row: 1;
-    grid-column: 1;
-    height: 100%;
-    align-self: stretch;
-    align-content: start;
-    overflow-x: hidden;
-    overflow-y: auto;
-}
-
 .rules-bottom-panel {
     position: absolute;
     top: calc(100% + var(--layout-gap));
@@ -788,19 +745,6 @@ h3 {
     overflow-y: auto;
 }
 
-.subtitle {
-    margin: 0;
-    color: var(--muted);
-    font-size: 1rem;
-    line-height: 1.45;
-}
-
-.controls-panel {
-    min-width: 0;
-    container-type: inline-size;
-    display: grid;
-}
-
 .controls {
     display: flex;
     flex-wrap: wrap;
@@ -809,10 +753,6 @@ h3 {
 
 .legend .controls {
     margin-top: 8px;
-}
-
-.controls-sidebar {
-    flex-direction: column;
 }
 
 .control-row {
@@ -939,13 +879,6 @@ button:disabled {
     box-shadow: none;
 }
 
-.secondary-button {
-    color: var(--line);
-    background: rgba(255, 255, 255, 0.78);
-    box-shadow: none;
-    border: 1px solid rgba(58, 46, 32, 0.12);
-}
-
 .icon-button {
     width: var(--control-min-height);
     height: var(--control-min-height);
@@ -965,13 +898,11 @@ button:disabled {
     stroke-linejoin: round;
 }
 
-.legend h2,
-.turns-panel h2 {
+.legend h2 {
     margin: 0 0 8px;
 }
 
 .legend,
-.turns-panel,
 .seat-summary {
     min-width: 0;
 }
@@ -1155,38 +1086,6 @@ button:disabled {
     margin-top: 8px;
 }
 
-.turns-panel {
-    min-height: 0;
-    height: 100%;
-    align-self: stretch;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: var(--control-gap);
-    padding: var(--panel-padding);
-    overflow: hidden;
-}
-
-.turns-panel-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.turns-panel-header .controls {
-    justify-content: flex-end;
-}
-
-.turns-panel-header .controls-sidebar {
-    flex-direction: row;
-    align-items: center;
-}
-
-.turns-panel-header h2 {
-    margin-bottom: 0;
-}
-
 .turn-history {
     min-height: 0;
     height: 100%;
@@ -1307,7 +1206,6 @@ button:disabled {
         overflow: visible;
     }
 
-    .layout-info-panel,
     .rules-bottom-panel {
         position: static;
         grid-row: auto;
@@ -1319,30 +1217,11 @@ button:disabled {
         height: auto;
     }
 
-    .controls-sidebar {
-        flex-direction: row;
-    }
-
-    .turns-panel {
-        width: 100%;
-        height: auto;
-        grid-template-rows: auto auto;
-        overflow: visible;
-    }
-
     .turn-history {
         height: auto;
         max-height: none;
         overflow: visible;
         overscroll-behavior: auto;
-    }
-
-    .turns-panel-header {
-        align-items: center;
-    }
-
-    .turns-panel-header .controls-sidebar {
-        flex-direction: row;
     }
 
     .top-panel,
@@ -1361,10 +1240,6 @@ button:disabled {
 
     h1 {
         font-size: 2.2rem;
-    }
-
-    .controls-sidebar {
-        flex-direction: column;
     }
 }
 

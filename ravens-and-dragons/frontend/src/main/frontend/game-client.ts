@@ -12,33 +12,13 @@ import {
     parseJson
 } from "@ayaziangames/platform-frontend/api-client";
 import type { EventSourceFactory, FetchLike } from "@ayaziangames/platform-frontend/api-client";
-export {
-    deleteLocalAccountRequest,
-    defaultCommandErrorMessage,
-    fetchAuthSession,
-    fetchUsers,
-    fetchLocalProfile,
-    getOAuthLoginUrl,
-    loginAsGuest,
-    loginRequest,
-    logoutRequest,
-    signupRequest,
-    updateLocalProfileRequest
-} from "@ayaziangames/platform-frontend/api-client";
+export { fetchUsers } from "@ayaziangames/platform-frontend/api-client";
 
 const getGameUrl = (gameId: string): string => `/api/games/${encodeURIComponent(gameId)}`;
 const getCreateGameUrl = (gameSlug: string): string => `/api/games/${encodeURIComponent(gameSlug)}`;
 
 const isGameMessageEvent = (event: Event): event is MessageEvent<string> =>
     typeof (event as MessageEvent<string>).data === "string";
-
-export const isSameServerGame = (
-    currentGame: ServerGameSession | null,
-    nextGame: ServerGameSession
-): boolean =>
-    currentGame !== null &&
-    currentGame.version === nextGame.version &&
-    currentGame.updatedAt === nextGame.updatedAt;
 
 export const createGameSession = async (
     gameSlug: string,
@@ -58,15 +38,6 @@ export const createGameSession = async (
 
     const result = await parseJson<CreateGameResponse>(response);
     return result.game;
-};
-
-export const fetchGameSession = async (gameId: string, fetchImpl: FetchLike = fetch): Promise<ServerGameSession> => {
-    const response = await fetchImpl(getGameUrl(gameId));
-    if (!response.ok) {
-        throw await createResponseError(response, `Failed to load game: ${response.status}`);
-    }
-
-    return parseJson<ServerGameSession>(response);
 };
 
 export const fetchGameView = async (gameId: string, fetchImpl: FetchLike = fetch): Promise<GameViewResponse> => {

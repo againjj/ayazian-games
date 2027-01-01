@@ -29,7 +29,6 @@ describe("mtgGameEntry", () => {
             slug: "mtg",
             displayName: "Magic: the Gathering"
         });
-        expect(mtgGameEntry.routes.createPath).toBe("/mtg/create");
     });
 
     test("create screen starts the game without options", async () => {

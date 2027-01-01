@@ -1,4 +1,4 @@
-export type AuthType = "guest" | "local" | "oauth";
+type AuthType = "guest" | "local" | "oauth";
 export interface AuthUserSummary {
     id: string;
     displayName: string;
@@ -31,3 +31,4 @@ export interface UpdateProfileRequest {
 export interface DeleteAccountRequest {
     password: string;
 }
+export {};

@@ -7,13 +7,13 @@ export interface PlayerGameListing {
     isCurrentUserTurn: boolean;
 }
 
-export interface EventSourceLike {
+interface EventSourceLike {
     addEventListener(type: string, listener: (event: MessageEvent<string>) => void): void;
     close(): void;
     onerror: ((event: Event) => void) | null;
 }
 
-export type EventSourceFactory = (url: string) => EventSourceLike;
+type EventSourceFactory = (url: string) => EventSourceLike;
 
 export const fetchPlayerGames = async (): Promise<PlayerGameListing[]> => {
     const response = await fetch("/api/games/mine");

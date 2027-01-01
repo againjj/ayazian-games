@@ -1,9 +1,9 @@
 import { type RefObject } from "react";
-export interface FullscreenResult {
+interface FullscreenResult {
     ok: boolean;
     message?: string;
 }
-export interface FullscreenControls {
+interface FullscreenControls {
     isSupported: boolean;
     isFullscreen: boolean;
     enterFullscreen: () => Promise<FullscreenResult>;
@@ -11,3 +11,4 @@ export interface FullscreenControls {
     toggleFullscreen: () => Promise<FullscreenResult>;
 }
 export declare const useFullscreen: (targetRef: RefObject<HTMLElement | null>) => FullscreenControls;
+export {};

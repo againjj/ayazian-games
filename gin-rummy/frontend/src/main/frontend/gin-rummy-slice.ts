@@ -27,7 +27,6 @@ interface GinRummyPlayState {
     revealedTurnKey: string | null;
     knockChoices: KnockChoice[];
     pendingEndAction: EndAction | null;
-    showFinishedLayout: boolean;
     dismissedRoundResultKey: string | null;
     dismissedRoundReasonKey: string | null;
     flyingCard: FlyingCard | null;
@@ -58,7 +57,6 @@ const clearTurnInteraction = (state: GinRummyPlayState) => {
     state.knockChoices = [];
     state.pendingEndAction = null;
     state.revealedTurnKey = null;
-    state.showFinishedLayout = false;
 };
 
 const roundResultKey = (game: GinRummyGame): string | null =>
@@ -100,7 +98,6 @@ const initialState: GinRummyState = {
         revealedTurnKey: null,
         knockChoices: [],
         pendingEndAction: null,
-        showFinishedLayout: false,
         dismissedRoundResultKey: null,
         dismissedRoundReasonKey: null,
         flyingCard: null,
@@ -186,9 +183,6 @@ const ginRummySlice = createSlice({
         setPendingEndAction(state, action: PayloadAction<EndAction | null>) {
             state.play.pendingEndAction = action.payload;
         },
-        setShowFinishedLayout(state, action: PayloadAction<boolean>) {
-            state.play.showFinishedLayout = action.payload;
-        },
         setDismissedRoundResultKey(state, action: PayloadAction<string | null>) {
             state.play.dismissedRoundResultKey = action.payload;
         },
@@ -255,7 +249,6 @@ export const {
     setKnockChoices,
     clearKnockChoicesAndPendingEndAction,
     setPendingEndAction,
-    setShowFinishedLayout,
     setDismissedRoundResultKey,
     setDismissedRoundReasonKey,
     setFlyingCard,

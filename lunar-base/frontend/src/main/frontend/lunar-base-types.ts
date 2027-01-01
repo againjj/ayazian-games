@@ -29,7 +29,7 @@ export interface LunarBaseCard {
     effectText?: string | null;
 }
 
-export interface LunarBaseSeat {
+interface LunarBaseSeat {
     userId: string | null;
     displayName: string | null;
 }
@@ -51,12 +51,12 @@ export interface LunarBasePlayer {
     board: LunarBaseBoardCard[];
 }
 
-export interface LunarBaseActionButton {
+interface LunarBaseActionButton {
     label: string;
     value: string;
 }
 
-export interface LunarBaseInteractionPrompt {
+interface LunarBaseInteractionPrompt {
     text: string;
 }
 
@@ -74,7 +74,7 @@ export interface LunarBaseActionInteraction {
     defendedAction?: LunarBaseActionFrame | null;
 }
 
-export interface LunarBaseActionNode {
+interface LunarBaseActionNode {
     kind: string;
     amount?: number | null;
     amountKind?: string | null;
@@ -87,7 +87,7 @@ export interface LunarBaseActionNode {
     actions?: LunarBaseActionNode[];
 }
 
-export interface LunarBaseActionFrame {
+interface LunarBaseActionFrame {
     actorIndex: number;
     action: LunarBaseActionNode;
     remaining?: number | null;
@@ -109,12 +109,12 @@ export interface LunarBaseActionState {
     sourceCardName?: string | null;
 }
 
-export interface LunarBaseEndGameCondition {
+interface LunarBaseEndGameCondition {
     playerIndex: number;
     conditions: string[];
 }
 
-export interface LunarBaseEndGameResult {
+interface LunarBaseEndGameResult {
     label: "Victory" | "Epic Victory" | "Draw";
     winningPlayerIndexes: number[];
     playerConditions: LunarBaseEndGameCondition[];
@@ -165,7 +165,7 @@ export interface FlyingCard {
 }
 
 export type DragSource = "board" | "hand" | "stock" | "supply";
-export type AnimationDestination =
+type AnimationDestination =
     | { type: "viewerHandEnd" }
     | { type: "handCard"; cardId: string }
     | { type: "discard" }

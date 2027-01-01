@@ -67,6 +67,25 @@ describe("authThunks", () => {
         expect(store.getState().auth.session.user?.displayName).toBe("Dragon Player");
     });
 
+    test.each([false, true])("session refresh preserves ready content; request fails: %s", async (fails) => {
+        const store = createAppStore({ auth: { loadState: "ready", session: createAuthSession() } });
+        let finish: () => void = () => {};
+        fetchAuthSessionMock.mockImplementation(() => new Promise((resolve, reject) => {
+            finish = () => fails ? reject(new Error("Failed to fetch")) : resolve(createAuthSession());
+        }));
+
+        const refresh = store.dispatch(loadAuthSession());
+
+        expect(store.getState().auth.loadState).toBe("ready");
+        expect(store.getState().auth.session.authenticated).toBe(true);
+        finish();
+        await refresh;
+        expect(store.getState().auth.loadState).toBe(fails ? "error" : "ready");
+        expect(store.getState().auth.feedbackMessage).toBe(
+            fails ? "The server is down. Please wait and try again later." : null
+        );
+    });
+
     test("continueAsGuest refreshes the current game view when a game is open", async () => {
         loginAsGuestMock.mockResolvedValue({
             authenticated: true,

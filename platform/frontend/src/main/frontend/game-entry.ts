@@ -5,13 +5,7 @@ export interface GameEntryIdentity {
     displayName: string;
 }
 
-export interface GameEntryRoutes {
-    createPath: string;
-    buildPlayPath: (gameId: string) => string;
-    matchPlayPath: (pathname: string) => string | null;
-}
-
-export interface GameEntryComponents {
+interface GameEntryComponents {
     CreateScreen: ComponentType<{ gameName: string; onStartGame: (options?: GameStartOptions | boolean) => void }>;
     PlayScreen: ComponentType;
 }
@@ -21,7 +15,7 @@ export interface GameStartOptions {
     [key: string]: unknown;
 }
 
-export interface GameEntryLifecycle<AppDispatch = unknown> {
+interface GameEntryLifecycle<AppDispatch = unknown> {
     useSession: () => void;
     startGame: (dispatch: AppDispatch, gameSlug: string, options?: GameStartOptions) => Promise<string | null>;
     openGame: (dispatch: AppDispatch, gameId: string) => void | Promise<boolean>;
@@ -32,9 +26,8 @@ export interface GameEntryLifecycle<AppDispatch = unknown> {
 
 export interface GameEntry<AppDispatch = unknown> {
     identity: GameEntryIdentity;
-    routes: GameEntryRoutes;
     components: GameEntryComponents;
     lifecycle: GameEntryLifecycle<AppDispatch>;
 }
 
-export const buildGameCreatePath = (gameSlug: string): string => `/${gameSlug}/create`;
+export const buildGamePlayPath = (gameId: string): string => `/g/${encodeURIComponent(gameId.trim())}`;

@@ -6,7 +6,6 @@ import {
     selectCreateGameAvailableRuleConfigurations,
     selectCreateGameCanEditBoard,
     selectCreateGameCurrentRuleConfiguration,
-    selectCreateGameIsActive,
     selectCreateGameSelectedBoardSize,
     selectCreateGameSelectedRuleConfigurationId,
     selectCreateGameSelectedStartingSide,
@@ -19,7 +18,7 @@ describe("create game draft", () => {
 
         store.dispatch(createGameDraftActions.createModeEntered());
 
-        expect(selectCreateGameIsActive(store.getState())).toBe(true);
+        expect(store.getState().createGame.isActive).toBe(true);
         expect(selectCreateGameSelectedRuleConfigurationId(store.getState())).toBe("free-play");
         expect(selectCreateGameSelectedStartingSide(store.getState())).toBe("ravens");
         expect(selectCreateGameSelectedBoardSize(store.getState())).toBe(7);
@@ -133,7 +132,7 @@ describe("create game draft", () => {
         store.dispatch(createGameDraftActions.setupSquareCycled("a1"));
         store.dispatch(createGameDraftActions.createModeCleared());
 
-        expect(selectCreateGameIsActive(store.getState())).toBe(false);
+        expect(store.getState().createGame.isActive).toBe(false);
         expect(selectCreateGameSnapshot(store.getState())).toBeNull();
     });
 });

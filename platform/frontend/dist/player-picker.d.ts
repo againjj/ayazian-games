@@ -1,13 +1,13 @@
 import { type ReactElement } from "react";
 import type { AuthUserSummary } from "./auth-types";
-export interface PlayerPickerOption {
+interface PlayerPickerOption {
     id: string;
     displayName: string;
 }
-export interface PlayerPickerSeatedPlayer {
+interface PlayerPickerSeatedPlayer {
     id: string;
 }
-export interface PlayerPickerProps {
+interface PlayerPickerProps {
     players: AuthUserSummary[];
     bots: PlayerPickerOption[];
     seatedPlayers?: PlayerPickerSeatedPlayer[];
@@ -19,3 +19,4 @@ export interface PlayerPickerProps {
     onCancel: () => void;
 }
 export declare const PlayerPicker: ({ players, bots, seatedPlayers, currentUserId, canCurrentUserTakeSecondSeat, onAddMyself, onAddPlayer, onAddBot, onCancel }: PlayerPickerProps) => ReactElement;
+export {};

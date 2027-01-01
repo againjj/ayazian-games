@@ -21,7 +21,7 @@ export const getGameOverStatusText = (outcome?: string): string => {
     }
 
     if (outcome === "Game ended" || outcome == null) {
-        return "This game was ended manually. Go back to the lobby to create a new game.";
+        return "The game was ended. Go back to the lobby to create a new game.";
     }
 
     return `${outcome}. Go back to the lobby to create a new game.`;

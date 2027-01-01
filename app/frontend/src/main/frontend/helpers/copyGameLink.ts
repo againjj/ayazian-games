@@ -1,6 +1,8 @@
+import { buildGamePlayPath } from "@ayaziangames/platform-frontend/game-entry";
+
 export const copyGameLink = async (gameName: string, gameId: string): Promise<void> => {
     const label = `${gameName}: ${gameId}`;
-    const url = new URL(`/g/${encodeURIComponent(gameId)}`, window.location.origin).href;
+    const url = new URL(buildGamePlayPath(gameId), window.location.origin).href;
     const text = `${label} (${url})`;
     if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
         const link = document.createElement("a");

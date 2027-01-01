@@ -1,8 +1,9 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
 import { GameScreen } from "../../main/frontend/components/GameScreen.js";
+import * as gameClient from "../../main/frontend/game-client.js";
 import { createSession } from "./fixtures.js";
 import { renderWithStore } from "./test-utils.js";
 
@@ -27,6 +28,28 @@ vi.mock("../../main/frontend/components/RulesPanel.js", () => ({
 }));
 
 describe("GameScreen", () => {
+    test("ends Free Play through the manual end button and clears the local draft", async () => {
+        const session = createSession({ lifecycle: "active" }, { phase: "move" });
+        const finished = createSession({ lifecycle: "finished", version: 2 }, { phase: "none" });
+        const request = vi.spyOn(gameClient, "sendGameCommandRequest").mockResolvedValue({ game: finished });
+        try {
+            const { store } = renderWithStore(<GameScreen />, {
+                preloadedState: {
+                    game: { session, viewerRole: "dragons" },
+                    ui: { selectedSquare: "a1", provisionalTurn: { origin: "a1", destination: "a2", capturedSquares: [] } }
+                }
+            });
+            await userEvent.setup().click(screen.getByRole("button", { name: "End Game" }));
+            await waitFor(() => expect(store.getState().game.session?.lifecycle).toBe("finished"));
+            expect(request).toHaveBeenCalledExactlyOnceWith(session, { type: "end-game" });
+            expect(store.getState().ui.selectedSquare).toBeNull();
+            expect(store.getState().ui.provisionalTurn).toBeNull();
+            expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
+        } finally {
+            request.mockRestore();
+        }
+    });
+
     test("places the board before game information, controls, player headers, history, and rules", () => {
         const { container } = renderWithStore(<GameScreen />, {
             preloadedState: {
@@ -82,7 +105,7 @@ describe("GameScreen", () => {
         expect(container.querySelector(".game-layout")).toContainElement(rules);
         expect(info).not.toContainElement(rules);
         expect(screen.queryByRole("heading", { name: "Move List" })).toBeNull();
-        expect(screen.queryByRole("button", { name: "End Game" })).toBeNull();
+        expect(screen.getByRole("button", { name: "End Game" })).toBeEnabled();
     });
 
     test("shows game feedback in a popup that can be dismissed", async () => {

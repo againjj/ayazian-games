@@ -21,6 +21,8 @@ Sources live in `backend/src/main/kotlin/com/ayaziangames`.
 
 `frontend/src/main/frontend` exports auth types/API helpers, game-entry contracts, route/browser helpers,
 status-aware request errors, and the shared player picker. Games supply their own seating policy.
+The shared `buildGamePlayPath` helper constructs game URLs; the app owns create/play route matching.
+Game entries supply screens and lifecycle functions. Helper implementation types stay private.
 Session-expired and server-unavailable events let the shell handle failures consistently.
 The fullscreen hook exposes browser support so the shell can hide unavailable controls.
 

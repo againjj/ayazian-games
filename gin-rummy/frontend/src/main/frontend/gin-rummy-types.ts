@@ -16,12 +16,12 @@ export interface Card {
     suit: Suit;
 }
 
-export interface Seat {
+interface Seat {
     userId: string | null;
     displayName: string | null;
 }
 
-export interface ScoreLine {
+interface ScoreLine {
     seat: number;
     points: number;
     reason: string;
@@ -29,7 +29,7 @@ export interface ScoreLine {
     roundNumber: number;
 }
 
-export interface Scores {
+interface Scores {
     gamePoints: number[];
     totalPoints: number[];
     gamesWon: number[];
@@ -83,7 +83,7 @@ export interface FlyDestination {
 export type DragSource = "hand" | "stock" | "discard";
 export type EndAction = "knock" | "gin" | "bigGin";
 
-export interface ViewerInfo {
+interface ViewerInfo {
     userId: string | null;
     hands: Record<string, Card[]>;
     deadwood: Record<string, number>;

@@ -9,8 +9,8 @@ import {
     isDraftBoardEditable
 } from "./createGameState.js";
 
-export const selectCreateGameState = (state: RavensAndDragonsHostState) => state.createGame;
-export const selectCreateGameIsActive = (state: RavensAndDragonsHostState) => state.createGame.isActive;
+const selectCreateGameState = (state: RavensAndDragonsHostState) => state.createGame;
+
 export const selectCreateGameAvailableRuleConfigurations = createSelector(
     selectCreateGameState,
     () => createRuleConfigurations.map((ruleConfiguration) => ruleConfiguration.summary)

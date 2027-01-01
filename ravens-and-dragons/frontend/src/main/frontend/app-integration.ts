@@ -1,6 +1,5 @@
 export {
     selectFeedbackMessage,
-    selectGameView,
     selectIsLoadingGame
 } from "./features/game/gameSelectors";
 export {
@@ -15,4 +14,4 @@ export {
 } from "./features/game/createGameSlice";
 export { refreshCurrentGameView } from "./features/game/gameThunks";
 export { initialUiState, uiReducer, type UiState } from "./features/ui/uiSlice";
-export type { CreateGameDraftState, GameViewResponse, ServerGameSession } from "./game-types";
+export type { CreateGameDraftState } from "./game-types";

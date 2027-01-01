@@ -29,7 +29,7 @@ export const boardCardRectAtPoint = (point: { x: number; y: number }, rotation: 
 export const rotationToOrientation = (rotation: CardRotation): Orientation =>
     rotation === 90 || rotation === 270 ? "horizontal" : "vertical";
 
-export const coveredCells = (card: LunarBaseBoardCard): Array<[number, number]> =>
+const coveredCells = (card: LunarBaseBoardCard): Array<[number, number]> =>
     rotationToOrientation(card.rotation) === "horizontal" ? [[card.x, card.y], [card.x + 1, card.y]] : [[card.x, card.y], [card.x, card.y + 1]];
 
 export const boardBounds = (cards: LunarBaseBoardCard[]) => {
@@ -44,7 +44,7 @@ export const boardBounds = (cards: LunarBaseBoardCard[]) => {
     };
 };
 
-export const legalPlacement = (board: LunarBaseBoardCard[], card: LunarBaseCard, x: number, y: number, rotation: CardRotation): boolean => {
+const legalPlacement = (board: LunarBaseBoardCard[], card: LunarBaseCard, x: number, y: number, rotation: CardRotation): boolean => {
     const orientation = rotationToOrientation(rotation);
     const occupied = new Set(board.flatMap(coveredCells).map(([cx, cy]) => `${cx}:${cy}`));
     const cells = orientation === "horizontal" ? [[x, y], [x + 1, y]] : [[x, y], [x, y + 1]];
@@ -80,7 +80,7 @@ export const canPlayHandCard = (card: LunarBaseCard, player: LunarBasePlayer): b
     return false;
 };
 
-export const snapFromPoint = (
+const snapFromPoint = (
     board: LunarBaseBoardCard[],
     bounds: ReturnType<typeof boardBounds>,
     clientX: number,

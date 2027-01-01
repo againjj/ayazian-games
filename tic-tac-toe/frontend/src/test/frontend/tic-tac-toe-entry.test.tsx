@@ -29,7 +29,6 @@ describe("ticTacToeGameEntry", () => {
             slug: "tic-tac-toe",
             displayName: "Tic-Tac-Toe"
         });
-        expect(ticTacToeGameEntry.routes.createPath).toBe("/tic-tac-toe/create");
     });
 
     test("create screen starts the game", async () => {

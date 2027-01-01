@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState, type RefObject } from "react";
 
 const getFullscreenElement = () => document.fullscreenElement;
 
-export interface FullscreenResult {
+interface FullscreenResult {
     ok: boolean;
     message?: string;
 }
 
-export interface FullscreenControls {
+interface FullscreenControls {
     isSupported: boolean;
     isFullscreen: boolean;
     enterFullscreen: () => Promise<FullscreenResult>;

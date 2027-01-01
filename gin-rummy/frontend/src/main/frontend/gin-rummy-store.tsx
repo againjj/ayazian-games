@@ -9,9 +9,9 @@ export const createGinRummyStore = () => configureStore({
     }
 });
 
-export type GinRummyStore = ReturnType<typeof createGinRummyStore>;
-export type GinRummyRootState = ReturnType<GinRummyStore["getState"]>;
-export type GinRummyDispatch = GinRummyStore["dispatch"];
+type GinRummyStore = ReturnType<typeof createGinRummyStore>;
+type GinRummyRootState = ReturnType<GinRummyStore["getState"]>;
+type GinRummyDispatch = GinRummyStore["dispatch"];
 
 export const GinRummyReduxProvider = ({ children }: { children: ReactNode }) => {
     const storeRef = useRef<GinRummyStore | null>(null);

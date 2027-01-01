@@ -33,7 +33,8 @@ Sources live in `frontend/src/main/frontend`.
   board sizing, side-panel, and rules containers; create/play modes retain their distinct height and scrolling behavior.
   Screens supply game-specific content and actions. `ravens-and-dragons.css` owns proportional board and responsive styling.
   `assets/capture-marker.svg` renders capture indicators with thick red strokes and a white outline.
-  Seat headers follow the starting side to align with paired move-history columns.
+  Seat headers follow the starting side to align with paired move-history columns; game-over text follows Ravens.
+  Active Free Play exposes End Game to the acting player; finished history omits the pre-play empty-state prompt.
   Gameplay supports click moves and pointer drag and drop; `board-interactions.ts` shares interaction guards,
   and `hooks/useBoardDrag.ts` owns pointer capture, preview, and cancellation.
 - `features/game/` owns Redux game/draft state, selectors, thunks, and streaming;

@@ -18,24 +18,24 @@ const emptyRuleConfigurations: RuleConfigurationSummary[] = [];
 const emptyBots: BotSummary[] = [];
 const emptySquares: string[] = [];
 
-export const selectGameState = (state: RavensAndDragonsHostState) => state.game;
+const selectGameState = (state: RavensAndDragonsHostState) => state.game;
 export const selectGameView = (state: RavensAndDragonsHostState) => state.game.view;
 export const selectCurrentGameId = (state: RavensAndDragonsHostState) => state.game.currentGameId;
 export const selectSnapshot = (state: RavensAndDragonsHostState) => state.game.session?.snapshot ?? null;
-export const selectLifecycle = (state: RavensAndDragonsHostState) => state.game.session?.lifecycle ?? null;
-export const selectViewerRole = (state: RavensAndDragonsHostState) => state.game.viewerRole ?? "anonymous";
+const selectLifecycle = (state: RavensAndDragonsHostState) => state.game.session?.lifecycle ?? null;
+const selectViewerRole = (state: RavensAndDragonsHostState) => state.game.viewerRole ?? "anonymous";
 export const selectDragonsPlayer = (state: RavensAndDragonsHostState) => state.game.dragonsPlayer;
 export const selectRavensPlayer = (state: RavensAndDragonsHostState) => state.game.ravensPlayer;
-export const selectDragonsBot = (state: RavensAndDragonsHostState) => state.game.dragonsBot;
-export const selectRavensBot = (state: RavensAndDragonsHostState) => state.game.ravensBot;
-export const selectAvailableBots = (state: RavensAndDragonsHostState) => state.game.availableBots ?? emptyBots;
+const selectDragonsBot = (state: RavensAndDragonsHostState) => state.game.dragonsBot;
+const selectRavensBot = (state: RavensAndDragonsHostState) => state.game.ravensBot;
+const selectAvailableBots = (state: RavensAndDragonsHostState) => state.game.availableBots ?? emptyBots;
 const selectPendingBotAssignment = (state: RavensAndDragonsHostState) => state.game.pendingBotAssignment;
 const selectDragonsPlayerUserId = (state: RavensAndDragonsHostState) => state.game.session?.dragonsPlayerUserId ?? null;
 const selectRavensPlayerUserId = (state: RavensAndDragonsHostState) => state.game.session?.ravensPlayerUserId ?? null;
 const selectDragonsBotId = (state: RavensAndDragonsHostState) => state.game.session?.dragonsBotId ?? null;
 const selectRavensBotId = (state: RavensAndDragonsHostState) => state.game.session?.ravensBotId ?? null;
-export const selectCanUndo = (state: RavensAndDragonsHostState) => state.game.session?.canUndo ?? false;
-export const selectUndoOwnerSide = (state: RavensAndDragonsHostState) => state.game.session?.undoOwnerSide ?? null;
+const selectCanUndo = (state: RavensAndDragonsHostState) => state.game.session?.canUndo ?? false;
+const selectUndoOwnerSide = (state: RavensAndDragonsHostState) => state.game.session?.undoOwnerSide ?? null;
 export const selectSelectedSquare = (state: RavensAndDragonsHostState) => state.ui.selectedSquare;
 const selectResponseCapturedSquares = (state: RavensAndDragonsHostState) => state.ui.responseCapturedSquares;
 export const selectProvisionalTurn = (state: RavensAndDragonsHostState) => state.ui.provisionalTurn ?? null;
@@ -44,10 +44,9 @@ const selectDismissedPendingResponseVersion = (state: RavensAndDragonsHostState)
 const selectDismissedDeclineVersion = (state: RavensAndDragonsHostState) => state.ui.dismissedDeclineVersion ?? null;
 const selectShownDeclineVersion = (state: RavensAndDragonsHostState) => state.ui.shownDeclineVersion ?? null;
 const selectSessionVersion = (state: RavensAndDragonsHostState) => state.game.session?.version ?? null;
-export const selectExplicitCaptures = (state: RavensAndDragonsHostState) => state.game.session?.explicitCaptures ?? false;
+const selectExplicitCaptures = (state: RavensAndDragonsHostState) => state.game.session?.explicitCaptures ?? false;
 export const selectIsSubmitting = (state: RavensAndDragonsHostState) => state.game.isSubmitting;
 export const selectIsLoadingGame = (state: RavensAndDragonsHostState) => state.game.loadState === "loading";
-export const selectConnectionState = (state: RavensAndDragonsHostState) => state.game.connectionState;
 export const selectFeedbackMessage = (state: RavensAndDragonsHostState) => state.game.feedbackMessage;
 const selectAvailableRuleConfigurations = (state: RavensAndDragonsHostState) =>
     state.game.session?.availableRuleConfigurations ?? emptyRuleConfigurations;
@@ -59,18 +58,24 @@ export const selectCurrentRuleConfiguration = createSelector(
     (ruleConfigurations, selectedRuleConfigurationId) =>
         ruleConfigurations.find((ruleConfiguration) => ruleConfiguration.id === selectedRuleConfigurationId) ?? null
 );
+export const selectShowEndGame = createSelector(
+    selectLifecycle,
+    selectCurrentRuleConfiguration,
+    (lifecycle, ruleConfiguration) => lifecycle === "active" && ruleConfiguration?.hasManualEndGame === true
+);
+
 export const selectUsesProvisionalTurn = createSelector(
     selectExplicitCaptures,
     selectCurrentRuleConfiguration,
     (explicitCaptures, ruleConfiguration) => explicitCaptures || ruleConfiguration?.hasManualCapture === true
 );
 
-export const selectViewerOwnsASeat = createSelector(
+const selectViewerOwnsASeat = createSelector(
     selectViewerRole,
     (viewerRole) => viewerRole === "dragons" || viewerRole === "ravens"
 );
 
-export const selectCurrentUserOwnsBothSeats = createSelector(
+const selectCurrentUserOwnsBothSeats = createSelector(
     selectCurrentUser,
     selectDragonsPlayer,
     selectRavensPlayer,
@@ -78,13 +83,6 @@ export const selectCurrentUserOwnsBothSeats = createSelector(
         !!currentUser &&
         dragonsPlayer?.id === currentUser.id &&
         ravensPlayer?.id === currentUser.id
-);
-
-export const selectHasBotSeat = createSelector(
-    selectSnapshot,
-    selectDragonsBotId,
-    selectRavensBotId,
-    (snapshot, dragonsBotId, ravensBotId) => !!snapshot && (dragonsBotId != null || ravensBotId != null)
 );
 
 const resolveBotSummary = (
@@ -123,7 +121,7 @@ const resolveBotAssignmentTargetSide = (
     return null;
 };
 
-export const selectResolvedDragonsBot = createSelector(
+const selectResolvedDragonsBot = createSelector(
     selectDragonsBot,
     selectDragonsBotId,
     selectPendingBotAssignment,
@@ -132,7 +130,7 @@ export const selectResolvedDragonsBot = createSelector(
         resolveBotSummary(dragonsBot, dragonsBotId, pendingBotAssignment, "dragons", availableBots)
 );
 
-export const selectResolvedRavensBot = createSelector(
+const selectResolvedRavensBot = createSelector(
     selectRavensBot,
     selectRavensBotId,
     selectPendingBotAssignment,
@@ -219,7 +217,7 @@ export const selectBotAssignmentTargetSide = createSelector(
         resolveBotAssignmentTargetSide(currentUser?.id ?? null, dragonsPlayerUserId, ravensPlayerUserId)
 );
 
-export const selectIsFinishedGame = createSelector(
+const selectIsFinishedGame = createSelector(
     selectSnapshot,
     selectLifecycle,
     (snapshot, lifecycle) => snapshot?.phase === "none" && lifecycle === "finished"

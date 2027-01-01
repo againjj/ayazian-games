@@ -2,7 +2,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 import type { BotSummary, GamePlayerSummary, GameViewResponse, ServerGameSession, Side, ViewerRole } from "../../game-types.js";
 
-export type GameView = "lobby" | "game";
+type GameView = "lobby" | "game";
 
 export interface GameState {
     currentGameId: string | null;

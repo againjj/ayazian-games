@@ -16,6 +16,7 @@ import {
     assignBotOpponent,
     claimSide,
     undoMove,
+    endGame,
     completeTurn
 } from "../features/game/gameThunks.js";
 import { Board } from "./Board.js";
@@ -68,6 +69,7 @@ export const GameScreen = () => {
                         <ControlsPanel
                             onCompleteTurn={() => { void dispatch(completeTurn()); }}
                             onUndo={() => { void dispatch(undoMove()); }}
+                            onEndGame={() => { void dispatch(endGame()); }}
                         />
                     </div>
                     <SeatPanel

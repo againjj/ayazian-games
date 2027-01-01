@@ -8,7 +8,7 @@ import type {
     Side
 } from "../../game-types.js";
 
-export interface CreateRuleConfiguration {
+interface CreateRuleConfiguration {
     summary: RuleConfigurationSummary;
     boardSize: number;
     specialSquare: string;
@@ -208,9 +208,6 @@ const createRuleConfigurationById = new Map(createRuleConfigurations.map((ruleCo
 
 export const getCreateRuleConfiguration = (ruleConfigurationId: string): CreateRuleConfiguration | null =>
     createRuleConfigurationById.get(ruleConfigurationId) ?? null;
-
-export const getCreateRuleConfigurationSummaries = (): RuleConfigurationSummary[] =>
-    createRuleConfigurations.map((ruleConfiguration) => ruleConfiguration.summary);
 
 export const createDraftState = (): CreateGameDraftState => ({
     isActive: false,

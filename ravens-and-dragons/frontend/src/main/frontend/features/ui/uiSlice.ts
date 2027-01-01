@@ -9,7 +9,7 @@ export interface UiState {
     shownDeclineVersion: number | null;
 }
 
-export interface ProvisionalTurn {
+interface ProvisionalTurn {
     origin: string;
     destination: string;
     capturedSquares: string[];

@@ -1,13 +1,5 @@
 import type { AuthSessionResponse, AuthUserSummary, DeleteAccountRequest, LocalProfileResponse, LoginRequest, SignupRequest, UpdateProfileRequest } from "./auth-types";
-export interface ErrorMessage {
-    message?: string;
-}
-export interface ApiResult<T> {
-    data?: T;
-    errorMessage?: string;
-    status?: number;
-}
-export interface EventSourceLike {
+interface EventSourceLike {
     addEventListener(type: string, listener: (event: Event) => void): void;
     close(): void;
     onopen: ((event: Event) => void) | null;
@@ -46,3 +38,4 @@ export declare const logoutRequest: (fetchImpl?: FetchLike) => Promise<void>;
 export declare const fetchLocalProfile: (fetchImpl?: FetchLike) => Promise<LocalProfileResponse>;
 export declare const updateLocalProfileRequest: (request: UpdateProfileRequest, fetchImpl?: FetchLike) => Promise<AuthSessionResponse>;
 export declare const deleteLocalAccountRequest: (request: DeleteAccountRequest, fetchImpl?: FetchLike) => Promise<void>;
+export {};

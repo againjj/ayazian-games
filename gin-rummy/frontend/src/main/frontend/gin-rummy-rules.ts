@@ -41,8 +41,8 @@ export const endActionButtonState = (
     disabled: Boolean(pendingEndAction) || isSubmitting
 });
 
-export const cardLabel = (card: Card): string => `${card.rank}${suitSymbol(card.suit)}`;
-export const cardLabelById = (cardId: string): string => {
+const cardLabel = (card: Card): string => `${card.rank}${suitSymbol(card.suit)}`;
+const cardLabelById = (cardId: string): string => {
     const card = deckById.get(cardId);
     return card ? cardLabel(card) : cardId;
 };

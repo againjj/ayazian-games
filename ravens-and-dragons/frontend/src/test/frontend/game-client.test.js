@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { defaultCommandErrorMessage, fetchAuthSession, loginAsGuest } from "@ayaziangames/platform-frontend/api-client";
 
 import {
     createGameSession,
-    fetchAuthSession,
     fetchGameView,
-    defaultCommandErrorMessage,
-    fetchGameSession,
-    isSameServerGame,
-    loginAsGuest,
     openGameStream,
     sendGameCommandRequest
 } from "../../../build/generated/frontend-test/game-client.js";
@@ -97,21 +93,6 @@ test("createGameSession posts to the multi-game endpoint and returns the created
     assert.equal(calls[0].url, "/api/games/ravens-and-dragons");
     assert.equal(calls[0].init.method, "POST");
     assert.equal(calls[0].init.body, "{}");
-});
-
-test("fetchGameSession returns the parsed game payload for a game id", async () => {
-    const game = createGame(1);
-    const calls = [];
-    const result = await fetchGameSession("game-123", async (url) => {
-        calls.push(url);
-        return {
-            ok: true,
-            json: async () => game
-        };
-    });
-
-    assert.deepEqual(result, game);
-    assert.equal(calls[0], "/api/games/game-123");
 });
 
 test("fetchGameView returns auth-aware game metadata for a game id", async () => {
@@ -317,14 +298,6 @@ test("sendGameCommandRequest posts side claims through the command endpoint", as
     assert.equal(requestUrl, "/api/games/game-77/commands");
     assert.deepEqual(requestBody, { expectedVersion: 7, type: "claim-side", side: "dragons" });
     assert.equal(result.game.version, 8);
-});
-
-test("isSameServerGame only matches identical version and updatedAt values", () => {
-    const game = createGame(7);
-
-    assert.equal(isSameServerGame(game, { ...game }), true);
-    assert.equal(isSameServerGame(game, { ...game, updatedAt: "2026-04-05T00:10:00Z" }), false);
-    assert.equal(isSameServerGame(null, game), false);
 });
 
 test("openGameStream wires game, open, error, and close behavior", () => {

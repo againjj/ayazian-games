@@ -5,7 +5,7 @@ type SupportedBoardSize = (typeof supportedBoardSizes)[number];
 const maxBoardSize = supportedBoardSizes[supportedBoardSizes.length - 1];
 const maxColumnLetters = Array.from({ length: maxBoardSize }, (_, index) => String.fromCharCode(97 + index));
 export const columnLetters = ["a", "b", "c", "d", "e", "f", "g"];
-export const rowNumbers = ["7", "6", "5", "4", "3", "2", "1"];
+
 export const boardDimension = columnLetters.length;
 
 const requireSupportedBoardSize = (boardSize: number): SupportedBoardSize => {
