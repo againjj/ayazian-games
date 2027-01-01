@@ -37,6 +37,7 @@ Sources live in `frontend/src/main/frontend`.
   a transparent button grid preserves board interactions. Other configurations retain the CSS board and lettered pieces.
   Seat headers follow the starting side to align with paired move-history columns; game-over text follows Ravens.
   Active Free Play exposes End Game to the acting player; finished history omits the pre-play empty-state prompt.
+  The turn button reads Capture while response captures are selected, and End Turn otherwise.
   Gameplay supports click moves and pointer drag and drop; `board-interactions.ts` shares interaction guards,
   and `hooks/useBoardDrag.ts` owns pointer capture, preview, and cancellation.
 - `features/game/` owns Redux game/draft state, selectors, thunks, and streaming;

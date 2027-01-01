@@ -243,7 +243,11 @@ describe("GameScreen", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
         act(() => { store.dispatch({ type: "ui/responseCaptureToggled", payload: "b1" }); });
-        expect(screen.getByRole("button", { name: "End Turn" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Capture", exact: true })).toBeEnabled();
+        expect(screen.queryByRole("button", { name: "End Turn" })).not.toBeInTheDocument();
+        act(() => { store.dispatch({ type: "ui/responseCaptureToggled", payload: "b1" }); });
+        expect(screen.getByRole("button", { name: "End Turn" })).toBeDisabled();
+        expect(screen.queryByRole("button", { name: "Capture", exact: true })).not.toBeInTheDocument();
     });
 
     test("opponent sees a normal turn without pending capture UI", () => {

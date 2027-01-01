@@ -4,6 +4,7 @@ import {
     selectCanViewerAct,
     selectCanViewerUndo,
     selectIsSubmitting,
+    selectSelectedResponseCaptures,
     selectShowEndGame
 } from "../features/game/gameSelectors.js";
 
@@ -19,11 +20,12 @@ export const ControlsPanel = ({ onCompleteTurn, onUndo, onEndGame }: ControlsPan
     const isSubmitting = useRavensAndDragonsSelector(selectIsSubmitting);
     const showEndGame = useRavensAndDragonsSelector(selectShowEndGame);
     const canViewerAct = useRavensAndDragonsSelector(selectCanViewerAct);
+    const responseCaptures = useRavensAndDragonsSelector(selectSelectedResponseCaptures);
 
     return (
         <div className="game-actions">
             <button id="end-turn-button" type="button" disabled={!canCompleteTurn} onClick={onCompleteTurn}>
-                End Turn
+                {responseCaptures.length > 0 ? "Capture" : "End Turn"}
             </button>
             <button id="undo-button" type="button" disabled={isSubmitting || !canUndo} onClick={onUndo}>
                 Undo
