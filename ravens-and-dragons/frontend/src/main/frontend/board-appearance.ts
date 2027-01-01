@@ -1,7 +1,7 @@
-import board from "./assets/themes/standard/board.png";
-import dragon from "./assets/themes/standard/dragon.png";
-import gold from "./assets/themes/standard/gold.png";
-import raven from "./assets/themes/standard/raven.png";
+import board from "./assets/themes/standard/board.webp";
+import dragon from "./assets/themes/standard/dragon.webp";
+import gold from "./assets/themes/standard/gold.webp";
+import raven from "./assets/themes/standard/raven.webp";
 import type { Piece, ServerGameSnapshot } from "./game-types.js";
 
 const standardAppearance = {

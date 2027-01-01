@@ -24,13 +24,13 @@ describe("board appearance", () => {
         );
         const board = screen.getByLabelText(`${configuration.boardSize} by ${configuration.boardSize} game board`);
         expect(board.style.backgroundImage).toEqual(configuration.themed
-            ? expect.stringContaining("board.png") : "");
+            ? expect.stringContaining("board.webp") : "");
         expect(screen.getAllByRole("button")).toHaveLength(configuration.boardSize ** 2);
         for (const [square, piece, glyph] of [["a1", "raven", "R"], ["b1", "dragon", "D"], ["c1", "gold", "G"]]) {
             const button = screen.getByRole("button", { name: `Square ${square}` });
             if (configuration.themed) {
                 const image = within(button).getByRole("img", { name: piece });
-                expect(image.getAttribute("src")).toContain(`${piece}.png`);
+                expect(image.getAttribute("src")).toContain(`${piece}.webp`);
                 expect(image).toHaveAttribute("draggable", "false");
             } else {
                 expect(within(button).queryByRole("img")).toBeNull();
