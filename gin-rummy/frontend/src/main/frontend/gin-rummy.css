@@ -22,14 +22,15 @@
 
 .gin-create-panel {
     display: grid;
-    gap: 18px;
-    padding: 24px;
+    gap: var(--panel-gap);
+    padding: var(--panel-padding);
 }
 
 .gin-create-options {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: var(--control-gap);
 }
 
 .gin-create-row {
@@ -90,6 +91,10 @@
     flex-wrap: wrap;
 }
 
+.gin-seat-name button {
+    padding-inline: 0.5rem;
+}
+
 .gin-seat-name span,
 .gin-seat-pill {
     width: fit-content;
@@ -131,6 +136,7 @@
 }
 
 .gin-card-button {
+    min-height: 0;
     position: relative;
     flex: 0 0 var(--gin-card-width);
     width: var(--gin-card-width);
@@ -248,6 +254,7 @@
 
 .gin-stock,
 .gin-discard {
+    min-height: 0;
     padding: 0;
     flex: 0 0 var(--gin-card-width);
     display: grid;

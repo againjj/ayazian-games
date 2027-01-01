@@ -8,6 +8,7 @@ export interface FullscreenResult {
 }
 
 export interface FullscreenControls {
+    isSupported: boolean;
     isFullscreen: boolean;
     enterFullscreen: () => Promise<FullscreenResult>;
     exitFullscreen: () => Promise<FullscreenResult>;
@@ -69,6 +70,7 @@ export const useFullscreen = (targetRef: RefObject<HTMLElement | null>): Fullscr
     );
 
     return {
+        isSupported: document.fullscreenEnabled === true,
         isFullscreen,
         enterFullscreen,
         exitFullscreen,

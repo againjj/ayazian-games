@@ -46,6 +46,7 @@ export const useFullscreen = (targetRef) => {
     }, []);
     const toggleFullscreen = useCallback(async () => (getFullscreenElement() ? exitFullscreen() : enterFullscreen()), [enterFullscreen, exitFullscreen]);
     return {
+        isSupported: document.fullscreenEnabled === true,
         isFullscreen,
         enterFullscreen,
         exitFullscreen,

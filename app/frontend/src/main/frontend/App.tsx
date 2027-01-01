@@ -106,7 +106,7 @@ export const App = ({ gameEntries }: AppProps) => {
     const isLoadingGame = useAppSelector(selectIsLoadingGame);
     const pageRef = useRef<HTMLElement | null>(null);
     const userMenuRef = useRef<HTMLDivElement | null>(null);
-    const { toggleFullscreen } = useFullscreen(pageRef);
+    const { isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen(pageRef);
     const [activeGameSlug, setActiveGameSlug] = useState<string | null>(null);
     const [selectedLobbyGameSlug, setSelectedLobbyGameSlug] = useState(visibleGameEntries[0]?.identity.slug ?? "");
     const [publicGames, setPublicGames] = useState<PublicGameListing[]>([]);
@@ -357,7 +357,7 @@ export const App = ({ gameEntries }: AppProps) => {
                 }
                 const gameId = await entry.lifecycle.startGame(dispatch, gameSlug, normalizeStartOptions(options));
                 if (gameId) {
-                    navigateToGame(gameId, { gameSlug });
+                    await navigateToGame(gameId, { gameSlug });
                 }
             } catch (error) {
                 if (isUnauthorizedError(error)) {
@@ -508,20 +508,22 @@ export const App = ({ gameEntries }: AppProps) => {
                     </div>
                     <div className="hero-actions">
                         {isAuthenticated && currentUser ? (
-                            <span className="user-display-name">{currentUser.displayName}</span>
+                            <span className="user-display-name" title={currentUser.displayName}>{currentUser.displayName}</span>
                         ) : null}
-                        <button
-                            id="fullscreen-button"
-                            className="icon-button"
-                            type="button"
-                            title="Full screen"
-                            aria-label="Full screen"
-                            onClick={handleFullscreen}
-                        >
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-                            </svg>
-                        </button>
+                        {isFullscreenSupported ? (
+                            <button
+                                id="fullscreen-button"
+                                className="icon-button"
+                                type="button"
+                                title="Full screen"
+                                aria-label="Full screen"
+                                onClick={handleFullscreen}
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                                </svg>
+                            </button>
+                        ) : null}
                     </div>
                 </div>
             </header>

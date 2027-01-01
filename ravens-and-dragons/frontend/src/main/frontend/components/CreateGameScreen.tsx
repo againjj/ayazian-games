@@ -55,9 +55,6 @@ export const CreateGameScreen = ({ onStartGame }: CreateGameScreenProps) => {
             }
             sidePanel={
                 <>
-                    <div className="page-header-copy">
-                        <h2>Game configuration</h2>
-                    </div>
                     <GameSetupControls
                         availableRuleConfigurations={availableRuleConfigurations}
                         selectedRuleConfigurationId={selectedRuleConfigurationId}

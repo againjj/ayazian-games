@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAppDispatch, useAppSelector } from "../app/hooks.js";
 import { selectAuthLoadState, selectCurrentUser, selectIsAuthenticated } from "../features/auth/authSelectors.js";
-import { gameActions, selectGameView } from "ravens-and-dragons-frontend/app-integration";
+import { gameActions } from "ravens-and-dragons-frontend/app-integration";
 import type { GameEntry } from "@ayaziangames/platform-frontend/game-entry";
 import { createResponseError, isServerUnavailableError, isUnauthorizedError, notifyAuthSessionExpired, notifyServerUnavailable } from "@ayaziangames/platform-frontend/api-client";
 import type { AppDispatch } from "../app/store.js";
@@ -22,6 +22,11 @@ interface ParsedRoute {
 
 interface RouteGameMetadata {
     gameSlug?: string;
+}
+
+interface GameNavigationRequest {
+    gameId: string;
+    sourcePath: string;
 }
 
 type RouteGameResolution =
@@ -93,7 +98,7 @@ export const useGameRoute = (
     navigateToLobby: (mode?: NavigationMode) => void;
     navigateToCreate: (gameSlug: string, mode?: NavigationMode) => void;
     navigateToProfile: (mode?: NavigationMode) => void;
-    navigateToGame: (gameId: string, options?: { mode?: NavigationMode; loadGame?: boolean; gameSlug?: string }) => void;
+    navigateToGame: (gameId: string, options?: { mode?: NavigationMode; loadGame?: boolean; gameSlug?: string }) => Promise<void>;
     openGameFromLobby: (gameId: string) => Promise<{ opened: boolean; errorMessage?: string }>;
     createGameSlug: string | null;
     currentGameId: string | null;
@@ -102,11 +107,11 @@ export const useGameRoute = (
     const authLoadState = useAppSelector(selectAuthLoadState);
     const isAuthenticated = useAppSelector(selectIsAuthenticated);
     const currentUser = useAppSelector(selectCurrentUser);
-    const view = useAppSelector(selectGameView);
     const [locationPath, setLocationPath] = useState(getCurrentLocationPath);
     const [resolvingGameRouteId, setResolvingGameRouteId] = useState<string | null>(null);
     const [openedRouteGameId, setOpenedRouteGameId] = useState<string | null>(null);
     const openedRouteGameIdRef = useRef<string | null>(null);
+    const pendingNavigationRef = useRef<GameNavigationRequest | null>(null);
     const currentRoute = useMemo(() => parseRoute(locationPath), [locationPath]);
     const gameEntriesBySlug = useMemo(
         () => new Map(gameEntries.map((entry) => [entry.identity.slug, entry])),
@@ -122,9 +127,21 @@ export const useGameRoute = (
     };
 
     const clearActiveGameSelection = () => {
+        pendingNavigationRef.current = null;
         openedRouteGameIdRef.current = null;
         setOpenedRouteGameId(null);
         setActiveGameSlug(null);
+        setResolvingGameRouteId(null);
+    };
+
+    const isCurrentNavigation = (request: GameNavigationRequest): boolean =>
+        pendingNavigationRef.current === request && getCurrentLocationPath() === request.sourcePath;
+
+    const activateLoadedGame = (entry: GameEntry<AppDispatch>, gameId: string) => {
+        pendingNavigationRef.current = null;
+        setActiveGameSlug(entry.identity.slug);
+        openedRouteGameIdRef.current = gameId;
+        setOpenedRouteGameId(gameId);
         setResolvingGameRouteId(null);
     };
 
@@ -160,7 +177,7 @@ export const useGameRoute = (
         updateRoutePath("/profile", mode);
     };
 
-    const navigateToGame = (
+    const navigateToGame = async (
         gameId: string,
         options: { mode?: NavigationMode; loadGame?: boolean; gameSlug?: string } = {}
     ) => {
@@ -168,15 +185,17 @@ export const useGameRoute = (
         const entry = options.gameSlug ? gameEntriesBySlug.get(options.gameSlug) ?? null : gameEntry;
         if (!entry) return;
         const targetPath = entry.routes.buildPlayPath(trimmedGameId);
-        setActiveGameSlug(entry.identity.slug);
-        openedRouteGameIdRef.current = trimmedGameId;
-        setOpenedRouteGameId(trimmedGameId);
-        setResolvingGameRouteId(null);
+        clearActiveGameSelection();
         clearCreateDraft();
         updateRoutePath(targetPath, options.mode ?? "push");
+        const request = { gameId: trimmedGameId, sourcePath: getCurrentLocationPath() };
+        pendingNavigationRef.current = request;
+        setResolvingGameRouteId(trimmedGameId);
         if (options.loadGame ?? true) {
-            entry.lifecycle.openGame(dispatch, trimmedGameId);
+            await entry.lifecycle.openGame(dispatch, trimmedGameId);
         }
+        if (!isCurrentNavigation(request)) return;
+        activateLoadedGame(entry, trimmedGameId);
     };
 
     const openGameFromLobby = async (gameId: string): Promise<{ opened: boolean; errorMessage?: string }> => {
@@ -188,7 +207,11 @@ export const useGameRoute = (
             };
         }
 
+        const request = { gameId: trimmedGameId, sourcePath: getCurrentLocationPath() };
+        pendingNavigationRef.current = request;
+        setResolvingGameRouteId(trimmedGameId);
         const resolution = await resolveGameEntryForGameId(trimmedGameId);
+        if (!isCurrentNavigation(request)) return { opened: false };
         if (resolution.kind === "unauthorized") {
             notifyAuthSessionExpired();
             clearActiveGameSelection();
@@ -213,9 +236,9 @@ export const useGameRoute = (
         }
 
         const entry = resolution.entry;
-        setActiveGameSlug(entry.identity.slug);
         clearCreateDraft();
         const opened = await entry.lifecycle.openGame(dispatch, trimmedGameId);
+        if (!isCurrentNavigation(request)) return { opened: false };
         if (opened === false) {
             dispatch(gameActions.feedbackMessageSet(null));
             clearActiveGameSelection();
@@ -225,9 +248,7 @@ export const useGameRoute = (
             };
         }
 
-        openedRouteGameIdRef.current = trimmedGameId;
-        setOpenedRouteGameId(trimmedGameId);
-        setResolvingGameRouteId(null);
+        activateLoadedGame(entry, trimmedGameId);
         updateRoutePath(entry.routes.buildPlayPath(trimmedGameId), "push");
         return { opened: true };
     };
@@ -259,7 +280,7 @@ export const useGameRoute = (
 
     const openRouteGame = (gameId: string, mode?: NavigationMode) => {
         const trimmedGameId = gameId.trim();
-        if (openedRouteGameIdRef.current === trimmedGameId) {
+        if (openedRouteGameIdRef.current === trimmedGameId || pendingNavigationRef.current?.gameId === trimmedGameId) {
             return;
         }
         const targetPath = `/g/${encodeURIComponent(trimmedGameId)}`;
@@ -269,12 +290,11 @@ export const useGameRoute = (
         if (mode) {
             updateRoutePath(targetPath, mode);
         }
+        const request = { gameId: trimmedGameId, sourcePath: getCurrentLocationPath() };
+        pendingNavigationRef.current = request;
         setResolvingGameRouteId(trimmedGameId);
-        void resolveGameEntryForGameId(gameId).then((resolution) => {
-            const activeRoute = parseRoute(getCurrentLocationPath());
-            if (activeRoute.kind !== "game" || activeRoute.gameId !== trimmedGameId) {
-                return;
-            }
+        void resolveGameEntryForGameId(gameId).then(async (resolution) => {
+            if (!isCurrentNavigation(request)) return;
             if (resolution.kind === "unauthorized") {
                 notifyAuthSessionExpired();
                 clearAllActiveGameViews();
@@ -293,11 +313,9 @@ export const useGameRoute = (
                 return;
             }
             const entry = resolution.entry;
-            setActiveGameSlug(entry.identity.slug);
-            entry.lifecycle.openGame(dispatch, gameId);
-            openedRouteGameIdRef.current = trimmedGameId;
-            setOpenedRouteGameId(trimmedGameId);
-            setResolvingGameRouteId(null);
+            await entry.lifecycle.openGame(dispatch, trimmedGameId);
+            if (!isCurrentNavigation(request)) return;
+            activateLoadedGame(entry, trimmedGameId);
         });
     };
 
@@ -393,7 +411,7 @@ export const useGameRoute = (
         if (locationPath.startsWith("/login")) {
             return "loading";
         }
-        if (currentRoute.kind === "game" && currentRoute.gameId === resolvingGameRouteId) {
+        if (currentRoute.kind === "game" && resolvingGameRouteId !== null) {
             return "loading";
         }
         if (currentRoute.kind === "game" && currentRoute.gameId && openedRouteGameId !== currentRoute.gameId) {
@@ -408,8 +426,8 @@ export const useGameRoute = (
         if (currentRoute.kind === "game") {
             return "game";
         }
-        return view === "game" ? "game" : "lobby";
-    }, [authLoadState, currentRoute.gameId, currentRoute.kind, isAuthenticated, locationPath, openedRouteGameId, resolvingGameRouteId, view]);
+        return "lobby";
+    }, [authLoadState, currentRoute.gameId, currentRoute.kind, isAuthenticated, locationPath, openedRouteGameId, resolvingGameRouteId]);
 
     return {
         page,

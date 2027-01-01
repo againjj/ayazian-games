@@ -42,13 +42,6 @@ export const LobbyScreen = ({
 
     return (
         <section className="lobby-layout">
-            <section className="panel page-header-panel">
-                <div className="page-header-copy">
-                    <h2>Game Lobby</h2>
-                    <p>Start a shared session for a new matchup or rejoin one with its game ID.</p>
-                </div>
-            </section>
-
             <div className="lobby-grid">
                 <section className="lobby-card">
                     <div className="lobby-card-copy">
@@ -164,7 +157,7 @@ export const LobbyScreen = ({
             </div>
 
             <p className="lobby-feedback" aria-live="polite">
-                {feedbackMessage ?? " "}
+                {feedbackMessage}
             </p>
             {openErrorMessage ? (
                 <div

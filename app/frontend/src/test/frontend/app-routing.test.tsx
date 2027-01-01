@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -9,6 +9,7 @@ import { authActions } from "../../main/frontend/features/auth/authSlice.js";
 import { createGameView } from "./fixtures.js";
 import { renderWithStore } from "./test-utils.js";
 import type { GameEntry } from "@ayaziangames/platform-frontend/game-entry";
+import { gameActions } from "ravens-and-dragons-frontend/app-integration";
 
 const {
     fetchAuthSessionMock,
@@ -20,7 +21,8 @@ const {
     openPlayerGamesStreamMock,
     loginAsGuestMock,
     logoutRequestMock,
-    sendGameCommandRequestMock
+    sendGameCommandRequestMock,
+    useFullscreenMock
 } = vi.hoisted(() => ({
     fetchAuthSessionMock: vi.fn(),
     createGameSessionMock: vi.fn(),
@@ -31,7 +33,8 @@ const {
     openPlayerGamesStreamMock: vi.fn(),
     loginAsGuestMock: vi.fn(),
     logoutRequestMock: vi.fn(),
-    sendGameCommandRequestMock: vi.fn()
+    sendGameCommandRequestMock: vi.fn(),
+    useFullscreenMock: vi.fn()
 }));
 
 vi.mock("ravens-and-dragons-frontend/game-client", () => ({
@@ -79,9 +82,7 @@ vi.mock("ravens-and-dragons-frontend/useBoardSizing", () => ({
 }));
 
 vi.mock("@ayaziangames/platform-frontend/hooks/useFullscreen", () => ({
-    useFullscreen: () => ({
-        toggleFullscreen: async () => ({ message: null })
-    })
+    useFullscreen: useFullscreenMock
 }));
 
 const makeTestGameEntry = (
@@ -120,8 +121,18 @@ const makeTestGameEntry = (
     }
 });
 
+const deferredGameLoad = () => {
+    let resolve: (opened: boolean) => void = () => {};
+    const promise = new Promise<boolean>((complete) => { resolve = complete; });
+    return { promise, resolve };
+};
+
 describe("App routing", () => {
     beforeEach(() => {
+        useFullscreenMock.mockReturnValue({
+            isSupported: true,
+            toggleFullscreen: async () => ({ message: null })
+        });
         fetchAuthSessionMock.mockReset();
         createGameSessionMock.mockReset();
         fetchGameViewMock.mockReset();
@@ -373,7 +384,7 @@ describe("App routing", () => {
             window.dispatchEvent(new PopStateEvent("popstate"));
         });
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         resolveGameMetadata({
             ok: true,
             json: async () => ({ gameSlug: "tic-tac-toe" })
@@ -444,7 +455,7 @@ describe("App routing", () => {
 
         renderWithStore(<App gameEntries={[ravensGame]} />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         expect(window.location.pathname).toBe("/lobby");
         expect(document.title).toBe("Ayazian Games");
         expect(ravensOpenGame).not.toHaveBeenCalled();
@@ -465,7 +476,7 @@ describe("App routing", () => {
         await waitFor(() => {
             expect(window.location.pathname).toBe("/ravens-and-dragons/create");
         });
-        expect(await screen.findByRole("heading", { name: "Game configuration", level: 2 })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Start Game" })).toBeInTheDocument();
         expect(document.title).toBe("Ayazian Games: Create Ravens and Dragons");
     });
 
@@ -481,7 +492,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         expect(window.location.pathname).toBe("/lobby");
         expect(document.title).toBe("Ayazian Games");
         expect(screen.getByRole("heading", { name: "Ayazian Games", level: 1 })).toBeInTheDocument();
@@ -545,7 +556,7 @@ describe("App routing", () => {
             }
         });
 
-        expect(await screen.findByRole("heading", { name: "Game configuration", level: 2 })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Start Game" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Start Game" })).toBeEnabled();
         await user.click(screen.getByRole("button", { name: "Start Game" }));
 
@@ -591,7 +602,7 @@ describe("App routing", () => {
             }
         });
 
-        expect(await screen.findByRole("heading", { name: "Game configuration", level: 2 })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Start Game" })).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Start Game" }));
 
         expect(window.location.pathname).toBe("/ravens-and-dragons/create");
@@ -616,7 +627,7 @@ describe("App routing", () => {
 
         const { store } = renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game configuration", level: 2 });
+        await screen.findByRole("button", { name: "Start Game" });
         expect(store.getState().createGame.isActive).toBe(true);
 
         window.history.pushState({}, "", "/lobby");
@@ -637,6 +648,156 @@ describe("App routing", () => {
         expect(new URLSearchParams(window.location.search).get("next")).toBe("/");
     });
 
+    test("opening from the lobby preserves the lobby until the game mounts once at its final URL", async () => {
+        const user = userEvent.setup();
+        const load = deferredGameLoad();
+        const mounts = vi.fn();
+        const entry = makeTestGameEntry("ravens-and-dragons", "Ravens and Dragons", () => undefined);
+        entry.components.PlayScreen = () => {
+            useEffect(() => { mounts(window.location.pathname); }, []);
+            return <h1>Ready game</h1>;
+        };
+        entry.lifecycle.openGame = (dispatch, id) => {
+            dispatch(gameActions.gameLoadRequested(id));
+            return load.promise;
+        };
+        fetchAuthSessionMock.mockResolvedValue({
+            authenticated: true, user: createGameView().currentUser
+        });
+        window.history.pushState({}, "", "/lobby");
+        renderWithStore(<App gameEntries={[entry]} />);
+        const lobby = await screen.findByRole("heading", { name: "Start Fresh" });
+        const menu = screen.getByRole("button", { name: "Menu" });
+
+        await user.type(screen.getByLabelText("Game ID"), "QRVWXC2");
+        await user.click(screen.getByRole("button", { name: "Open Game" }));
+
+        expect(screen.getByRole("heading", { name: "Start Fresh" })).toBe(lobby);
+        expect(mounts).not.toHaveBeenCalled();
+        await act(async () => { load.resolve(true); });
+        await screen.findByRole("heading", { name: "Ready game" });
+        expect(mounts.mock.calls).toEqual([["/g/QRVWXC2"]]);
+        expect(screen.getByRole("button", { name: "Menu" })).toBe(menu);
+    });
+
+    test.each(["direct", "history"])("%s game navigation waits for the view before mounting", async (navigation) => {
+        const load = deferredGameLoad();
+        const entry = makeTestGameEntry("ravens-and-dragons", "Ravens and Dragons", () => undefined);
+        const openGame = vi.fn(() => load.promise);
+        entry.lifecycle.openGame = openGame;
+        fetchAuthSessionMock.mockResolvedValue({ authenticated: true, user: createGameView().currentUser });
+        window.history.pushState({}, "", navigation === "direct" ? "/g/QRVWXC2" : "/lobby");
+        renderWithStore(<App gameEntries={[entry]} />);
+        if (navigation === "history") {
+            await screen.findByRole("heading", { name: "Start Fresh" });
+            act(() => {
+                window.history.pushState({}, "", "/g/QRVWXC2");
+                window.dispatchEvent(new PopStateEvent("popstate"));
+            });
+        }
+        await waitFor(() => { expect(openGame).toHaveBeenCalledTimes(1); });
+        expect(screen.queryByRole("heading", { name: "Ravens and Dragons game" })).not.toBeInTheDocument();
+        expect(screen.getByText("Loading...")).toBeInTheDocument();
+        act(() => { window.dispatchEvent(new PopStateEvent("popstate")); });
+        expect(openGame).toHaveBeenCalledTimes(1);
+
+        await act(async () => { load.resolve(true); });
+        const game = await screen.findByRole("heading", { name: "Ravens and Dragons game" });
+        act(() => { window.dispatchEvent(new PopStateEvent("popstate")); });
+        expect(screen.getByRole("heading", { name: "Ravens and Dragons game" })).toBe(game);
+        expect(openGame).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([false, true])("created game waits for its view; leaving during loading: %s", async (leaveDuringLoad) => {
+        const user = userEvent.setup();
+        const load = deferredGameLoad();
+        const entry = makeTestGameEntry("ravens-and-dragons", "Ravens and Dragons", () => undefined);
+        entry.components.CreateScreen = ({ onStartGame }) => <button onClick={() => onStartGame()}>Start</button>;
+        entry.lifecycle.startGame = async () => "QRVWXC2";
+        const openGame = vi.fn(() => load.promise);
+        entry.lifecycle.openGame = openGame;
+        fetchAuthSessionMock.mockResolvedValue({ authenticated: true, user: createGameView().currentUser });
+        window.history.pushState({}, "", "/ravens-and-dragons/create");
+        renderWithStore(<App gameEntries={[entry]} />);
+        await user.click(await screen.findByRole("button", { name: "Start" }));
+        await waitFor(() => { expect(openGame).toHaveBeenCalledTimes(1); });
+        expect(screen.getByText("Loading...")).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Ravens and Dragons game" })).not.toBeInTheDocument();
+        if (leaveDuringLoad) {
+            await user.click(screen.getByRole("link", { name: "Ayazian Games" }));
+            await screen.findByRole("heading", { name: "Start Fresh" });
+        }
+        await act(async () => { load.resolve(true); });
+        if (leaveDuringLoad) {
+            expect(window.location.pathname).toBe("/lobby");
+            expect(screen.getByRole("heading", { name: "Start Fresh" })).toBeInTheDocument();
+        } else {
+            expect(window.location.pathname).toBe("/g/QRVWXC2");
+            expect(screen.getByRole("heading", { name: "Ravens and Dragons game" })).toBeInTheDocument();
+        }
+    });
+
+    test("leaving the lobby while opening a game prevents the completed load from navigating", async () => {
+        const user = userEvent.setup();
+        const load = deferredGameLoad();
+        const entry = makeTestGameEntry("ravens-and-dragons", "Ravens and Dragons", () => undefined);
+        const openGame = vi.fn(() => load.promise);
+        entry.lifecycle.openGame = openGame;
+        fetchAuthSessionMock.mockResolvedValue({ authenticated: true, user: createGameView().currentUser });
+        window.history.pushState({}, "", "/lobby");
+        renderWithStore(<App gameEntries={[entry]} />);
+        await screen.findByRole("heading", { name: "Start Fresh" });
+        await user.type(screen.getByLabelText("Game ID"), "QRVWXC2");
+        await user.click(screen.getByRole("button", { name: "Open Game" }));
+        await waitFor(() => { expect(openGame).toHaveBeenCalledTimes(1); });
+        await user.click(screen.getByRole("button", { name: "Create Game" }));
+        await screen.findByRole("heading", { name: "Ravens and Dragons" });
+        await act(async () => { load.resolve(true); });
+        expect(window.location.pathname).toBe("/ravens-and-dragons/create");
+        expect(screen.queryByRole("heading", { name: "Ravens and Dragons game" })).not.toBeInTheDocument();
+    });
+
+    test.each([
+        { error: Object.assign(new Error("Unauthorized"), { status: 401 }), destination: "login" },
+        { error: new TypeError("Failed to fetch"), destination: "Server Unavailable" },
+        { error: new Error("Game not found"), destination: "Action Error" }
+    ])("game-view failure preserves its error destination: $destination", async ({ error, destination }) => {
+        fetchAuthSessionMock.mockResolvedValue({ authenticated: true, user: createGameView().currentUser });
+        fetchGameViewMock.mockRejectedValue(error);
+        window.history.pushState({}, "", "/g/QRVWXC2");
+        renderWithStore(<App />);
+        if (destination === "login") {
+            await screen.findByRole("button", { name: "Continue as Guest" });
+            expect(window.location.pathname).toBe("/login");
+        } else {
+            await screen.findByRole("dialog", { name: destination });
+        }
+    });
+
+    test("late game data cannot replace the lobby after leaving a loading game route", async () => {
+        const load = deferredGameLoad();
+        const entry = makeTestGameEntry("ravens-and-dragons", "Ravens and Dragons", () => undefined);
+        const openGame = vi.fn(async (dispatch: AppDispatch, id: string) => {
+            await load.promise;
+            dispatch(gameActions.gameLoadRequested(id));
+            return true;
+        });
+        entry.lifecycle.openGame = openGame;
+        fetchAuthSessionMock.mockResolvedValue({ authenticated: true, user: createGameView().currentUser });
+        window.history.pushState({}, "", "/g/QRVWXC2");
+        renderWithStore(<App gameEntries={[entry]} />);
+        await waitFor(() => { expect(openGame).toHaveBeenCalledTimes(1); });
+        act(() => {
+            window.history.pushState({}, "", "/lobby");
+            window.dispatchEvent(new PopStateEvent("popstate"));
+        });
+        const lobby = await screen.findByRole("heading", { name: "Start Fresh" });
+        await act(async () => { load.resolve(true); });
+        expect(window.location.pathname).toBe("/lobby");
+        expect(screen.getByRole("heading", { name: "Start Fresh" })).toBe(lobby);
+        expect(screen.queryByRole("heading", { name: "Ravens and Dragons game" })).not.toBeInTheDocument();
+    });
+
     test("opening a game from /lobby updates the URL", async () => {
         const user = userEvent.setup();
         fetchAuthSessionMock.mockResolvedValue({
@@ -652,7 +813,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         await user.type(screen.getByLabelText("Game ID"), "QRVWXC2");
         await user.click(screen.getByRole("button", { name: "Open Game" }));
 
@@ -680,7 +841,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         await user.type(screen.getByLabelText("Game ID"), "MISSING");
         await user.click(screen.getByRole("button", { name: "Open Game" }));
 
@@ -744,7 +905,7 @@ describe("App routing", () => {
         await waitFor(() => {
             expect(window.location.pathname).toBe("/lobby");
         });
-        expect(screen.getByRole("heading", { name: "Game Lobby" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Start Fresh" })).toBeInTheDocument();
     });
 
     test("header title returns the app to /lobby", async () => {
@@ -768,7 +929,17 @@ describe("App routing", () => {
         await waitFor(() => {
             expect(window.location.pathname).toBe("/lobby");
         });
-        expect(screen.getByRole("heading", { name: "Game Lobby" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Start Fresh" })).toBeInTheDocument();
+    });
+
+    test.each([true, false, undefined])("fullscreen button availability follows browser support: %s", async (isSupported) => {
+        useFullscreenMock.mockReturnValue({ isSupported });
+        window.history.pushState({}, "", "/login");
+
+        renderWithStore(<App />);
+
+        await waitFor(() => expect(fetchAuthSessionMock).toHaveBeenCalled());
+        expect(screen.queryByRole("button", { name: "Full screen" }) !== null).toBe(isSupported === true);
     });
 
     test("game header shows actions in the shared order and hides profile destination buttons only on that page", async () => {
@@ -813,7 +984,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         const trigger = screen.getByRole("button", { name: "Menu" });
 
         await user.click(trigger);
@@ -950,7 +1121,7 @@ describe("App routing", () => {
 
         const { store } = renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         expect(openPlayerGamesStreamMock).toHaveBeenCalledTimes(1);
 
         act(() => {
@@ -989,7 +1160,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         expect(fetchAuthSessionMock).toHaveBeenCalledTimes(1);
 
         act(() => {
@@ -1014,7 +1185,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         await waitFor(() => {
             expect(screen.getByRole("dialog", { name: "Server Unavailable" })).toBeInTheDocument();
         });
@@ -1201,7 +1372,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         expect(screen.queryByRole("button", { name: "Profile" })).not.toBeInTheDocument();
     });
 
@@ -1237,7 +1408,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         expect(screen.getByRole("combobox", { name: "Game" })).toBeVisible();
         expect(screen.getByRole("option", { name: "Ravens and Dragons" })).toBeInTheDocument();
         expect(screen.getByRole("option", { name: "Tic-Tac-Toe" })).toBeInTheDocument();
@@ -1247,7 +1418,7 @@ describe("App routing", () => {
         await waitFor(() => {
             expect(window.location.pathname).toBe("/ravens-and-dragons/create");
         });
-        expect(await screen.findByRole("heading", { name: "Game configuration", level: 2 })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Start Game" })).toBeInTheDocument();
     });
 
     test("selecting Tic-Tac-Toe from the lobby opens the Tic-Tac-Toe create route", async () => {
@@ -1264,7 +1435,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         await user.selectOptions(screen.getByLabelText("Game"), "tic-tac-toe");
         await user.click(screen.getByRole("button", { name: "Create Game" }));
 
@@ -1293,11 +1464,11 @@ describe("App routing", () => {
 
         renderWithStore(<App gameEntries={[statefulGame, noHookGame]} />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         expect(screen.getByLabelText("Game")).toHaveValue("stateful-game");
         await user.selectOptions(screen.getByLabelText("Game"), "no-hook-game");
 
-        expect(screen.getByRole("heading", { name: "Game Lobby" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Start Fresh" })).toBeInTheDocument();
         expect(screen.getByLabelText("Game")).toHaveValue("no-hook-game");
         expect(screen.getByRole("button", { name: "Create Game" })).toBeEnabled();
     });
@@ -1317,7 +1488,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         await user.type(screen.getByLabelText("Game ID"), "QRVWXC2");
         await user.click(screen.getByRole("button", { name: "Open Game" }));
 
@@ -1329,7 +1500,7 @@ describe("App routing", () => {
         await waitFor(() => {
             expect(window.location.pathname).toBe("/lobby");
         });
-        expect(screen.getByRole("heading", { name: "Game Lobby" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Start Fresh" })).toBeInTheDocument();
     });
 
     test("browser forward after returning to the lobby reopens the game route", async () => {
@@ -1347,7 +1518,7 @@ describe("App routing", () => {
 
         renderWithStore(<App />);
 
-        await screen.findByRole("heading", { name: "Game Lobby" });
+        await screen.findByRole("heading", { name: "Start Fresh" });
         await user.type(screen.getByLabelText("Game ID"), "QRVWXC2");
         await user.click(screen.getByRole("button", { name: "Open Game" }));
         await screen.findByRole("region", { name: "Game information" });

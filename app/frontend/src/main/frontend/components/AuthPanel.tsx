@@ -69,13 +69,6 @@ export const AuthPanel = ({
     return (
         <>
             <section className="auth-layout">
-                <section className="panel page-header-panel">
-                    <div className="page-header-copy">
-                        <h2>Welcome</h2>
-                        <p>You need to log in before playing a game.</p>
-                    </div>
-                </section>
-
                 <section className="auth-grid" aria-label="Sign in options">
                     <section className="panel auth-panel">
                         <div className="lobby-card-copy">

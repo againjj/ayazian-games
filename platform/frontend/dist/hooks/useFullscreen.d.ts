@@ -4,6 +4,7 @@ export interface FullscreenResult {
     message?: string;
 }
 export interface FullscreenControls {
+    isSupported: boolean;
     isFullscreen: boolean;
     enterFullscreen: () => Promise<FullscreenResult>;
     exitFullscreen: () => Promise<FullscreenResult>;

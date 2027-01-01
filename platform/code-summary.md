@@ -22,6 +22,7 @@ Sources live in `backend/src/main/kotlin/com/ayaziangames`.
 `frontend/src/main/frontend` exports auth types/API helpers, game-entry contracts, route/browser helpers,
 status-aware request errors, and the shared player picker. Games supply their own seating policy.
 Session-expired and server-unavailable events let the shell handle failures consistently.
+The fullscreen hook exposes browser support so the shell can hide unavailable controls.
 
 Backend and frontend tests live under their respective `src/test` directories.
 The parent exposes `testBackend`, `testFrontend`, and `test`.

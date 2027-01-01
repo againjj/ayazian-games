@@ -126,9 +126,7 @@ export const GameSetupControls = ({
                         <button type="button" className="capture-help-button" aria-label="About explicit captures"
                             aria-describedby="explicit-captures-tooltip">?</button>
                         <span id="explicit-captures-tooltip" role="tooltip">
-                            Mark captures yourself and press End Turn. Unmarked pieces remain on the board.
-                            You may expose any of your pieces to capture; your opponent can capture one or more of them
-                            or make a move to decline, then press End Turn.
+                            Players choose which pieces to capture, and self-capturing moves are allowed.
                         </span>
                     </span>
                 </div>

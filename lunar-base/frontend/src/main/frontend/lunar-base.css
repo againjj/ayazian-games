@@ -19,13 +19,14 @@
 
 .lunar-create-panel {
     display: grid;
-    gap: 16px;
+    gap: var(--panel-gap);
     max-width: 440px;
 }
 
 .lunar-create-options {
+    container-type: inline-size;
     display: grid;
-    gap: 12px;
+    gap: var(--control-gap);
 }
 
 .lunar-create-row {
@@ -178,6 +179,7 @@
 }
 
 .lunar-reveal-dimmer {
+    min-height: 0;
     position: absolute;
     inset: 0;
     z-index: 30;
@@ -224,6 +226,9 @@
 }
 
 .lunar-zoom-control {
+    max-width: calc(100% - 56px);
+    flex-wrap: wrap;
+    justify-content: flex-end;
     position: absolute;
     right: 28px;
     top: 28px;
@@ -234,8 +239,9 @@
 }
 
 .lunar-zoom-control input {
-    min-width: 52px;
-    width: 64px;
+    min-height: var(--control-min-height);
+    min-width: 0;
+    width: 4rem;
     text-align: center;
     padding: 5px 8px;
     background: rgba(255, 255, 255, 0.92);
@@ -243,6 +249,7 @@
     border-radius: 6px;
     color: #0f172a;
     font: inherit;
+    line-height: var(--control-line-height);
 }
 
 .lunar-table-surface {
@@ -1027,7 +1034,7 @@
     }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 500px) {
     .page-content:has(.lunar-page) {
         height: auto;
         min-height: 100%;

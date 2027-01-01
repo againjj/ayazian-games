@@ -147,7 +147,12 @@
     background: transparent;
 }
 
+.ravens-page .game-information {
+    container-type: inline-size;
+}
+
 .ravens-page .create-config-panel {
+    container-type: inline-size;
     position: relative;
     z-index: 1;
     overflow: visible;
@@ -165,13 +170,16 @@
 
 .ravens-page .wrapping-select { min-width: 0; }
 .ravens-page .select-value {
-    display: block;
+    display: flex;
+    align-items: center;
+    min-height: var(--control-min-height);
+    line-height: var(--control-line-height);
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
     border: 1px solid rgba(46, 48, 78, 0.14);
     border-radius: 16px;
-    padding: 6px 36px 6px 14px;
+    padding: 0.375rem 2.25rem 0.375rem 0.875rem;
     background: rgba(255, 255, 255, 0.92);
 }
 .ravens-page .wrapping-select select {
@@ -227,8 +235,8 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
-.ravens-page .seat-summary-line.dragons-first .seat-summary-item:first-child { grid-column: 2; grid-row: 1; }
-.ravens-page .seat-summary-line.dragons-first .seat-summary-item:last-child { grid-column: 1; grid-row: 1; }
+.ravens-page .seat-summary-line.dragons-first .seat-summary-item:first-child { order: 2; }
+.ravens-page .seat-summary-line.dragons-first .seat-summary-item:last-child { order: 1; }
 .ravens-page .turn-history { flex: 1; height: auto; display: block; }
 .ravens-page .move-list-row { grid-template-columns: 2.1rem minmax(0, 1fr) minmax(0, 1fr); }
 .ravens-page .move-list-cell { overflow-wrap: anywhere; }
@@ -248,6 +256,7 @@
 .ravens-page .explicit-captures-control { display: flex; align-items: center; gap: 8px; }
 .ravens-page .capture-help { position: relative; }
 .ravens-page .capture-help-button {
+    min-height: 0;
     width: 24px;
     height: 24px;
     padding: 0;
@@ -312,4 +321,16 @@
 .ravens-page .square[data-dragging] .piece {
     pointer-events: none;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+@container (max-width: 22rem) {
+    .ravens-page .seat-summary-line {
+        grid-template-columns: minmax(0, 1fr);
+        padding-left: 0;
+    }
+
+    .ravens-page .create-config-panel .control-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.375rem;
+    }
 }

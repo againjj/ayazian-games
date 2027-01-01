@@ -17,9 +17,14 @@ Sources live in `frontend/src/main/frontend`.
 
 - `App.tsx` owns authentication bootstrap, login/lobby/profile routes, shared navigation, game-entry selection,
   and shell-level error handling. Available games are filtered against the server's registered modules.
+- `hooks/useGameRoute.ts` coordinates URL changes and game loading. Play screens mount with their final game ID
+  after loading settles; superseded navigation requests cannot activate a destination.
 - `app/store.ts` assembles app auth and Ravens integration reducers; `features/auth/` owns browser auth/profile state.
 - `features/playerGames/playerGamesClient.ts` loads and streams seated games for turn-aware navigation.
-- `styles/styles.css` owns shared shell and layout styles; game packages own detailed game styling.
+- `styles/styles.css` owns shared shell/layout styles: fluid rem-based spacing/headings, container-aware forms,
+  a shared 2.375rem button/form minimum height, and a single-row header with truncating usernames. Game packages own detailed game styling.
+  Page columns compress above 500 CSS pixels; phone layouts apply at 500 pixels and below.
+  The shell hides fullscreen controls when the browser reports them unavailable.
 - `frontend/build.gradle.kts` builds the Vite bundle and prepares imported game-package dependencies.
 
 Backend tests cover assembled-service wiring; frontend tests cover shell, auth, lobby, profile, and routing.

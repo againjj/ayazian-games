@@ -50,6 +50,10 @@ When a game uses command-only public data, the immediate game stream event can i
 
 ## Shared Frontend APIs
 
+`@ayaziangames/platform-frontend/hooks/useFullscreen` exports `useFullscreen(targetRef)`. Its `isSupported` flag
+reflects `document.fullscreenEnabled`; hide fullscreen controls when false. Enter, exit, and toggle operations
+return an `{ ok, message? }` result so callers can report failed requests.
+
 `@ayaziangames/platform-frontend/game-entry` exports the `GameEntry` contract. A game entry supplies create/play components and lifecycle functions. Create screens should pass `GameStartOptions` to `onStartGame`, including `publiclyListed` plus any game-specific settings.
 
 `@ayaziangames/platform-frontend/player-picker` exports `PlayerPicker`. Use it for Add Player flows instead of duplicating account selection UI. Pass an empty bot list when a game does not support bots.

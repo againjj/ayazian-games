@@ -22,8 +22,8 @@ describe("CreateGameScreen", () => {
         expect(container.querySelector(".create-feedback")).toBeEmptyDOMElement();
         expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
         expect(screen.queryByRole("heading", { name: "Create Game", level: 2 })).toBeNull();
-        const configuration = screen.getByRole("heading", { name: "Game configuration" });
-        expect(configuration).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Game configuration" })).toBeNull();
+        const configuration = screen.getByRole("combobox", { name: "Play Style" });
         expect(screen.getByLabelText("7 by 7 game board").compareDocumentPosition(configuration)
             & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(screen.getByRole("heading", { name: "Rules" })).toBeInTheDocument();
@@ -135,7 +135,8 @@ describe("CreateGameScreen", () => {
         expect(screen.getByLabelText("Explicit captures")).toBeChecked();
         expect(screen.getByRole("button", { name: "About explicit captures" }))
             .toHaveAttribute("aria-describedby", "explicit-captures-tooltip");
-        expect(screen.getByRole("tooltip")).toHaveTextContent("Mark captures yourself and press End Turn");
+        expect(screen.getByRole("tooltip").textContent?.trim())
+            .toBe("Players choose which pieces to capture, and self-capturing moves are allowed.");
         expect(screen.getByText("Ravens are trying to steal the dragons' gold! The dragons need to hide it in a corner to protect it.")).toBeInTheDocument();
         expect(screen.queryByText("Place the pieces before starting the game.")).toBeNull();
         expect(screen.getByRole("button", { name: "Square d4" })).toHaveTextContent("G");

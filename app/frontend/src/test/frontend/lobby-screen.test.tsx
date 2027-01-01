@@ -36,6 +36,9 @@ describe("LobbyScreen", () => {
             />
         );
 
+        expect(screen.queryByRole("heading", { name: "Game Lobby" })).not.toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Start Fresh" })).toBeVisible();
+        expect(screen.getByRole("heading", { name: "Join Game" })).toBeVisible();
         expect(screen.getByRole("combobox", { name: "Game" })).toBeVisible();
         expect(screen.getByRole("option", { name: "Ravens and Dragons" })).toBeInTheDocument();
         expect(screen.getByRole("option", { name: "Lunar Dunes" })).toBeInTheDocument();
@@ -47,6 +50,27 @@ describe("LobbyScreen", () => {
 
         expect(onCreateGame).toHaveBeenCalledWith("ravens-and-dragons");
         expect(onOpenGame).toHaveBeenCalledWith("C7H2RMW");
+    });
+
+    test.each([null, ""])("keeps the live region empty when there is no feedback: %s", (feedbackMessage) => {
+        const { container } = renderWithStore(
+            <LobbyScreen
+                games={[]}
+                publicGames={[]}
+                selectedGameSlug=""
+                feedbackMessage={feedbackMessage}
+                openErrorMessage={null}
+                isLoading={false}
+                onCreateGame={vi.fn()}
+                onDismissOpenError={vi.fn()}
+                onOpenGame={vi.fn()}
+                onSelectGame={vi.fn()}
+            />
+        );
+
+        const feedback = container.querySelector(".lobby-feedback");
+        expect(feedback).toBeEmptyDOMElement();
+        expect(feedback).toHaveAttribute("aria-live", "polite");
     });
 
     test("renders feedback text from the lobby state", () => {
