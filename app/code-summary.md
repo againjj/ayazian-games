@@ -17,6 +17,8 @@ Sources live in `frontend/src/main/frontend`.
 
 - `App.tsx` owns authentication bootstrap, login/lobby/profile routes, shared navigation, game-entry selection,
   and shell-level error handling. Available games are filtered against the server's registered modules.
+  The menu sorts seated games and the current viewed game together by name then ID, and collapses on URL changes.
+  `GameLinkCopyButton` and `helpers/copyGameLink.ts` copy game links as rich text with a labeled plain-text fallback.
 - `hooks/useGameRoute.ts` coordinates URL changes and game loading. Play screens mount with their final game ID
   after loading settles; superseded navigation requests cannot activate a destination.
 - `app/store.ts` assembles app auth and Ravens integration reducers; `features/auth/` owns browser auth/profile state.

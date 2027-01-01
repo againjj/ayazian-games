@@ -182,6 +182,7 @@ body {
 
 .user-menu-panel a,
 .user-menu-panel > span,
+.user-menu-game > span,
 .user-menu-action {
     min-width: 0;
     padding: 0.4375rem 0.5625rem;
@@ -210,6 +211,26 @@ body {
 .user-menu-panel .is-current-page {
     font-weight: 800;
     cursor: default;
+}
+
+.user-menu-game {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.user-menu-game > a,
+.user-menu-game > span {
+    flex: 1;
+    min-width: 0;
+}
+
+.user-menu-copy {
+    flex: none;
+    color: var(--line);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
 }
 
 .user-menu-separator {
@@ -852,6 +873,7 @@ select,
 button,
 .user-menu-panel a,
 .user-menu-panel > span,
+.user-menu-game > span,
 .user-menu-action,
 .checkbox-row,
 .select-shell,

@@ -966,8 +966,82 @@ describe("App routing", () => {
         expect(Array.from(screen.getAllByRole("menuitem")).map((element) => element.textContent?.trim())).toEqual([
             "Profile",
             "Lobby",
+            "Ravens and Dragons: MPQRVWX",
             "Log Out"
         ]);
+    });
+
+    test.each([
+        ["/lobby?view=games", "popstate"],
+        ["/lobby#games", "hashchange"],
+        ["/profile", "popstate"]
+    ])(
+        "URL changes collapse the menu: %s", async (path, eventType) => {
+            const user = userEvent.setup();
+            fetchAuthSessionMock.mockResolvedValue({
+                authenticated: true,
+                user: { id: "guest-1", displayName: "Guest", authType: "guest" }
+            });
+            window.history.pushState({}, "", "/lobby");
+            renderWithStore(<App />);
+            await screen.findByRole("heading", { name: "Start Fresh" });
+            await user.click(screen.getByRole("button", { name: "Menu" }));
+            expect(screen.getByRole("menu")).toBeInTheDocument();
+            act(() => {
+                window.history.pushState({}, "", path);
+                window.dispatchEvent(new Event(eventType));
+            });
+            expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+        }
+    );
+
+    test("spectated games sort among seated games by name and then ID", async () => {
+        const user = userEvent.setup();
+        fetchAuthSessionMock.mockResolvedValue({
+            authenticated: true,
+            user: { id: "spectator", displayName: "Spectator", authType: "guest" }
+        });
+        fetchPlayerGamesMock.mockResolvedValue([
+            { gameId: "ZZZZZZZ", gameSlug: "gin-rummy", gameName: "Gin Rummy", isCurrentUserTurn: false },
+            { gameId: "AAAAAAA", gameSlug: "ravens-and-dragons", gameName: "Ravens and Dragons", isCurrentUserTurn: false },
+            { gameId: "ZZZZZZZ2", gameSlug: "ravens-and-dragons", gameName: "Ravens and Dragons", isCurrentUserTurn: true },
+            { gameId: "AAAAAAA2", gameSlug: "tic-tac-toe", gameName: "Tic-Tac-Toe", isCurrentUserTurn: false }
+        ]);
+        fetchGameViewMock.mockResolvedValue(createGameView({ id: "MPQRVWX" }));
+        window.history.pushState({}, "", "/g/MPQRVWX");
+        renderWithStore(<App />);
+        await screen.findByRole("region", { name: "Game information" });
+        await user.click(screen.getByRole("button", { name: "Menu" }));
+        expect(screen.getAllByRole("menuitem")
+            .map((item) => item.textContent?.trim())
+            .filter((label) => label?.includes(":"))).toEqual([
+            "Gin Rummy: ZZZZZZZ",
+            "Ravens and Dragons: AAAAAAA",
+            "Ravens and Dragons: MPQRVWX",
+            "YourTurnRavens and Dragons: ZZZZZZZ2",
+            "Tic-Tac-Toe: AAAAAAA2"
+        ]);
+    });
+
+    test("copying a spectator game uses its menu label and leaves the menu open", async () => {
+        const user = userEvent.setup();
+        const writeText = vi.spyOn(navigator.clipboard, "writeText");
+        vi.stubGlobal("ClipboardItem", undefined);
+        fetchAuthSessionMock.mockResolvedValue({
+            authenticated: true,
+            user: { id: "spectator", displayName: "Spectator", authType: "guest" }
+        });
+        fetchGameViewMock.mockResolvedValue(createGameView({ id: "MPQRVWX" }));
+        window.history.pushState({}, "", "/g/MPQRVWX");
+        renderWithStore(<App />);
+        await screen.findByRole("region", { name: "Game information" });
+        await user.click(screen.getByRole("button", { name: "Menu" }));
+        await user.click(screen.getByRole("button", { name: "Copy link to Ravens and Dragons: MPQRVWX" }));
+        expect(writeText).toHaveBeenCalledWith(
+            `Ravens and Dragons: MPQRVWX (${window.location.origin}/g/MPQRVWX)`
+        );
+        expect(screen.getByRole("menu")).toBeInTheDocument();
+        expect(window.location.pathname).toBe("/g/MPQRVWX");
     });
 
     test("user menu closes when clicking the trigger again or clicking outside", async () => {

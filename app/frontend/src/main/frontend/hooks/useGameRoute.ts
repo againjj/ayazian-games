@@ -95,6 +95,7 @@ export const useGameRoute = (
     setActiveGameSlug: (gameSlug: string | null) => void
 ): {
     page: AppPage;
+    locationPath: string;
     navigateToLobby: (mode?: NavigationMode) => void;
     navigateToCreate: (gameSlug: string, mode?: NavigationMode) => void;
     navigateToProfile: (mode?: NavigationMode) => void;
@@ -431,6 +432,7 @@ export const useGameRoute = (
 
     return {
         page,
+        locationPath,
         navigateToLobby,
         navigateToCreate,
         navigateToProfile,

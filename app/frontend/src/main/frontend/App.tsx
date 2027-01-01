@@ -5,6 +5,7 @@ import ayazianGamesLogoUrl from "./assets/AyazianGamesLogo.png";
 import { AuthPanel } from "./components/AuthPanel.js";
 import { LobbyScreen, type PublicGameListing } from "./components/LobbyScreen.js";
 import { ProfileScreen } from "./components/ProfileScreen.js";
+import { GameLinkCopyButton } from "./components/GameLinkCopyButton.js";
 import { StatusBanner } from "./components/StatusBanner.js";
 import {
     gameActions,
@@ -18,6 +19,7 @@ import type { AppDispatch } from "./app/store.js";
 import { useGameRoute } from "./hooks/useGameRoute.js";
 import { selectCurrentUser, selectIsAuthenticated, selectOAuthProviders } from "./features/auth/authSelectors.js";
 import { authActions } from "./features/auth/authSlice.js";
+import { comparePlayerGames } from "./features/playerGames/playerGameOrder.js";
 import { fetchPlayerGames, openPlayerGamesStream, type PlayerGameListing } from "./features/playerGames/playerGamesClient.js";
 import { ravensAndDragonsGameEntry } from "ravens-and-dragons-frontend";
 import { ticTacToeGameEntry } from "tic-tac-toe-frontend";
@@ -135,11 +137,36 @@ export const App = ({ gameEntries }: AppProps) => {
     const handleServerUnavailable = useCallback(() => {
         setServerErrorMessage(serverUnavailableMessage);
     }, []);
-    const { page, navigateToCreate, navigateToGame, navigateToLobby, navigateToProfile, openGameFromLobby, createGameSlug, currentGameId } = useGameRoute(
+    const { page, locationPath, navigateToCreate, navigateToGame, navigateToLobby, navigateToProfile, openGameFromLobby, createGameSlug, currentGameId } = useGameRoute(
         visibleGameEntries,
         activeGameEntry,
         setActiveGameSlug
     );
+    useEffect(() => {
+        setIsUserMenuOpen(false);
+    }, [locationPath]);
+
+    useEffect(() => {
+        const closeMenu = () => setIsUserMenuOpen(false);
+        window.addEventListener("popstate", closeMenu);
+        window.addEventListener("hashchange", closeMenu);
+        return () => {
+            window.removeEventListener("popstate", closeMenu);
+            window.removeEventListener("hashchange", closeMenu);
+        };
+    }, []);
+
+    const menuGames = [...playerGames];
+    if (page === "game" && currentGameId && activeGameEntry
+        && !menuGames.some((game) => game.gameId === currentGameId)) {
+        menuGames.push({
+            gameId: currentGameId,
+            gameSlug: activeGameEntry.identity.slug,
+            gameName: activeGameEntry.identity.displayName,
+            isCurrentUserTurn: false
+        });
+    }
+    menuGames.sort(comparePlayerGames);
     const showProfileLink = isAuthenticated && (currentUser?.authType === "local" || currentUser?.authType === "oauth");
     const currentUserId = currentUser?.id ?? null;
     const userTurnCount = playerGames.filter((game) => game.isCurrentUserTurn).length;
@@ -436,7 +463,7 @@ export const App = ({ gameEntries }: AppProps) => {
                                                 </a>
                                             )}
                                             <div className="user-menu-separator" role="separator" />
-                                            {playerGames.map((game) => {
+                                            {menuGames.map((game) => {
                                                 const isCurrentGame = page === "game" && currentGameId === game.gameId;
                                                 const menuItemContent = (
                                                     <>
@@ -449,31 +476,34 @@ export const App = ({ gameEntries }: AppProps) => {
                                                         <span>{game.gameName}: {game.gameId}</span>
                                                     </>
                                                 );
-                                                return isCurrentGame ? (
-                                                    <span
-                                                        key={game.gameId}
-                                                        className="is-current-page"
-                                                        role="menuitem"
-                                                        aria-current="page"
-                                                    >
-                                                        {menuItemContent}
-                                                    </span>
-                                                ) : (
-                                                    <a
-                                                        key={game.gameId}
-                                                        href={`/g/${encodeURIComponent(game.gameId)}`}
-                                                        role="menuitem"
-                                                        onClick={(event) => {
-                                                            event.preventDefault();
-                                                            setIsUserMenuOpen(false);
-                                                            void openGameFromLobby(game.gameId);
-                                                        }}
-                                                    >
-                                                        {menuItemContent}
-                                                    </a>
+                                                return (
+                                                    <div className="user-menu-game" key={game.gameId}>
+                                                        {isCurrentGame ? (
+                                                            <span
+                                                                className="is-current-page"
+                                                                role="menuitem"
+                                                                aria-current="page"
+                                                            >
+                                                                {menuItemContent}
+                                                            </span>
+                                                        ) : (
+                                                            <a
+                                                                href={`/g/${encodeURIComponent(game.gameId)}`}
+                                                                role="menuitem"
+                                                                onClick={(event) => {
+                                                                    event.preventDefault();
+                                                                    setIsUserMenuOpen(false);
+                                                                    void openGameFromLobby(game.gameId);
+                                                                }}
+                                                            >
+                                                                {menuItemContent}
+                                                            </a>
+                                                        )}
+                                                        <GameLinkCopyButton gameId={game.gameId} gameName={game.gameName} />
+                                                    </div>
                                                 );
                                             })}
-                                            {playerGames.length > 0 ? <div className="user-menu-separator" role="separator" /> : null}
+                                            {menuGames.length > 0 ? <div className="user-menu-separator" role="separator" /> : null}
                                             <button
                                                 type="button"
                                                 role="menuitem"
