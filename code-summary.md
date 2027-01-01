@@ -33,6 +33,7 @@ Read each project's `AGENTS.md` and `code-summary.md` before changing it.
 ## Build And Configuration
 
 Java 21 and the Gradle wrapper are required; Gradle manages frontend Node/npm.
+Each frontend owns its npm manifest and lockfile, including shared build/test dependencies; audit each frontend separately.
 
 - `./gradlew bootRun` builds and runs the app, loads root `.env.local` when present, and enables local `mtg`.
 - `./gradlew testBackend`, `testFrontend`, and `test` run the corresponding aggregate suites; `check` adds packaging checks.

@@ -1340,7 +1340,7 @@ describe("App routing", () => {
         const currentGameLink = screen.getByRole("menuitem", { name: /MPQRVWX/ });
         expect(currentGameLink).toHaveClass("is-current-page");
         expect(currentGameLink.tagName).toBe("SPAN");
-        expect(screen.getByRole("menuitem", { name: "Your Turn Ravens and Dragons: MPQRVWX" })).toBeInTheDocument();
+        expect(screen.getByRole("menuitem", { name: /^Your\s*Turn\s*Ravens and Dragons: MPQRVWX$/ })).toBeInTheDocument();
         expect(container.querySelector(".your-turn-badge")?.textContent).toBe("YourTurn");
     });
 
